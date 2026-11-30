@@ -346,3 +346,29 @@ test("Réponses à traiter : liste des posts récents avec commentaires non trai
   assert.ok(page.includes("LinkedIn ne donne pas le texte des commentaires d&apos;un profil personnel"));
   assert.ok(!/comment-todo-row[\s\S]{0,600}commentText/.test(page));
 });
+
+test("Plan de campagne avant rédaction : l'IA propose titre et angle par créneau, le client les modifie, la rédaction les suit", () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const outline = read("app/api/campaign/outline/route.js");
+  assert.ok(outline.includes('checkFeature(userId, "campaigns"'), "même droit que la planification");
+  assert.ok(outline.includes("freeSlotsFor"), "dates = créneaux réellement libres");
+  assert.ok(outline.includes("ne jamais inventer de chiffre"), "pas de chiffre ni de fait inventé");
+  assert.ok(!/prisma\.(campaign|draft)\.(create|update)/.test(outline), "rien n'est créé avant la validation");
+  const lib = read("lib/campaign.js");
+  assert.ok(lib.includes("export function cleanOutline") && lib.includes("PLAN VALIDÉ PAR LE CLIENT POUR CE POST"));
+  assert.ok(read("app/api/campaign/plan/route.js").includes("outline: cleanOutline(outline)"));
+  // interface : proposer, modifier, régénérer, valider ; et lancer sans plan reste possible
+  for (const id of ["campaign-outline", "campaign-outline-row", "campaign-outline-propose", "campaign-outline-validate", "campaign-outline-regen", "campaign-launch-noplan"]) assert.ok(page.includes(`data-testid="${id}"`), id);
+  assert.ok(page.includes("...(outline ? { outline:"));
+});
+
+test("plan validé : nettoyage (limites, valeurs vides, types)", () => {
+  const src = readFileSync(new URL("../lib/campaign.js", import.meta.url), "utf8");
+  const body = src.match(/export function cleanOutline[\s\S]*?\n\}\n/)[0].replace("export function cleanOutline", "function");
+  const cleanOutline = eval(`(${body})`);
+  assert.deepEqual(cleanOutline([{ title: "  A ", angle: "b" }, { title: "", angle: "" }, null]), [{ title: "A", angle: "b" }, { title: "", angle: "" }, { title: "", angle: "" }]);
+  assert.equal(cleanOutline("x"), null);
+  assert.equal(cleanOutline([{}, {}]), null, "un plan vide n'est pas un plan");
+  assert.equal(cleanOutline(Array.from({ length: 20 }, (_, i) => ({ title: `t${i}`, angle: "a" }))).length, 12, "douze posts au plus");
+  assert.equal(cleanOutline([{ title: "x".repeat(500), angle: "y".repeat(900) }])[0].title.length, 200);
+});

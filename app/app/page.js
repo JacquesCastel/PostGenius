@@ -1755,21 +1755,48 @@ function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunch
     setDays((list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).sort().join(","));
   };
 
+  // Rythme choisi ici : enregistré dans le profil (le serveur planifie d'après le profil)
+  const saveRhythm = async () => {
+    const rhythmChanged = days !== (profile?.publishDays ?? "") || time !== (profile?.publishTime ?? "09:00") || validate !== (profile?.requireValidation ?? true);
+    if (rhythmChanged) {
+      const rRes = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publishDays: days, publishTime: time, requireValidation: validate, postsPerWeek: days.split(",").filter(Boolean).length || null }),
+      });
+      const rData = await readJson(rRes);
+      if (!rRes.ok) throw new Error(rData.error || "Rythme non enregistré");
+      onProfileSaved?.(rData.profile);
+    }
+  };
+  // Nouvelle application : le plan (titre + angle par post) est proposé avant la rédaction, relu et modifié par le client, puis transmis à la rédaction
+  const [outline, setOutline] = useState(null); // [{ at, title, angle }]
+  const [outlineBusy, setOutlineBusy] = useState(false);
+  const [outlineError, setOutlineError] = useState(null);
+  useEffect(() => { setOutline(null); }, [days, time, periodDays]); // un autre rythme = d'autres créneaux : le plan n'est plus valable
+  const proposePlan = async () => {
+    if (outlineBusy) return;
+    setOutlineBusy(true);
+    setOutlineError(null);
+    try {
+      await saveRhythm();
+      const res = await fetch("/api/campaign/outline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme, objective, mood, context: buildContext(), contextId: wizCtx || undefined, periodDays }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Plan impossible");
+      setOutline(d.items);
+    } catch (e) {
+      setOutlineError(e.message);
+    } finally {
+      setOutlineBusy(false);
+    }
+  };
+  const editOutline = (i, patch) => setOutline((o) => o.map((it, k) => (k === i ? { ...it, ...patch } : it)));
+
   const launch = async () => {
     setBusy(true);
     try {
-      // 0. Enregistrer le rythme choisi ici (le serveur planifie d'après le profil)
-      const rhythmChanged = days !== (profile?.publishDays ?? "") || time !== (profile?.publishTime ?? "09:00") || validate !== (profile?.requireValidation ?? true);
-      if (rhythmChanged) {
-        const rRes = await fetch("/api/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ publishDays: days, publishTime: time, requireValidation: validate, postsPerWeek: days.split(",").filter(Boolean).length || null }),
-        });
-        const rData = await readJson(rRes);
-        if (!rRes.ok) throw new Error(rData.error || "Rythme non enregistré");
-        onProfileSaved?.(rData.profile);
-      }
+      // 0. Enregistrer le rythme choisi ici
+      await saveRhythm();
       // 1. Créer la campagne avec son brief
       const cRes = await fetch("/api/campaigns", {
         method: "POST",
@@ -1782,7 +1809,7 @@ function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunch
       const pRes = await fetch("/api/campaign/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ campaignId: cData.campaign.id, periodDays, target }),
+        body: JSON.stringify({ campaignId: cData.campaign.id, periodDays, target, ...(outline ? { outline: outline.map(({ title, angle }) => ({ title, angle })) } : {}) }),
       });
       const pData = await readJson(pRes);
       if (!pRes.ok) throw new Error(pData.error);
@@ -2300,6 +2327,29 @@ function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunch
               </span>
             </label>
 
+            {v2 && (
+              <section className="app-card px-6 py-5" data-testid="campaign-outline">
+                <div className="flex items-baseline gap-3 flex-wrap"><span className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Le plan proposé</span><span className="text-xs text-gray-500">Rien n&apos;est rédigé tant que vous n&apos;avez pas validé.</span></div>
+                {outlineError && <p className="text-xs text-red-700 mt-3" data-testid="campaign-outline-error">{outlineError}</p>}
+                {!outline ? (
+                  <p className="text-sm text-gray-600 py-3">{outlineBusy ? "L'IA prépare le plan…" : "Voyez d'abord un titre et un angle pour chaque post, modifiez-les, puis lancez la rédaction."}</p>
+                ) : (
+                  <div className="mt-2">
+                    {outline.map((it, i) => (
+                      <div key={it.at} className={`flex gap-3 py-4 ${i ? "border-t border-[#a88692]/20" : ""}`} data-testid="campaign-outline-row">
+                        <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm" style={{ background: ["#FCE6D6", "#F6E3E0", "#DCE9DF"][i % 3] }}>{i + 1}</span>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <p className="text-xs font-semibold text-gray-500">{new Date(it.at).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</p>
+                          <input value={it.title} onChange={(e) => editOutline(i, { title: e.target.value })} maxLength={120} aria-label={`Titre du post ${i + 1}`} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold" />
+                          <textarea value={it.angle} onChange={(e) => editOutline(i, { angle: e.target.value })} maxLength={300} rows={2} aria-label={`Angle du post ${i + 1}`} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             <div className="bg-[#fff1f1] rounded-lg p-3 text-sm text-[#1b2a4a]" data-testid="campaign-recap">
               <p className="font-medium mb-1">Récapitulatif</p>
               {slotsCount > 0 ? (
@@ -2324,6 +2374,27 @@ function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunch
               <button onClick={() => setStep(2)} className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2">
                 ← Retour
               </button>
+              {v2 ? (
+                <div className="flex items-center gap-3 flex-wrap justify-end">
+                  {outline ? (
+                    <>
+                      <button type="button" onClick={proposePlan} disabled={busy || outlineBusy} data-testid="campaign-outline-regen" className="app-tab">{outlineBusy ? "Nouveau plan…" : "Régénérer le plan"}</button>
+                      <button type="button" onClick={launch} disabled={busy || !slotsCount} data-testid="campaign-outline-validate" className="bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-full flex items-center gap-2">
+                        {busy ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                        {busy ? "Rédaction en cours…" : "Valider le plan et rédiger"}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" onClick={launch} disabled={busy || outlineBusy || !slotsCount} data-testid="campaign-launch-noplan" className="text-sm font-semibold text-[#9e3157] hover:underline disabled:opacity-50">{busy ? "Génération en cours…" : "Lancer sans plan"}</button>
+                      <button type="button" onClick={proposePlan} disabled={busy || outlineBusy || !slotsCount} data-testid="campaign-outline-propose" className="bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-full flex items-center gap-2">
+                        {outlineBusy ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                        {outlineBusy ? "Plan en préparation…" : "Proposer le plan"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
               <button
                 onClick={launch}
                 disabled={busy || !slotsCount}
@@ -2332,6 +2403,7 @@ function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunch
                 {busy ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
                 {busy ? "Génération en cours…" : slotsCount ? `Lancer la campagne (${slotsCount} post${slotsCount > 1 ? "s" : ""})` : "Lancer la campagne"}
               </button>
+              )}
             </div>
           </div>
         )}
