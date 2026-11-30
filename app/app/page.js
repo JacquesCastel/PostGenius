@@ -22283,7 +22283,7 @@ export default function Home() {
         />
       ) : view === "create" && showResultPage ? (
         <main className="max-w-6xl mx-auto p-6 space-y-5">
-            {v2Shell && <CreateStepsV2 step={scheduleDraft && scheduleFromCreate ? 3 : 2} />}
+            {v2Shell && <CreateStepsV2 step={scheduleDraft && scheduleFromCreate ? 3 : 2} onBack={() => setView("write")} />}
             {/* Barre d'actions — en haut à droite dès la génération */}
           {result && (
               <div className="sticky top-4 z-30 bg-white/95 backdrop-blur rounded-xl border border-[#ffd5d6] ring-1 ring-[#ffe0e0] shadow-md p-3 flex items-center justify-between flex-wrap gap-2">
@@ -22795,7 +22795,7 @@ export default function Home() {
         </main>
       ) : view === "create" ? (
         <main className={`max-w-6xl mx-auto p-6 grid gap-6 ${isTopic ? "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "md:grid-cols-2"}`}>
-          {v2Shell && <CreateStepsV2 step={nextStep && !result && !seriesResult && !loading ? 4 : 1} title={isTopic || (nextStep && !result && !seriesResult && !loading) ? null : <>Les réglages <em className="text-[#C2456F]">du post.</em></>} className="md:col-span-2" />}
+          {v2Shell && <CreateStepsV2 step={nextStep && !result && !seriesResult && !loading ? 4 : 1} onBack={() => setView("write")} title={isTopic || (nextStep && !result && !seriesResult && !loading) ? null : <>Les réglages <em className="text-[#C2456F]">du post.</em></>} className="md:col-span-2" />}
           {isTopic && !v2Shell && (
             <p className="md:col-span-2 text-lg font-semibold text-[#1b2a4a] leading-snug -mb-1" data-testid="create-intro">
               {contexts.length > 0 || (linkedin.connected && linkedin.orgConnected && orgs.length > 0)
