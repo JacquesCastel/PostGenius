@@ -26,3 +26,8 @@ test("/agences : les chiffres viennent des offres, pas du texte", () => {
   assert.match(src, /MAX_AGENCY_CLIENTS/);
   assert.doesNotMatch(src, /129|\b25 clients\b/);
 });
+
+test("/tarifs : renvoi vers /agences seulement si la page est ouverte", () => {
+  const t = fs.readFileSync(new URL("../app/tarifs/page.js", import.meta.url), "utf8");
+  assert.match(t, /agencesOuvert\(\) && .*href="\/agences"/s);
+});
