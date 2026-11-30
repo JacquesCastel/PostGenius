@@ -212,3 +212,14 @@ test("Mes résultats (maquette A6) : titre, onglets Posts / Leads, période, qua
   assert.ok(page.includes('<h2 className="font-semibold text-lg">Statistiques</h2>'));
   assert.ok(page.includes("Suivi des campagnes"));
 });
+
+test("Leads (maquette B8) : trois chiffres, une ligne par lead qui déplie la fiche complète, notice de conservation conservée", () => {
+  const leads = readFileSync(new URL("../components/LeadsView.js", import.meta.url), "utf8");
+  assert.ok(leads.includes('data-testid="leads-kpis"'));
+  assert.ok(leads.includes('data-testid="lead-row"'));
+  assert.ok(leads.includes("Un lead est un signal, pas une promesse de vente"));
+  // l'avis de conservation des données LinkedIn (24 h / 48 h) reste affiché, et les fiches complètes restent dans la page
+  assert.ok(leads.includes('data-testid="leads-retention-notice"'));
+  assert.ok(leads.includes("<LeadCard key={l.id}"));
+  assert.ok(page.includes("<LeadsView key={activeContextId") && page.includes("v2={v2Shell}"));
+});
