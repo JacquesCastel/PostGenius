@@ -3481,7 +3481,7 @@ function PlanEditor({ campaign, onBack, showToast, onChanged, onGoHistory, onOpe
   );
 }
 
-function CampaignsView({ profile, linkedin, orgs, showToast, onPlanned, onProfileSaved, onGoHistory, onGoProfile, openWizard, onWizardConsumed, onOpenMedia }) {
+function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showToast, onPlanned, onProfileSaved, onGoHistory, onGoProfile, openWizard, onWizardConsumed, onOpenMedia }) {
   const [campaigns, setCampaigns] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
@@ -3625,6 +3625,16 @@ function CampaignsView({ profile, linkedin, orgs, showToast, onPlanned, onProfil
 
   return (
     <main className="max-w-4xl mx-auto p-6 space-y-5">
+      {v2 && (
+        <div data-testid="campaigns-head">
+          <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
+            <button type="button" onClick={onBackWrite} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> · Une campagne
+          </p>
+          <h1 className="font-display text-[2.25rem] leading-[1.1]">
+            {showWizard || showImport ? <>Planifier <em className="text-[#C2456F]">une campagne.</em></> : <>Vos <em className="text-[#C2456F]">campagnes.</em></>}
+          </h1>
+        </div>
+      )}
       {deleting && <CampaignDeleteDialog campaign={deleting} onClose={() => setDeleting(null)} onDone={campaignGone} showToast={showToast} />}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <p className="text-sm text-gray-500">
@@ -22149,9 +22159,8 @@ export default function Home() {
           )}
           </div>
         </header>
-        {v2Shell && ["campaigns", "share", "events", "repurpose"].includes(view) && (() => {
+        {v2Shell && ["share", "events", "repurpose"].includes(view) && (() => {
           const heads = {
-            campaigns: ["Une campagne", <>Vos <em className="text-[#C2456F]">campagnes.</em></>],
             share: ["À partir d'un contenu", <>Un contenu, <em className="text-[#C2456F]">plusieurs posts.</em></>],
             events: ["Un événement", <>Vos <em className="text-[#C2456F]">événements.</em></>],
             repurpose: ["Seconde vie d'un contenu", <>Donnez une seconde vie à <em className="text-[#C2456F]">un contenu.</em></>],
@@ -23765,6 +23774,8 @@ export default function Home() {
       ) : view === "campaigns" ? (
         plan.campaigns ? (
           <CampaignsView
+            v2={v2Shell}
+            onBackWrite={() => setView("write")}
             profile={profile}
             linkedin={linkedin}
             orgs={orgs}
