@@ -145,3 +145,5 @@ html {
 .app-v2 [role="tablist"][class*="bg-gray-100"] > [role="tab"][aria-selected="true"] { color: #9e3157; box-shadow: var(--v2-sunk); font-weight: 600; }
 /* La barre du bas ne s'affiche que sous la largeur tablette (une règle hors couche l'emporterait sinon sur md:hidden) */
 @media (max-width: 767px) { .app-v2 .app-bottombar { display: flex; } }
+/* Barres et panneaux translucides (bg-white/95…) : fond de la charte */
+.app-v2 [class*="bg-white/"]:not([class*="rounded-full"]) { background-color: rgba(251, 247, 244, 0.95); border-color: rgba(168, 134, 146, 0.25); }

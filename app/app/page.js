@@ -22398,7 +22398,7 @@ export default function Home() {
                     className="text-xs font-medium text-gray-500 hover:text-[#ff5a5f] flex items-center gap-1"
                     title="Modifier les paramètres du post"
                   >
-                    <ChevronLeft size={14} /> Paramètres
+                    <ChevronLeft size={14} /> {v2Shell ? "Retour" : "Paramètres"}
                   </button>
                   <span className="text-sm font-medium text-green-700 flex items-center gap-1.5">
                     <Check size={15} /> Post prêt
@@ -22435,26 +22435,27 @@ export default function Home() {
                     onClick={saveDraftFlow}
                     className="border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] text-gray-700 text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                   >
-                    <Save size={13} /> {pair ? "Cette version" : "Brouillon"}
+                    <Save size={13} /> {pair ? "Cette version" : v2Shell ? "Enregistrer en brouillon" : "Brouillon"}
                   </button>
                   <button
                     onClick={scheduleNow}
-                    className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                    data-testid="result-schedule"
+                    className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-5 py-2 rounded-full flex items-center gap-1.5 order-last" : "bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
                   >
-                    <Clock size={13} /> Programmer
+                    <Clock size={13} /> {v2Shell ? "Choisir le moment →" : "Programmer"}
                   </button>
                   <button
                     onClick={publishNow}
                     disabled={publishingId !== null || !linkedin.connected}
                     title={!linkedin.connected ? "Connectez d'abord votre compte LinkedIn" : undefined}
-                    className="bg-[#0a66c2] hover:bg-[#004182] disabled:bg-gray-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                    className={v2Shell ? "border border-[#c2456f] text-[#9e3157] hover:bg-[#f6e3e0] disabled:opacity-50 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5" : "bg-[#0a66c2] hover:bg-[#004182] disabled:bg-gray-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
                   >
                     {publishingId !== null ? (
                       <RefreshCw size={13} className="animate-spin" />
                     ) : (
                       <Send size={13} />
                     )}
-                    Publier
+                    {v2Shell ? "Publier maintenant" : "Publier"}
                   </button>
                   {instagram && postImage && (
                     <button

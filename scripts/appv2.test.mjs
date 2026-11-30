@@ -272,3 +272,12 @@ test("barre du bas : cachée dès la largeur tablette (la règle d'affichage ne 
   assert.ok(rule.includes("display: none"), "masquée par défaut");
   assert.ok(css.includes("@media (max-width: 767px) { .app-v2 .app-bottombar { display: flex; } }"));
 });
+
+test("Relecture (maquette B1) : actions « Retour », « Enregistrer en brouillon », « Choisir le moment → » ; la publication immédiate reste, en secondaire", () => {
+  assert.ok(page.includes('{v2Shell ? "Retour" : "Paramètres"}'));
+  assert.ok(page.includes('v2Shell ? "Enregistrer en brouillon" : "Brouillon"'));
+  assert.ok(page.includes('{v2Shell ? "Choisir le moment →" : "Programmer"}'));
+  assert.ok(page.includes('{v2Shell ? "Publier maintenant" : "Publier"}'));
+  // mêmes fonctions que l'ancienne barre
+  for (const f of ["onClick={scheduleNow}", "onClick={publishNow}", "onClick={saveDraftFlow}", "onClick={saveBothFlow}"]) assert.ok(page.includes(f), f);
+});
