@@ -230,3 +230,11 @@ test("Campagnes, À partir d'un contenu, Événements, Seconde vie : repère « 
   assert.ok(shell.includes('data-testid="page-head-back"'));
   assert.ok(page.includes('view === "campaigns" || view === "share" || view === "events" || view === "repurpose"'));
 });
+
+test("Réponses à traiter : même repère et mêmes onglets d'état que Mes posts, « Réponses à traiter » actif", () => {
+  assert.ok(shell.includes("export function PostStatusTabsV2"));
+  assert.ok(page.includes('kicker="Mes posts" title={<>Réagir et'));
+  assert.ok(page.includes('|| view === "engage"}'));
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.ok(css.includes('input[type="radio"]'));
+});

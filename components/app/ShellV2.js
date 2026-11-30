@@ -101,6 +101,22 @@ export function PageHeadV2({ kicker, title, onBack = null, backLabel = "Écrire"
   );
 }
 
+// Mes posts : onglets d'état vus depuis « Réponses à traiter » (même rangée que sur Mes posts, « Réponses à traiter » actif)
+export function PostStatusTabsV2({ tabs, onTab }) {
+  return (
+    <div className="max-w-5xl mx-auto px-6 pt-4" data-testid="posts-status-tabs">
+      <div role="tablist" aria-label="État des posts" className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected="false" onClick={() => onTab(t.id)} data-testid={`posts-tab-${t.id}`} className="app-tab">
+            {t.title} <span className="text-xs font-medium text-gray-500">{t.count}</span>
+          </button>
+        ))}
+        <button type="button" role="tab" aria-selected="true" data-testid="posts-tab-engage" className="app-tab app-tab-on">Réponses à traiter</button>
+      </div>
+    </div>
+  );
+}
+
 // Mes posts : repère, titre, affichage (Liste / Calendrier / Tableau) et onglets d'état ; « Réponses à traiter » mène à l'écran des réponses
 export function PostsToolbarV2({ mode, onMode, tabs, active, onTab, onEngage }) {
   return (
