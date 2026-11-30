@@ -281,3 +281,19 @@ test("Relecture (maquette B1) : actions « Retour », « Enregistrer en brouillo
   // mêmes fonctions que l'ancienne barre
   for (const f of ["onClick={scheduleNow}", "onClick={publishNow}", "onClick={saveDraftFlow}", "onClick={saveBothFlow}"]) assert.ok(page.includes(f), f);
 });
+
+test("Étape Moment (B2), À partir d'un contenu (B3), assistant de campagne (B4) : habillage des maquettes, fonctions conservées", () => {
+  // Moment : page entière avec créneaux, où publier et récapitulatif ; même enregistrement qu'avant
+  assert.ok(page.includes('data-testid="schedule-page"'));
+  assert.ok(page.includes("Programmer le post"));
+  assert.ok(page.includes("Programmer la publication"), "ancienne fenêtre conservée pour l'ancienne application");
+  assert.ok(page.includes("body: JSON.stringify({ status: statusAfter, scheduledAt: date.toISOString(), target: tgt })"));
+  assert.ok(shell.includes('backLabel = "Retour à Écrire"'));
+  // Partager : onglets + deux colonnes, mêmes boutons
+  const share = readFileSync(new URL("../components/ShareView.js", import.meta.url), "utf8");
+  assert.ok(share.includes('data-testid="share-tabs"'));
+  for (const id of ["share-write", "share-keep", "share-engage"]) assert.ok(share.includes(`data-testid="${id}"`), id);
+  // Assistant : étapes en pastilles, mêmes quatre étapes
+  assert.ok(page.includes('data-testid="campaign-steps"'));
+  assert.ok(page.includes('const STEPS = ["Thème", "Cadrage", "Exemple", "Lancement"]'));
+});
