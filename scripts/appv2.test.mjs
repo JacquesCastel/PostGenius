@@ -408,3 +408,10 @@ test("Copilote : « Voir les sources » ouvre un volet sous la réponse, sans qu
   assert.ok(page.includes('"Masquer les sources" : "Voir les sources"'));
   assert.ok(!page.includes("onClick={onGoSources}"), "plus de changement d'écran depuis la réponse");
 });
+
+test("Campagnes : le repère et le titre s'affichent sur chaque écran de la section (liste, assistant, import, plan éditorial)", () => {
+  const uses = page.match(/<CampaignsHeadV2 /g) ?? [];
+  assert.equal(uses.length, 4, "liste, plan éditorial, import d'un brief, assistant");
+  assert.ok(page.includes("function CampaignsHeadV2"));
+  assert.ok(page.includes("Le plan <em"));
+});

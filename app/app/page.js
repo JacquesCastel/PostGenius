@@ -3734,6 +3734,19 @@ function PlanEditor({ campaign, onBack, showToast, onChanged, onGoHistory, onOpe
   );
 }
 
+// Nouvelle application : repère « ÉCRIRE · UNE CAMPAGNE » et grand titre, sur chaque écran de la section (liste, assistant, import d'un brief, plan éditorial)
+function CampaignsHeadV2({ onBackWrite, title }) {
+  return (
+    <div data-testid="campaigns-head">
+      <BackLinkV2 onClick={onBackWrite} />
+      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
+        <button type="button" onClick={onBackWrite} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> · Une campagne
+      </p>
+      <h1 className="font-display text-[2.25rem] leading-[1.1]">{title}</h1>
+    </div>
+  );
+}
+
 function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showToast, onPlanned, onProfileSaved, onGoHistory, onGoProfile, openWizard, onWizardConsumed, onOpenMedia }) {
   const [campaigns, setCampaigns] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -3823,7 +3836,8 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
 
   if (planOf) {
     return (
-      <main className="max-w-4xl mx-auto p-6">
+      <main className="max-w-4xl mx-auto p-6 space-y-4">
+        {v2 && <CampaignsHeadV2 onBackWrite={onBackWrite} title={<>Le plan <em className="text-[#C2456F]">éditorial.</em></>} />}
         <PlanEditor campaign={planOf} onBack={() => { setPlanOf(null); loadCampaigns(); }} showToast={showToast} onChanged={onPlanned} onGoHistory={onGoHistory} onOpenMedia={onOpenMedia} />
       </main>
     );
@@ -3833,6 +3847,7 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
   if (showImport) {
     return (
       <main className="max-w-4xl mx-auto p-6 space-y-4">
+        {v2 && <CampaignsHeadV2 onBackWrite={onBackWrite} title={<>Planifier <em className="text-[#C2456F]">une campagne.</em></>} />}
         <button onClick={() => { setShowImport(false); setResumeDraft(null); loadCampaigns(); }} className="text-sm text-gray-500 hover:text-gray-800 flex items-center gap-1.5">
           <ChevronLeft size={15} /> Retour aux campagnes
         </button>
@@ -3845,6 +3860,7 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
   if (showWizard) {
     return (
       <main className="max-w-4xl mx-auto p-6 space-y-4">
+        {v2 && <CampaignsHeadV2 onBackWrite={onBackWrite} title={<>Planifier <em className="text-[#C2456F]">une campagne.</em></>} />}
         <button
           onClick={() => { setShowWizard(false); setResumeDraft(null); loadCampaigns(); }}
           className="text-sm text-gray-500 hover:text-gray-800 flex items-center gap-1.5"
@@ -3879,17 +3895,7 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
 
   return (
     <main className="max-w-4xl mx-auto p-6 space-y-5">
-      {v2 && (
-        <div data-testid="campaigns-head">
-          <BackLinkV2 onClick={onBackWrite} />
-          <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
-            <button type="button" onClick={onBackWrite} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> · Une campagne
-          </p>
-          <h1 className="font-display text-[2.25rem] leading-[1.1]">
-            {showWizard || showImport ? <>Planifier <em className="text-[#C2456F]">une campagne.</em></> : <>Vos <em className="text-[#C2456F]">campagnes.</em></>}
-          </h1>
-        </div>
-      )}
+      {v2 && <CampaignsHeadV2 onBackWrite={onBackWrite} title={<>Vos <em className="text-[#C2456F]">campagnes.</em></>} />}
       {deleting && <CampaignDeleteDialog campaign={deleting} onClose={() => setDeleting(null)} onDone={campaignGone} showToast={showToast} />}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <p className="text-sm text-gray-500">
