@@ -225,10 +225,13 @@ test("Leads (maquette B8) : trois chiffres, une ligne par lead qui déplie la fi
 });
 
 test("Campagnes, À partir d'un contenu, Événements, Seconde vie : repère « Écrire · … » + titre, comme les autres écrans", () => {
-  for (const v of ["campaigns", "share", "events", "repurpose"]) assert.ok(page.includes(`${v}: ["`), v);
+  for (const v of ["share", "events", "repurpose"]) assert.ok(page.includes(`${v}: ["`), v);
   assert.ok(page.includes("Vos <em"));
   assert.ok(shell.includes('data-testid="page-head-back"'));
   assert.ok(page.includes('view === "campaigns" || view === "share" || view === "events" || view === "repurpose"'));
+  // Campagnes : le titre dépend de l\'étape (liste ou assistant)
+  assert.ok(page.includes("Planifier <em"));
+  assert.ok(page.includes('data-testid="campaigns-head"'));
 });
 
 test("Réponses à traiter : même repère et mêmes onglets d'état que Mes posts, « Réponses à traiter » actif", () => {
@@ -247,4 +250,10 @@ test("Mon copilote (maquette B9) : titre, onglets en pastilles, « Ce que le cop
   assert.ok(page.includes("<CopilotSettings"));
   assert.ok(page.includes("Réglages et suivi"));
   assert.ok(page.includes("view === \"copilot\" ||"));
+});
+
+test("assistant de campagne : onglets de départ (thème, article, document, veille) en pastilles comme le reste", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.ok(css.includes('[role="tablist"][class*="bg-gray-100"]'));
+  assert.ok(page.includes('["theme", "Un thème", PenLine]'));
 });

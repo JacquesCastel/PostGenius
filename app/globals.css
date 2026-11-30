@@ -139,3 +139,7 @@ html {
 .app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-lg"], .app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-xl"] { border-radius: 999px; }
 /* Cases et boutons radio dans la couleur de la charte */
 .app-v2 input[type="radio"], .app-v2 input[type="checkbox"] { accent-color: #c2456f; }
+/* Onglets en bascule grise (assistant de campagne, etc.) → pastilles de la charte */
+.app-v2 [role="tablist"][class*="bg-gray-100"] { background: transparent; padding: 0; gap: 0.5rem; }
+.app-v2 [role="tablist"][class*="bg-gray-100"] > [role="tab"] { border-radius: 999px; padding: 0.6rem 1rem; background: var(--v2-bg); box-shadow: var(--v2-raise-sm); color: #4a3a50; }
+.app-v2 [role="tablist"][class*="bg-gray-100"] > [role="tab"][aria-selected="true"] { color: #9e3157; box-shadow: var(--v2-sunk); font-weight: 600; }
