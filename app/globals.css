@@ -134,3 +134,6 @@ html {
 .app-v2 .bg-amber-50 { background-color: #fce6d6; }
 .app-v2 .border-amber-200, .app-v2 .border-amber-300 { border-color: #f0d4be; }
 .app-v2 .text-amber-900, .app-v2 .text-amber-800, .app-v2 .text-amber-700 { color: #6e2e0e; }
+/* Tous les écrans de contenu : même largeur que les titres (1024 px), boutons principaux en pilule */
+.app-v2 main.max-w-4xl, .app-v2 main.max-w-3xl, .app-v2 main.max-w-2xl { max-width: 64rem; }
+.app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-lg"], .app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-xl"] { border-radius: 999px; }

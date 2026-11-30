@@ -89,11 +89,13 @@ export function BottomBarV2({ items, isActive, onGo }) {
   );
 }
 
-// Repère rose + grand titre d'un écran (maquettes)
-export function PageHeadV2({ kicker, title }) {
+// Repère rose + grand titre d'un écran (maquettes). Avec onBack, le premier mot du repère (« Écrire ») ramène à l'accueil d'Écrire.
+export function PageHeadV2({ kicker, title, onBack = null, backLabel = "Écrire" }) {
   return (
     <div className="max-w-5xl mx-auto px-6 pt-6" data-testid="page-head">
-      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">{kicker}</p>
+      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
+        {onBack ? <><button type="button" onClick={onBack} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">{backLabel}</button> · {kicker}</> : kicker}
+      </p>
       <h1 className="font-display text-[2.25rem] leading-[1.1]">{title}</h1>
     </div>
   );
