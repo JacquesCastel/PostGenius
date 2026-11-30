@@ -10849,13 +10849,33 @@ function CopilotSettings({ profile, onProfileSaved, showToast, onGoDashboard, cl
 
 // Copilote IA : deux onglets. « Propositions » (par défaut) est l'espace de travail ;
 // « Réglages et suivi » garde le pilotage du moteur (publication autonome, poids appris, piliers…).
-function CopilotView({ profile, onProfileSaved, showToast, onGoDashboard, onGenerateFromReco, onGoProfileField, onGoCreate, onGoView, clientSpace = false }) {
+// Nouvelle application : ce que le copilote sait de vous (thématiques, sources, voix), avec le lien pour le corriger
+function CopilotKnowsV2({ profile, onGoView }) {
+  const { contexts } = useContext(EntreprisesCtx);
+  const [sources, setSources] = useState(null);
+  useEffect(() => { fetch("/api/knowledge").then(readJson).then((d) => setSources(Array.isArray(d.sources) ? d.sources.length : null)).catch(() => {}); }, []);
+  const themes = [profile?.companyName || "Mon activité", ...contexts.map((c) => c.name)].filter(Boolean);
+  const voice = profile?.tone || profile?.editorialLine || "";
+  return (
+    <section className="app-card px-6 py-5" data-testid="copilot-knows">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Ce que le copilote sait de vous</p>
+      <div className="mt-3 grid sm:grid-cols-3 gap-4 text-[15px] leading-snug">
+        <p><b>{themes.length} thématique{themes.length > 1 ? "s" : ""}</b><br /><span className="text-gray-600 text-sm">{themes.slice(0, 4).join(", ")}{themes.length > 4 ? "…" : ""}</span></p>
+        <p><b>{sources == null ? "Sources" : `${sources} source${sources > 1 ? "s" : ""}`}</b><br /><span className="text-gray-600 text-sm">{sources === 0 ? "Aucune pour l'instant" : "dans votre datalake éditorial"}</span></p>
+        <p><b>Voix</b><br /><span className="text-gray-600 text-sm">{voice ? String(voice).slice(0, 80) : "Pas encore décrite"}</span></p>
+      </div>
+      <p className="text-sm mt-3"><button type="button" onClick={() => onGoView?.("profile")} data-testid="copilot-knows-edit" className="font-semibold text-[#9e3157] hover:underline">Modifier dans Mon espace</button></p>
+    </section>
+  );
+}
+
+function CopilotView({ v2 = false, profile, onProfileSaved, showToast, onGoDashboard, onGenerateFromReco, onGoProfileField, onGoCreate, onGoView, clientSpace = false }) {
   const [tab, setTab] = useState("work"); // work | settings
   const tabBtn = (id, label) => (
     <button
       type="button"
       onClick={() => setTab(id)}
-      className={`px-4 py-2 text-sm font-medium rounded-lg ${tab === id ? "bg-white shadow-sm text-gray-900" : "text-gray-500 hover:text-gray-700"}`}
+      className={v2 ? `app-tab ${tab === id ? "app-tab-on" : ""}` : `px-4 py-2 text-sm font-medium rounded-lg ${tab === id ? "bg-white shadow-sm text-gray-900" : "text-gray-500 hover:text-gray-700"}`}
     >
       {label}
     </button>
@@ -10863,17 +10883,18 @@ function CopilotView({ profile, onProfileSaved, showToast, onGoDashboard, onGene
   return (
     <main className="max-w-5xl mx-auto p-6 space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
+        <div className={v2 ? "hidden" : ""}>
           <h2 className="font-semibold text-lg flex items-center gap-2">
             <Compass size={18} className="text-[#ff5a5f]" /> Copilote IA
           </h2>
           <p className="text-sm text-gray-500">Que publier, pourquoi, et comment affiner avec lui, à l&apos;écrit ou à la voix.</p>
         </div>
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+        <div className={v2 ? "flex gap-2" : "flex gap-1 bg-gray-100 p-1 rounded-xl"}>
           {tabBtn("work", "Propositions")}
           {tabBtn("settings", "Réglages et suivi")}
         </div>
       </div>
+      {v2 && tab === "work" && <CopilotKnowsV2 profile={profile} onGoView={onGoView} />}
       {tab === "work" ? (
         <CopilotWorkspace
           profile={profile}
@@ -22063,7 +22084,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -22138,6 +22159,9 @@ export default function Home() {
           const [kicker, title] = heads[view];
           return <PageHeadV2 kicker={kicker} title={title} onBack={() => setView("write")} />;
         })()}
+        {v2Shell && view === "copilot" && (
+          <PageHeadV2 kicker="Mon copilote" title={<>Une idée, <em className="text-[#C2456F]">une question ?</em></>} />
+        )}
         {v2Shell && view === "engage" && (
           <>
             <PageHeadV2 kicker="Mes posts" title={<>Réagir et <em className="text-[#C2456F]">répondre.</em></>} />
@@ -23823,7 +23847,7 @@ export default function Home() {
       ) : view === "stats" ? (
         <StatsView v2={v2Shell} linkedin={linkedin} orgs={orgs} profile={profile} drafts={drafts} showToast={showToast} onConnect={() => setView("connections")} />
       ) : view === "copilot" ? (
-        <CopilotView profile={profile} onProfileSaved={setProfile} showToast={showToast} onGoDashboard={() => setView("dashboard")} onGenerateFromReco={generateFromReco} onGoProfileField={goToProfileField} onGoCreate={() => setView("create")} onGoView={setView} clientSpace={clientSpace} />
+        <CopilotView v2={v2Shell} profile={profile} onProfileSaved={setProfile} showToast={showToast} onGoDashboard={() => setView("dashboard")} onGenerateFromReco={generateFromReco} onGoProfileField={goToProfileField} onGoCreate={() => setView("create")} onGoView={setView} clientSpace={clientSpace} />
       ) : view === "billing" ? (
         <BillingView user={user} showToast={showToast} focus={billingFocus} />
       ) : view === "repurpose" ? (
