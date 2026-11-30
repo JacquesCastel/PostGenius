@@ -37,6 +37,17 @@ export async function GET(req) {
     prisma.user.count({ where: { ...realUsers, onboardedAt: { not: null } } }),
     prisma.user.count({ where: { ...realUsers, subscriptionStatus: "active" } }),
   ]);
+  // Inscriptions des 30 derniers jours par origine du lien (utm_source) : comptes créés et abonnés payants
+  const since30 = new Date(now - 30 * 86400000);
+  const signedUp = await prisma.user.findMany({ where: { role: { not: "admin" }, agencyId: null, createdAt: { gte: since30 } }, select: { signupSource: true, signupCampaign: true, subscriptionStatus: true } });
+  const bySource = {};
+  for (const u of signedUp) {
+    const k = u.signupSource ? (u.signupCampaign ? `${u.signupSource} / ${u.signupCampaign}` : u.signupSource) : "(lien sans origine)";
+    const r = (bySource[k] ??= { label: k, signups: 0, paying: 0 });
+    r.signups++;
+    if (u.subscriptionStatus === "active") r.paying++;
+  }
+  const signupSources = Object.values(bySource).sort((a, b) => b.signups - a.signups).slice(0, 15);
   const visitors = distinct(week, () => "");
   const funnel = BETA
     ? [["Visiteurs du site", visitors], ["Page « Bêta fermée »", distinct(week.filter((r) => r.path === "/beta"), () => "")], ["Demandes d'invitation", requests], ["Comptes créés", accounts]]
@@ -51,6 +62,7 @@ export async function GET(req) {
     sources: Object.entries(sourceCount).sort((a, b) => b[1] - a[1]),
     devices: Object.entries(deviceCount).sort((a, b) => b[1] - a[1]),
     funnel,
+    signupSources,
     funnelTitle: BETA ? "Parcours bêta (7 jours)" : "Parcours d'inscription (7 jours)",
     funnelNote: BETA
       ? "Les demandes d'invitation viennent du formulaire de la page bêta ; les comptes créés comptent toutes les inscriptions de la semaine."
