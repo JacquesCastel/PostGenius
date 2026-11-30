@@ -529,7 +529,7 @@ function AuthScreen({ onAuth }) {
 // ----------------------------------------------------------------
 // Modal de programmation : date/heure + compte de publication
 // ----------------------------------------------------------------
-function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
+function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onIdea = null, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
   // Par défaut : prochain créneau du rythme de publication, sinon demain 9 h
   const preferredSlot = nextPreferredSlots(profile, 1)?.[0] ?? null;
   const defaultWhen = () => {
@@ -597,7 +597,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, draf
     return (
       <div className="app-v2-sheet fixed inset-0 z-50 overflow-y-auto" data-testid="schedule-page">
         <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
-          {fromCreate ? <CreateStepsV2 step={3} onBack={onClose} backLabel="Retour" /> : (
+          {fromCreate ? <CreateStepsV2 step={3} onBack={onClose} onStep={(n) => { onClose(); if (n === 1) onIdea?.(); }} backLabel="Retour" /> : (
             <div>
               <BackLinkV2 onClick={onClose} label="Retour" />
               <h1 className="font-display text-[2.25rem] leading-[1.1]">Quand <em className="text-[#C2456F]">publier ?</em></h1>
@@ -21123,7 +21123,7 @@ export default function Home() {
   const scheduleNow = async () => {
     const d = await saveDraft({ silent: true });
     if (!d) return;
-    clearResultArea();
+    if (!v2Shell) clearResultArea(); // nouvelle application : le post reste à l'écran, on peut revenir à la relecture depuis l'étape Moment
     setScheduleFromCreate(true);
     setScheduleStatus("programmé");
     setScheduleDraft(d);
@@ -22335,18 +22335,29 @@ export default function Home() {
           clientName={clientSpace ? impersonating.companyName || impersonating.name : null}
           statusAfter={scheduleStatus}
           showToast={showToast}
+          onIdea={() => setResultView(false)}
           onClose={() => {
+            const closing = scheduleDraft;
             setScheduleDraft(null);
-            // Wizard : programmation annulée depuis la création → le post reste en brouillon
             if (scheduleFromCreate) {
               setScheduleFromCreate(false);
-              setNextStep((n) => n ?? { type: "saved", draft: scheduleDraft });
+              if (v2Shell) {
+                // Retour à la relecture : le post est toujours à l'écran ; le brouillon créé à l'instant est retiré (sinon un doublon à chaque retour)
+                if (closing?.id && closing.status === "brouillon") {
+                  fetch(`/api/drafts/${closing.id}`, { method: "DELETE" }).catch(() => {});
+                  setDrafts((ds) => ds.filter((x) => x.id !== closing.id));
+                }
+              } else {
+                // Wizard : programmation annulée depuis la création → le post reste en brouillon
+                setNextStep((n) => n ?? { type: "saved", draft: closing });
+              }
             }
           }}
           onScheduled={(patch) => {
             setDrafts((d) => d.map((x) => (x.id === scheduleDraft.id ? { ...x, ...patch } : x)));
             if (scheduleFromCreate) {
               setScheduleFromCreate(false);
+              if (v2Shell) clearResultArea();
               setNextStep({ type: "scheduled", when: patch.scheduledAt });
             }
           }}
@@ -22498,7 +22509,7 @@ export default function Home() {
         />
       ) : view === "create" && showResultPage ? (
         <main className="max-w-6xl mx-auto p-6 space-y-5">
-            {v2Shell && <CreateStepsV2 step={scheduleDraft && scheduleFromCreate ? 3 : 2} onBack={() => setView("write")} />}
+            {v2Shell && <CreateStepsV2 step={scheduleDraft && scheduleFromCreate ? 3 : 2} onBack={() => setView("write")} onStep={(n) => { if (n === 1) setResultView(false); }} />}
             {/* Barre d'actions — en haut à droite dès la génération */}
           {result && (
               <div className="sticky top-4 z-30 bg-white/95 backdrop-blur rounded-xl border border-[#ffd5d6] ring-1 ring-[#ffe0e0] shadow-md p-3 flex items-center justify-between flex-wrap gap-2">
@@ -23044,7 +23055,7 @@ export default function Home() {
         </main>
       ) : view === "create" ? (
         <main className={`max-w-6xl mx-auto p-6 grid gap-6 ${isTopic ? "md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "md:grid-cols-2"}`}>
-          {v2Shell && <CreateStepsV2 step={nextStep && !result && !seriesResult && !loading ? 4 : 1} onBack={() => setView("write")} title={isTopic || (nextStep && !result && !seriesResult && !loading) ? null : <>Les réglages <em className="text-[#C2456F]">du post.</em></>} className="md:col-span-2" />}
+          {v2Shell && <CreateStepsV2 step={nextStep && !result && !seriesResult && !loading ? 4 : 1} onBack={() => setView("write")} onStep={(n) => { if (n === 1) setNextStep(null); }} title={isTopic || (nextStep && !result && !seriesResult && !loading) ? null : <>Les réglages <em className="text-[#C2456F]">du post.</em></>} className="md:col-span-2" />}
           {isTopic && !v2Shell && (
             <p className="md:col-span-2 text-lg font-semibold text-[#1b2a4a] leading-snug -mb-1" data-testid="create-intro">
               {contexts.length > 0 || (linkedin.connected && linkedin.orgConnected && orgs.length > 0)
