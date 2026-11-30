@@ -385,3 +385,19 @@ test("À partir d'un contenu : « Une vidéo ou un audio » se transcrit sur la 
   assert.ok(share.includes('setOrigin("audio")'));
   assert.ok(share.includes('data-testid="share-write"') && share.includes('data-testid="share-keep"'));
 });
+
+test("Copilote en conversation (maquette B9) : fil en bulles, sources sous la réponse, actions « Écrire un post là-dessus / Voir les sources / Autre idée »", () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  // le service de conversation existant est réutilisé (historique conservé, consignes à retenir, dictée) : rien de nouveau côté IA
+  const route = read("app/api/editorial/chat/route.js");
+  assert.ok(route.includes("usedSources: picked.slice(0, 5)"));
+  assert.ok(route.includes("export async function DELETE") && route.includes("export async function GET"));
+  assert.ok(read("lib/datalakeBlock.js").includes("export async function datalakeFor"));
+  assert.ok(read("lib/datalakeBlock.js").includes("return (await datalakeFor(userId, topic, contextId)).block;"), "l'ancien bloc ne change pas");
+  for (const id of ["copilot-conversation", "copilot-reply-actions", "copilot-write", "copilot-sources", "copilot-another"]) assert.ok(page.includes(`"${id}"`), id);
+  assert.ok(page.includes("Appuyé sur :"));
+  assert.ok(page.includes("Parlez à votre copilote"));
+  // l'ancienne présentation reste pour l'ancienne application, et « Effacer la conversation » aussi
+  assert.ok(page.includes("Affiner les propositions — échangez avec le copilote"));
+  assert.ok(page.includes("Effacer la conversation"));
+});

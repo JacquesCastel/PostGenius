@@ -5,7 +5,7 @@ import { checkAccess } from "@/lib/gating";
 import { rateLimit } from "@/lib/ratelimit";
 import { logUsage } from "@/lib/usage";
 import { getRemarks } from "@/lib/remarks";
-import { datalakeBlockFor } from "@/lib/datalakeBlock";
+import { datalakeFor } from "@/lib/datalakeBlock";
 import { chatTurn, sanitizeRecoPatch, MAX_MESSAGE_CHARS } from "@/lib/editorial/chat";
 import { getHistory, proposeFromChat, pendingChatSuggestions } from "@/lib/editorial/chatStore";
 
@@ -55,7 +55,7 @@ export async function POST(req) {
 
   try {
     const [history, remarks] = await Promise.all([getHistory(userId, 40), getRemarks(userId)]);
-    const datalake = await datalakeBlockFor(userId, [reco?.topic, reco?.angle, message].filter(Boolean).join(" "));
+    const { block: datalake, picked } = await datalakeFor(userId, [reco?.topic, reco?.angle, message].filter(Boolean).join(" "));
     const out = await chatTurn({ user, history, message, reco, remarks, datalake });
     logUsage(userId, { context: "chat copilote éditorial", inputTokens: out.usage?.input_tokens ?? 0, outputTokens: out.usage?.output_tokens ?? 0 });
 
@@ -89,6 +89,8 @@ export async function POST(req) {
 
     return NextResponse.json({
       messages: [userMsg, assistantMsg],
+      // Sources du datalake mises à disposition de cette réponse (la réponse peut ne pas toutes les utiliser) : affichées sous la réponse
+      usedSources: picked.slice(0, 5),
       reco: updated,
       previous,
       editorialNote,
