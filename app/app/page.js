@@ -6349,8 +6349,8 @@ function TechAdminView({ showToast, currentEmail }) {
               </div>
             </div>
             <div className="mt-6" data-testid="tech-site-funnel">
-              <p className="text-sm font-medium">Parcours bêta (7 jours)</p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+              <p className="text-sm font-medium">{site.funnelTitle || "Parcours bêta (7 jours)"}</p>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-3">
                 {site.funnel.map(([l, n], i) => (
                   <div key={l} className="rounded-2xl border border-violet-100 bg-violet-50/50 px-4 py-3 relative">
                     <p className="text-xs text-gray-500">{l}</p>
@@ -6359,7 +6359,7 @@ function TechAdminView({ showToast, currentEmail }) {
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-gray-400 mt-2">Les demandes d'invitation viennent du formulaire de la page bêta ; les comptes créés comptent toutes les inscriptions de la semaine.</p>
+              <p className="text-xs text-gray-400 mt-2">{site.funnelNote}</p>
             </div>
           </>
         )}

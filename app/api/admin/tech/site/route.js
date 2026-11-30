@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { BETA } from "@/lib/access";
 
 // Visites du site (mesure faite par Vercéa) et parcours bêta : pages vues, visiteurs par jour, pages, origines, appareils.
 // « Visiteur » = empreinte du jour : un même visiteur revenu un autre jour compte deux fois (c'est le prix de l'absence de suivi).
@@ -29,10 +30,17 @@ export async function GET(req) {
     if (r.source !== "interne") { const k = `${r.day}:${r.visitor}:${r.source}`; if (!seenS.has(k)) { seenS.add(k); sourceCount[r.source] = (sourceCount[r.source] ?? 0) + 1; } }
     const kd = `${r.day}:${r.visitor}`; if (!seenD.has(kd)) { seenD.add(kd); deviceCount[r.device] = (deviceCount[r.device] ?? 0) + 1; }
   }
-  const [requests, accounts] = await Promise.all([
-    prisma.contactMessage.count({ where: { subject: { startsWith: "Demande d'invitation" }, createdAt: { gte: since7 } } }),
+  const realUsers = { role: { not: "admin" }, agencyId: null, createdAt: { gte: since7 } };
+  const [requests, accounts, trialsStarted, paying] = await Promise.all([
+    BETA ? prisma.contactMessage.count({ where: { subject: { startsWith: "Demande d'invitation" }, createdAt: { gte: since7 } } }) : 0,
     prisma.user.count({ where: { role: { not: "admin" }, createdAt: { gte: since7 } } }),
+    prisma.user.count({ where: { ...realUsers, onboardedAt: { not: null } } }),
+    prisma.user.count({ where: { ...realUsers, subscriptionStatus: "active" } }),
   ]);
+  const visitors = distinct(week, () => "");
+  const funnel = BETA
+    ? [["Visiteurs du site", visitors], ["Page « Bêta fermée »", distinct(week.filter((r) => r.path === "/beta"), () => "")], ["Demandes d'invitation", requests], ["Comptes créés", accounts]]
+    : [["Visiteurs du site", visitors], ["Page Tarifs vue", distinct(week.filter((r) => r.path === "/tarifs"), () => "")], ["Comptes créés", accounts], ["Onboarding terminé", trialsStarted], ["Abonnés payants", paying]];
   return NextResponse.json({
     since: first?.createdAt ?? null,
     today: byDay[today]?.size ?? 0,
@@ -42,11 +50,10 @@ export async function GET(req) {
     pages: Object.entries(pages).sort((a, b) => b[1] - a[1]).slice(0, 8),
     sources: Object.entries(sourceCount).sort((a, b) => b[1] - a[1]),
     devices: Object.entries(deviceCount).sort((a, b) => b[1] - a[1]),
-    funnel: [
-      ["Visiteurs du site", distinct(week, () => "")],
-      ["Page « Bêta fermée »", distinct(week.filter((r) => r.path === "/beta"), () => "")],
-      ["Demandes d'invitation", requests],
-      ["Comptes créés", accounts],
-    ],
+    funnel,
+    funnelTitle: BETA ? "Parcours bêta (7 jours)" : "Parcours d'inscription (7 jours)",
+    funnelNote: BETA
+      ? "Les demandes d'invitation viennent du formulaire de la page bêta ; les comptes créés comptent toutes les inscriptions de la semaine."
+      : "Visiteurs et page Tarifs : mesure sans suivi, un visiteur revenu un autre jour compte deux fois. Comptes créés, onboarding et abonnés : comptes inscrits dans les 7 derniers jours, tous parcours confondus (on ne sait pas relier une visite à une inscription sans cookie).",
   });
 }
