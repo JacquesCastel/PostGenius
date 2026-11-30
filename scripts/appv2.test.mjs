@@ -167,7 +167,7 @@ test("Écrire : titre et quatre cartes de la maquette, puis « Reprendre » (bro
   assert.ok(shell.includes("Par où voulez-vous"));
   for (const cta of ["Écrire un post →", "Planifier une campagne →", "Choisir un contenu →", "Préparer un événement →"]) assert.ok(shell.includes(cta), cta);
   assert.ok(shell.includes('data-testid="write-resume"'));
-  assert.ok(page.includes('view === "dashboard" || view === "write" || view === "create" || (view === "history" && postsForTarget.length > 0)) ? "hidden"'));
+  assert.match(page, /view === "dashboard" \|\| view === "write" \|\| view === "create"[^\n]*\? "hidden" : ""/);
   assert.ok(page.includes('setListCol("brouillon")'));
 });
 
@@ -200,4 +200,15 @@ test("Mes posts (maquette A5) : titre, onglets d'état avec « Réponses à trai
   assert.ok(page.includes('openPostId === p.id ? "mb-4" : "hidden"'));
   assert.ok(page.includes("<Fragment key={p.id}>"));
   assert.ok(page.includes('view === "history" && postsForTarget.length > 0'));
+});
+
+test("Mes résultats (maquette A6) : titre, onglets Posts / Leads, période, quatre chiffres, posts les plus lus, observation prudente", () => {
+  assert.ok(page.includes('"Mes résultats" title={<>Ce que vos posts'));
+  assert.ok(shell.includes('["stats", "Posts"]'));
+  for (const id of ["results-period", "results-kpis", "results-insights"]) assert.ok(page.includes(`data-testid="${id}"`), id);
+  assert.ok(page.includes("Vos posts les plus lus"));
+  assert.ok(page.includes("C'est une observation, pas une règle"));
+  // l'écran Statistiques d'origine reste dessous
+  assert.ok(page.includes('<h2 className="font-semibold text-lg">Statistiques</h2>'));
+  assert.ok(page.includes("Suivi des campagnes"));
 });

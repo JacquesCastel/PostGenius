@@ -19,7 +19,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
-import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
+import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PageHeadV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
@@ -12718,7 +12718,8 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
     : [];
 
   // Nouvelle application : les quatre chiffres du mois, en haut (posts publiés, impressions, réactions mesurées par LinkedIn, contrôle de forme moyen)
-  const monthAgo = Date.now() - 30 * 86400000;
+  const [period, setPeriod] = useState(30); // Mes résultats (nouvelle application) : 7, 30 ou 90 jours
+  const monthAgo = Date.now() - period * 86400000;
   const pubMonth = (drafts ?? []).filter((d) => d.status === "publié" && new Date(d.publishedAt ?? d.createdAt).getTime() >= monthAgo);
   const measured = pubMonth.map((d) => statsByDraftId[d.id]).filter(Boolean);
   const sumStat = (...keys) => measured.reduce((acc, st) => acc + keys.reduce((a, k) => a + (st[k] ?? 0), 0), 0);
@@ -12728,9 +12729,16 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
     <main className="max-w-5xl mx-auto p-6 space-y-8">
 
       {v2 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5" data-testid="results-kpis">
+        <div className="flex justify-end gap-2" role="group" aria-label="Période" data-testid="results-period">
+          {[7, 30, 90].map((d) => (
+            <button key={d} type="button" aria-pressed={period === d} onClick={() => setPeriod(d)} data-testid={`results-period-${d}`} className={`app-tab ${period === d ? "app-tab-on" : ""}`}>{d} jours</button>
+          ))}
+        </div>
+      )}
+      {v2 && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 !mt-4" data-testid="results-kpis">
           {[
-            ["Posts publiés", String(pubMonth.length), "sur 30 jours", "#9e3157"],
+            ["Posts publiés", String(pubMonth.length), `sur ${period} jours`, "#9e3157"],
             ["Impressions", measured.length ? sumStat("impressionCount").toLocaleString("fr-FR") : "–", measured.length ? "mesurées par LinkedIn" : "pas encore mesurées", "#2b5340"],
             ["Réactions", measured.length ? sumStat("likeCount", "commentCount", "shareCount").toLocaleString("fr-FR") : "–", "likes, commentaires, partages", "#8a3b12"],
             ["Contrôle de forme", formAvg == null ? "–" : `${formAvg} / 100`, "indicateur, pas une prévision", "#7a2342"],
@@ -12744,9 +12752,48 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
         </div>
       )}
 
+      {v2 && (() => {
+        // Les posts les plus lus de la période, et une observation prudente quand les chiffres le permettent
+        const ranked = pubMonth.map((d) => ({ d, st: statsByDraftId[d.id] })).filter((x) => x.st).sort((a, b) => (b.st.impressionCount ?? 0) - (a.st.impressionCount ?? 0)).slice(0, 3);
+        const top = ranked[0]?.st.impressionCount || 0;
+        const byMood = new Map();
+        for (const { d, st } of pubMonth.map((d) => ({ d, st: statsByDraftId[d.id] })).filter((x) => x.st && x.d.mood)) {
+          const g = byMood.get(d.mood) ?? { n: 0, r: 0 };
+          g.n += 1; g.r += (st.likeCount ?? 0) + (st.commentCount ?? 0) + (st.shareCount ?? 0);
+          byMood.set(d.mood, g);
+        }
+        const all = measured.length ? sumStat("likeCount", "commentCount", "shareCount") / measured.length : 0;
+        const best = [...byMood.entries()].filter(([, g]) => g.n >= 2).map(([code, g]) => ({ code, avg: g.r / g.n, n: g.n })).sort((a, b) => b.avg - a.avg)[0];
+        const bestLabel = best && best.avg > all ? MOODS.find((m) => m.code === best.code)?.label : null;
+        return (
+          <div className="grid lg:grid-cols-2 gap-6 items-start" data-testid="results-insights">
+            <section className="app-card px-6 py-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Vos posts les plus lus</p>
+              {ranked.length === 0 ? (
+                <p className="text-sm text-gray-500 py-4">Pas encore de chiffres mesurés sur cette période : LinkedIn les fournit après quelques jours.</p>
+              ) : ranked.map(({ d, st }, i) => (
+                <div key={d.id} className={`flex flex-wrap items-center gap-3 py-3.5 ${i ? "border-t border-[#a88692]/20" : ""}`}>
+                  <div className="flex-1 min-w-[12rem] text-[15px]"><p className="font-semibold truncate">{(d.theme || String(d.text ?? "").split("\n")[0] || "Post").slice(0, 70)}</p><p className="text-xs text-gray-500">{[d.mood && MOODS.find((m) => m.code === d.mood)?.label, d.publishedAt && new Date(d.publishedAt).toLocaleDateString("fr-FR")].filter(Boolean).join(" · ")}</p></div>
+                  <div className="h-3 rounded-full flex-1 min-w-[6rem]" style={{ boxShadow: "inset 3px 3px 7px var(--v2-d), inset -3px -3px 7px var(--v2-l)" }}><div className="h-3 rounded-full bg-[#c2456f]" style={{ width: `${top ? Math.max(6, Math.round(((st.impressionCount ?? 0) / top) * 100)) : 0}%` }} /></div>
+                  <b className="text-sm w-14 text-right">{(st.impressionCount ?? 0).toLocaleString("fr-FR")}</b>
+                </div>
+              ))}
+            </section>
+            <section className="app-card px-6 py-5">
+              <div className="flex items-center gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#2b5340] mr-2 align-middle" />Ce qui semble fonctionner</p><span className="ml-auto text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FCE6D6] text-[#6E2E0E]">Indicatif</span></div>
+              <p className="text-[15px] text-gray-700 leading-relaxed mt-3">
+                {bestLabel
+                  ? `Vos posts « ${bestLabel.toLowerCase()} » ont reçu en moyenne plus de réactions que les autres, sur ${measured.length} posts mesurés. C'est une observation, pas une règle : l'échantillon est petit.`
+                  : "Pas encore assez de posts mesurés pour tirer une observation. Elle apparaît quand au moins deux posts d'une même humeur ont des chiffres."}
+              </p>
+            </section>
+          </div>
+        );
+      })()}
+
       {/* En-tête */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
+        <div className={v2 ? "hidden" : ""}>
           <h2 className="font-semibold text-lg">Statistiques</h2>
           <p className="text-sm text-gray-500">Performance de vos publications</p>
         </div>
@@ -12754,7 +12801,7 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
           <select
             value={org}
             onChange={(e) => setOrg(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
+            className={`border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] ${v2 ? "ml-auto" : ""}`}
           >
             {orgs.map((o) => (
               <option key={o.urn} value={o.urn}>{o.name}</option>
@@ -22016,7 +22063,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -22081,6 +22128,9 @@ export default function Home() {
           )}
           </div>
         </header>
+        {v2Shell && (view === "stats" || view === "leads") && (
+          <PageHeadV2 kicker="Mes résultats" title={<>Ce que vos posts <em className="text-[#C2456F]">donnent.</em></>} />
+        )}
         {v2Shell && view !== "write" && (
           <SectionTabsV2
             skip={view === "history" && postsForTarget.length > 0}
