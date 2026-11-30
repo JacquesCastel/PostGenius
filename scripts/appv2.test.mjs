@@ -336,3 +336,13 @@ test("Étapes de création cliquables : on peut revenir à l'étape précédente
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.ok(css.includes("margin: 1.5rem 0 0"), "espace entre le titre et les étapes");
 });
+
+test("Réponses à traiter : liste des posts récents avec commentaires non traités, ouverture de l'outil de réponse existant", () => {
+  assert.ok(page.includes("function CommentsToHandleV2"));
+  for (const id of ["comments-todo", "comment-todo-row", "comment-todo-reply", "comment-todo-done"]) assert.ok(page.includes(`data-testid="${id}"`), id);
+  assert.ok(page.includes('fetch("/api/linkedin/stats-personal")'));
+  assert.ok(page.includes("onReply={(d) => setCommentsDraft(d)}"));
+  // honnêteté sur la limite LinkedIn : pas de texte de commentaire affiché
+  assert.ok(page.includes("LinkedIn ne donne pas le texte des commentaires d&apos;un profil personnel"));
+  assert.ok(!/comment-todo-row[\s\S]{0,600}commentText/.test(page));
+});
