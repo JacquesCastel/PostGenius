@@ -9810,8 +9810,9 @@ const STRATEGY_QUICK = [
 ];
 const VISIBLE_MESSAGES = 4;
 
-function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selected = null, onClearSelected, onRecoUpdated }) {
+function EditorialChat({ v2 = false, onWrite = null, onGoSources = null, profile, onProfileSaved, onRegenerate, showToast, selected = null, onClearSelected, onRecoUpdated }) {
   const [messages, setMessages] = useState([]);
+  const [usedByMsg, setUsedByMsg] = useState({}); // id du message du copilote → sources du datalake dont il disposait (cette visite seulement)
   const [suggestions, setSuggestions] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -9864,6 +9865,7 @@ function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selec
       const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Erreur");
       setMessages((m) => [...m.filter((x) => x.id !== tmpId), ...data.messages]);
+      if (data.usedSources?.length && data.messages?.[1]?.id) setUsedByMsg((u) => ({ ...u, [data.messages[1].id]: data.usedSources }));
       setSuggestions(data.suggestions ?? []);
       if (data.reco) {
         onRecoUpdated?.(data.reco);
@@ -9940,10 +9942,10 @@ function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selec
   const quick = selected ? RECO_QUICK : STRATEGY_QUICK;
 
   return (
-    <div className="bg-gray-50 border border-gray-100 rounded-xl p-3">
+    <div className={v2 ? "app-card px-6 py-5" : "bg-gray-50 border border-gray-100 rounded-xl p-3"} data-testid={v2 ? "copilot-conversation" : undefined}>
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
-          <PenLine size={13} /> Affiner les propositions — échangez avec le copilote
+        <label className={v2 ? "text-xs font-semibold uppercase tracking-wide text-gray-500" : "text-xs font-medium text-gray-600 flex items-center gap-1.5"}>
+          {v2 ? <><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Parlez à votre copilote</> : <><PenLine size={13} /> Affiner les propositions — échangez avec le copilote</>}
         </label>
         {messages.length > 0 && (
           <button type="button" onClick={clearAll} className="text-[11px] text-gray-400 hover:text-red-600 shrink-0">
@@ -9953,7 +9955,7 @@ function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selec
       </div>
 
       {messages.length > 0 && (
-        <div ref={threadRef} className={`space-y-1.5 mb-2 pr-1 ${showAll ? "max-h-72 overflow-y-auto" : ""}`}>
+        <div ref={threadRef} className={`${v2 ? "space-y-4 mb-4" : "space-y-1.5 mb-2"} pr-1 ${showAll ? "max-h-72 overflow-y-auto" : ""}`}>
           {hidden > 0 && (
             <button type="button" onClick={() => setShowAll(true)} className="text-[11px] text-[#0a66c2] hover:underline">
               Afficher les {hidden} messages précédents
@@ -9971,12 +9973,28 @@ function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selec
               )}
               <div
                 title={m.createdAt ? new Date(m.createdAt).toLocaleString("fr-FR") : undefined}
-                className={`text-xs rounded-lg px-2.5 py-1.5 max-w-[85%] whitespace-pre-wrap ${
-                  m.role === "user" ? "bg-[#0a66c2] text-white" : "bg-white border border-gray-200 text-gray-700"
-                }`}
+                className={v2
+                  ? `text-[15px] leading-relaxed px-5 py-3.5 max-w-[86%] whitespace-pre-wrap ${m.role === "user" ? "bg-[#F6E3E0] text-[#7A2342] rounded-[22px_22px_6px_22px]" : "text-[#2e1f33] rounded-[22px_22px_22px_6px]"}`
+                  : `text-xs rounded-lg px-2.5 py-1.5 max-w-[85%] whitespace-pre-wrap ${m.role === "user" ? "bg-[#0a66c2] text-white" : "bg-white border border-gray-200 text-gray-700"}`}
+                style={v2 && m.role !== "user" ? { boxShadow: "inset 4px 4px 9px var(--v2-d), inset -4px -4px 9px var(--v2-l)" } : undefined}
               >
                 {m.content}
               </div>
+              {v2 && m.role === "assistant" && m.id === shown[shown.length - 1]?.id && !String(m.id).startsWith("tmp-") && (() => {
+                const idx = messages.findIndex((x) => x.id === m.id);
+                const question = [...messages.slice(0, idx)].reverse().find((x) => x.role === "user")?.content ?? "";
+                const used = usedByMsg[m.id] ?? [];
+                return (
+                  <div className="mt-2 max-w-[86%] space-y-2" data-testid="copilot-reply-actions">
+                    {used.length > 0 && <p className="text-xs text-gray-500">Appuyé sur : {used.slice(0, 3).map((u) => `« ${u.title} »`).join(", ")}{used.length > 3 ? "…" : ""}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      {question && onWrite && <button type="button" onClick={() => onWrite(question, m.content)} data-testid="copilot-write" className="bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-4 py-2 rounded-full">Écrire un post là-dessus</button>}
+                      {used.length > 0 && onGoSources && <button type="button" onClick={onGoSources} data-testid="copilot-sources" className="app-tab !py-2 !px-4 text-[13px]">Voir les sources</button>}
+                      <button type="button" onClick={() => send("Propose-moi une autre idée sur ce sujet.")} disabled={sending} data-testid="copilot-another" className="app-tab !py-2 !px-4 text-[13px]">Autre idée</button>
+                    </div>
+                  </div>
+                );
+              })()}
               {lastChange && m.id === lastChange.messageId && (
                 <button type="button" onClick={undo} disabled={busyId === "undo"} className="text-[11px] text-gray-500 hover:text-[#0a66c2] mt-0.5 disabled:opacity-50">
                   ↩ Annuler cette modification
@@ -10067,7 +10085,7 @@ function EditorialChat({ profile, onProfileSaved, onRegenerate, showToast, selec
             type="button"
             onClick={() => send(text)}
             disabled={sending}
-            className="text-[11px] px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-600 hover:border-[#0a66c2] hover:text-[#0a66c2] disabled:opacity-50"
+            className={v2 ? "app-tab !py-2 !px-4 text-[13px] disabled:opacity-50" : "text-[11px] px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-600 hover:border-[#0a66c2] hover:text-[#0a66c2] disabled:opacity-50"}
           >
             {label}
           </button>
@@ -10501,7 +10519,7 @@ function RecoToday({ v2 = false, onGenerate, onGoCopilot, onGoVoice, showToast, 
 }
 
 // Espace Copilote IA : les propositions (colonnes, flèches, filtres) et la discussion avec le copilote
-function CopilotWorkspace({ profile, onProfileSaved, showToast, onGenerateFromReco, onGoProfileField, onGoCreate, onGoView }) {
+function CopilotWorkspace({ v2 = false, profile, onProfileSaved, showToast, onGenerateFromReco, onGoProfileField, onGoCreate, onGoView }) {
   const { recos, loading, refreshing, error, actingId, load, respond, updateReco, highlightId } = useRecommendations(showToast);
   const sel = useRecoSelection(recos);
   const ns = useNextSteps(profile);
@@ -10528,6 +10546,9 @@ function CopilotWorkspace({ profile, onProfileSaved, showToast, onGenerateFromRe
 
       {/* Le prompt d'échange reste au-dessus des propositions */}
       <EditorialChat
+        v2={v2}
+        onWrite={(question, reply) => onGenerateFromReco({ topic: String(question).slice(0, 140), angle: String(reply).split(/(?<=[.!?])\s/)[0].slice(0, 200) })}
+        onGoSources={() => onGoView?.("datalake")}
         profile={profile}
         onProfileSaved={onProfileSaved}
         onRegenerate={() => load(true)}
@@ -11162,6 +11183,7 @@ function CopilotView({ v2 = false, profile, onProfileSaved, showToast, onGoDashb
       {v2 && tab === "work" && <CopilotKnowsV2 profile={profile} onGoView={onGoView} />}
       {tab === "work" ? (
         <CopilotWorkspace
+          v2={v2}
           profile={profile}
           onProfileSaved={onProfileSaved}
           showToast={showToast}
