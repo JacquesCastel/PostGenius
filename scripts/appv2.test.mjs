@@ -325,3 +325,14 @@ test("Relecture (maquette B1) : « Votre post », contrôle de forme en tête de
   // aucun module retiré : compagnon, réécriture, forme détaillée, pourquoi ce post, remarque restent
   for (const m of ["<ReviewCard", "<RefineChat", "<PostWhy", "Une remarque pour vos prochains posts", "Voir et améliorer la forme du post"]) assert.ok(page.includes(m), m);
 });
+
+test("Étapes de création cliquables : on peut revenir à l'étape précédente, sans doublon de brouillon", () => {
+  assert.ok(shell.includes('data-testid={`create-step-${n}`}'));
+  assert.ok(shell.includes("onStep && n < step"));
+  // Moment → relecture : le post reste à l'écran et le brouillon créé à l'instant est retiré
+  assert.ok(page.includes("if (!v2Shell) clearResultArea();"));
+  assert.ok(page.includes('fetch(`/api/drafts/${closing.id}`, { method: "DELETE" })'));
+  assert.ok(page.includes("if (v2Shell) clearResultArea();"));
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.ok(css.includes("margin: 1.5rem 0 0"), "espace entre le titre et les étapes");
+});

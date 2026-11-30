@@ -44,7 +44,7 @@ const CREATE_TITLES = {
   3: <>Quand <em className="text-[#C2456F]">publier ?</em></>,
   4: <>C'est <em className="text-[#C2456F]">fait.</em></>,
 };
-export function CreateStepsV2({ step, title = null, onBack = null, backLabel = "Retour à Écrire", className = "" }) {
+export function CreateStepsV2({ step, title = null, onBack = null, onStep = null, backLabel = "Retour à Écrire", className = "" }) {
   const labels = ["Idée", "Relecture", "Moment", "Terminé"];
   return (
     <div className={className} data-testid="create-head">
@@ -57,7 +57,9 @@ export function CreateStepsV2({ step, title = null, onBack = null, backLabel = "
           const state = n < step ? "done" : n === step ? "on" : "";
           return (
             <li key={l} className={`app-step ${state}`} aria-current={n === step ? "step" : undefined}>
-              <i>{n < step ? "✓" : n}</i>{l}
+              {onStep && n < step ? (
+                <button type="button" onClick={() => onStep(n)} data-testid={`create-step-${n}`} className="app-step-btn" aria-label={`Revenir à l'étape ${n} : ${l}`}><i>✓</i>{l}</button>
+              ) : (<><i>{n < step ? "✓" : n}</i>{l}</>)}
             </li>
           );
         })}
