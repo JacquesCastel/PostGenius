@@ -529,7 +529,7 @@ function AuthScreen({ onAuth }) {
 // ----------------------------------------------------------------
 // Modal de programmation : date/heure + compte de publication
 // ----------------------------------------------------------------
-function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
+function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
   // Par défaut : prochain créneau du rythme de publication, sinon demain 9 h
   const preferredSlot = nextPreferredSlots(profile, 1)?.[0] ?? null;
   const defaultWhen = () => {
@@ -545,6 +545,8 @@ function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, 
   const [saving, setSaving] = useState(false);
   const slots = nextPreferredSlots(profile, 3) ?? [];
   const [pick, setPick] = useState(slots.length ? "s0" : "custom"); // nouvelle application : créneau suggéré, suivant, ou date libre
+  const [validate, setValidate] = useState(statusAfter === "à valider"); // « Me demander de valider avant l'envoi » : le post attend dans « À valider » au lieu de partir seul
+  const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;
   const targetName = tgt === "person" ? `Mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` : `Page ${orgs?.find((o) => o.urn === tgt)?.name ?? ""}`;
   const targets = [
     ...(linkedin.clientSpace ? [] : [{ v: "person", label: `Sur mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` }]),
@@ -566,13 +568,13 @@ function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, 
       const res = await fetch(`/api/drafts/${draft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: statusAfter, scheduledAt: date.toISOString(), target: tgt }),
+        body: JSON.stringify({ status: effStatus, scheduledAt: date.toISOString(), target: tgt }),
       });
       const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Erreur");
-      onScheduled({ status: statusAfter, scheduledAt: date.toISOString(), target: tgt });
+      onScheduled({ status: effStatus, scheduledAt: date.toISOString(), target: tgt });
       showToast(
-        statusAfter === "à valider"
+        effStatus === "à valider"
           ? `Post planifié pour le ${fmtDateTime(date)} — en attente de validation`
           : `Post programmé pour le ${fmtDateTime(date)} ✓`
       );
@@ -624,6 +626,22 @@ function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, 
                     <button key={t.v} type="button" aria-pressed={tgt === t.v} onClick={() => setTgt(t.v)} data-testid="schedule-target" className={`app-tab ${tgt === t.v ? "app-tab-on" : ""}`}>{t.label}</button>
                   ))}
                 </div>
+                <div className="flex flex-wrap items-center gap-3 py-4 mt-4 border-t border-[#a88692]/20" data-testid="schedule-validation">
+                  <span className="w-28 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#2b5340] mr-2 align-middle" />Validation</span>
+                  <div className="flex-1 min-w-[12rem] text-[15px]">
+                    <b>Me demander de valider avant l&apos;envoi</b>
+                    <p className="text-[13px] text-gray-600">{validate ? "Rien ne part sans vous : le post attend dans « À valider »." : "Le post partira seul à l'heure choisie."}</p>
+                  </div>
+                  <button type="button" role="switch" aria-checked={validate} onClick={() => setValidate((v) => !v)} data-testid="schedule-validate" className={`app-tab ${validate ? "app-tab-on" : ""}`}>{validate ? "Activé" : "Désactivé"}</button>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#a88692]/20" data-testid="schedule-image">
+                  <span className="w-28 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#2b5340] mr-2 align-middle" />Image</span>
+                  <div className="flex-1 min-w-[12rem] text-[15px]">
+                    <b>{draft.imageUrl ? "Image jointe" : draft.videoUrl ? "Vidéo jointe" : "Sans image"}</b>
+                    <p className="text-[13px] text-gray-600">{draft.imageUrl || draft.videoUrl ? "Elle partira avec le post." : "Ajouter une image depuis votre charte graphique."}</p>
+                  </div>
+                  {onAddImage && <button type="button" onClick={() => onAddImage(draft)} data-testid="schedule-add-image" className="text-sm font-semibold text-[#9e3157] hover:underline">{draft.imageUrl || draft.videoUrl ? "Modifier" : "Ajouter"}</button>}
+                </div>
               </section>
               {!linkedin.connected && (
                 <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 flex items-start gap-1.5">
@@ -634,7 +652,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, 
               <div className="flex items-center gap-4 flex-wrap">
                 <button type="button" onClick={onClose} className="app-tab">Retour</button>
                 <button type="button" onClick={submit} disabled={saving} data-testid="schedule-submit" className="ml-auto bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-60 text-white font-semibold px-7 py-3 rounded-full flex items-center gap-2">
-                  {saving ? <RefreshCw size={16} className="animate-spin" /> : <Clock size={16} />} {statusAfter === "à valider" ? "Planifier le post" : "Programmer le post"}
+                  {saving ? <RefreshCw size={16} className="animate-spin" /> : <Clock size={16} />} {effStatus === "à valider" ? "Planifier le post" : "Programmer le post"}
                 </button>
               </div>
             </div>
@@ -649,7 +667,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, 
               </section>
               <section className="rounded-3xl px-6 py-5 bg-[#FCE6D6]">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6E2E0E]">Étape suivante</p>
-                <p className="text-sm text-[#6E2E0E] mt-2 leading-relaxed">{statusAfter === "à valider" ? "Le post attend votre validation avant l'envoi : rien ne part sans vous." : "Le post partira à l'heure choisie."}</p>
+                <p className="text-sm text-[#6E2E0E] mt-2 leading-relaxed">{effStatus === "à valider" ? "Le post attend votre validation avant l'envoi : rien ne part sans vous." : "Le post partira à l'heure choisie."}</p>
               </section>
             </aside>
           </div>
@@ -22309,6 +22327,7 @@ export default function Home() {
         <ScheduleModal
           v2={v2Shell}
           fromCreate={scheduleFromCreate}
+          onAddImage={(d) => { setScheduleDraft(null); setScheduleFromCreate(false); openOptimize(d.text, d.type, d.id, d.imageUrl ?? null, d.imagePrompt ?? null, d.videoUrl ?? null, d.youtubeUrl ?? null); }}
           draft={scheduleDraft}
           linkedin={linkedin}
           orgs={orgs}
