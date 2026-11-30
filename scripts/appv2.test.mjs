@@ -105,7 +105,7 @@ test("création : les choix du copilote sont résumés et dépliables, sans reti
 test("téléphone : barre du bas à cinq icônes, mêmes entrées que le menu, bouton d'aide remonté", () => {
   assert.match(shell, /export function BottomBarV2/);
   assert.match(page, /<BottomBarV2 items=\{NAV_V2\.filter\(\(i\) => !i\.mobileOnly\)\}/);
-  assert.ok(page.includes('v2Shell ? "pb-24 md:pb-0"'), "le contenu ne passe pas sous la barre");
+  assert.ok(page.includes('pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-0'), "le contenu ne passe pas sous la barre");
   assert.ok(page.includes('bottom-24 md:bottom-5'), "le bouton « ? » ne passe pas sous la barre");
 });
 
@@ -256,4 +256,12 @@ test("assistant de campagne : onglets de départ (thème, article, document, vei
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.ok(css.includes('[role="tablist"][class*="bg-gray-100"]'));
   assert.ok(page.includes('["theme", "Un thème", PenLine]'));
+});
+
+test("Écrire : un bouton « Retour à Écrire » en haut de chaque écran de la section (création, campagnes, contenu, événements, seconde vie)", () => {
+  assert.ok(shell.includes("export function BackLinkV2"));
+  assert.ok(shell.includes('data-testid="back-to-write"'));
+  assert.ok(shell.includes("Retour à Écrire"));
+  assert.ok(page.includes("<BackLinkV2 onClick={onBackWrite} />"));
+  assert.ok(page.includes('onBack={() => setView("write")}'));
 });

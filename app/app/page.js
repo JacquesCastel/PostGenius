@@ -19,7 +19,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
-import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
+import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
@@ -3627,6 +3627,7 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
     <main className="max-w-4xl mx-auto p-6 space-y-5">
       {v2 && (
         <div data-testid="campaigns-head">
+          <BackLinkV2 onClick={onBackWrite} />
           <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
             <button type="button" onClick={onBackWrite} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> · Une campagne
           </p>
@@ -22015,7 +22016,7 @@ export default function Home() {
       {v2Shell && <BottomBarV2 items={NAV_V2.filter((i) => !i.mobileOnly)} isActive={isActive} onGo={onNav} />}
 
       {/* Contenu */}
-      <div className={`flex-1 min-w-0 ${v2Shell ? "pb-24 md:pb-0" : ""}`}>
+      <div className={`flex-1 min-w-0 ${v2Shell ? "pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-0" : ""}`}>
         {/* Navigation mobile : menu burger */}
         <div className="md:hidden bg-white border-b border-gray-100 px-3 py-2 flex items-center gap-2">
           <button
