@@ -89,6 +89,16 @@ export function BottomBarV2({ items, isActive, onGo }) {
   );
 }
 
+// Repère rose + grand titre d'un écran (maquettes)
+export function PageHeadV2({ kicker, title }) {
+  return (
+    <div className="max-w-5xl mx-auto px-6 pt-6" data-testid="page-head">
+      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">{kicker}</p>
+      <h1 className="font-display text-[2.25rem] leading-[1.1]">{title}</h1>
+    </div>
+  );
+}
+
 // Mes posts : repère, titre, affichage (Liste / Calendrier / Tableau) et onglets d'état ; « Réponses à traiter » mène à l'écran des réponses
 export function PostsToolbarV2({ mode, onMode, tabs, active, onTab, onEngage }) {
   return (
@@ -174,7 +184,7 @@ export function ProfileCompletenessV2({ profile }) {
 export const SECTION_TABS = {
   write: [["create", "Un post"], ["campaigns", "Campagnes"], ["share", "À partir d'un lien"], ["events", "Événements"]],
   posts: [["history", "Mes posts"], ["engage", "Réponses à traiter"]],
-  results: [["stats", "Statistiques"], ["leads", "Leads"]],
+  results: [["stats", "Posts"], ["leads", "Leads"]],
   space: [["profile", "Mon profil"], ["themes", "Thématiques"], ["datalake", "Sources"], ["connections", "Connexions"], ["brand-kit", "Charte graphique"], ["billing", "Abonnement"]],
 };
 
