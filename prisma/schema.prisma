@@ -161,6 +161,10 @@ model User {
   // Ne plus recevoir les e-mails d'accompagnement (accueil, récapitulatif hebdomadaire) ; les e-mails de service (alertes de quota, validation, mot de passe) restent envoyés
   emailOptOut Boolean @default(false)
 
+  // D'où vient l'inscription : paramètres utm_source / utm_campaign (ou ref) du lien suivi jusqu'au formulaire. Nuls si le lien n'en portait pas.
+  signupSource   String?
+  signupCampaign String?
+
   // --- Plusieurs entreprises pour une même personne ---
   // L'entreprise « principale » reste portée par les champs ci-dessus ; les autres sont des Context.
   contexts Context[]

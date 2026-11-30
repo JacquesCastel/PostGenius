@@ -1,5 +1,6 @@
 "use client";
 
+import { currentAttribution } from "@/lib/attributionClient";
 import { pick } from "@/lib/access";
 import { figuresToCheck } from "@/lib/figureCheck";
 import { maturityName } from "@/lib/measures";
@@ -273,7 +274,7 @@ function AuthScreen({ onAuth }) {
       const res = await fetch(`/api/auth/${mode === "login" ? "login" : "register"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "register" ? { ...fields, name: (useQuestions ? answers.name : fields.name).trim(), plan, ...(invite?.token ? (invite.team ? { team: invite.token } : { invite: invite.token }) : {}) } : fields),
+        body: JSON.stringify(mode === "register" ? { ...fields, name: (useQuestions ? answers.name : fields.name).trim(), plan, attribution: currentAttribution(window.location.search), ...(invite?.token ? (invite.team ? { team: invite.token } : { invite: invite.token }) : {}) } : fields),
       });
       const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Erreur");
@@ -6360,6 +6361,22 @@ function TechAdminView({ showToast, currentEmail }) {
                 ))}
               </div>
               <p className="text-xs text-gray-400 mt-2">{site.funnelNote}</p>
+            </div>
+            <div className="mt-6" data-testid="tech-signup-sources">
+              <p className="text-sm font-medium">Inscriptions par origine du lien (30 jours)</p>
+              {(site.signupSources ?? []).length === 0 ? (
+                <p className="text-sm text-gray-400 mt-2">Aucune inscription sur la période.</p>
+              ) : (
+                <table className="mt-2 text-sm w-full max-w-xl">
+                  <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 font-normal">Origine (utm_source / utm_campaign)</th><th className="py-1 font-normal text-right">Inscrits</th><th className="py-1 font-normal text-right">Abonnés</th></tr></thead>
+                  <tbody>
+                    {site.signupSources.map((r) => (
+                      <tr key={r.label} className="border-t border-gray-100"><td className="py-1.5">{r.label}</td><td className="py-1.5 text-right tabular-nums">{r.signups}</td><td className="py-1.5 text-right tabular-nums">{r.paying}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p className="text-xs text-gray-400 mt-2">Seuls les liens qui portent ?utm_source= (ou ?ref=) sont comptés. Sans ce paramètre, l&apos;inscription apparaît sous « lien sans origine ». L&apos;origine est retenue pendant la visite, sans cookie : si la personne recharge la page ou revient un autre jour, elle est perdue.</p>
             </div>
           </>
         )}

@@ -7,6 +7,7 @@ import { isPlanId, DEFAULT_PLAN, TRIAL_DAYS } from "@/lib/plans";
 import { sendWelcomeEmail } from "@/lib/lifecycleEmails";
 import { notifyAgency } from "@/lib/agencyNotify";
 import { memberJoinedMail } from "@/lib/teamEmails";
+import { cleanAttribution } from "@/lib/attribution";
 import { getFlags } from "@/lib/opsFlags";
 import { INVITE_PLAN, INVITE_ACCESS_DAYS, inviteStatus, normalizeEmail } from "@/lib/invites";
 
@@ -14,7 +15,8 @@ export async function POST(req) {
   if (!rateLimit(`register:${clientIp(req)}`, { limit: 5, windowMs: 60_000 })) {
     return NextResponse.json({ error: "Trop de tentatives. Réessayez dans une minute." }, { status: 429 });
   }
-  const { email, password, name, plan, invite, team } = await req.json();
+  const { email, password, name, plan, invite, team, attribution } = await req.json();
+  const attrib = cleanAttribution(attribution);
 
   if (!email?.includes("@") || !password || password.length < 8) {
     return NextResponse.json(
@@ -92,7 +94,7 @@ export async function POST(req) {
         });
         if (claim.count !== 1) throw new Error("invitation-used");
         const created = await tx.user.create({
-          data: { email: email.toLowerCase(), password: passwordHash, name: name?.trim() || null, plan: chosenPlan, trialEndsAt, planUpdatedAt: new Date() },
+          data: { email: email.toLowerCase(), password: passwordHash, name: name?.trim() || null, plan: chosenPlan, trialEndsAt, planUpdatedAt: new Date(), ...(attrib ? { signupSource: attrib.source, signupCampaign: attrib.campaign } : {}) },
         });
         await tx.invitation.update({ where: { id: invitation.id }, data: { acceptedUserId: created.id } });
         return created;
@@ -112,6 +114,7 @@ export async function POST(req) {
         plan: chosenPlan,
         trialEndsAt,
         planUpdatedAt: new Date(),
+        ...(attrib ? { signupSource: attrib.source, signupCampaign: attrib.campaign } : {}),
       },
     });
   }
