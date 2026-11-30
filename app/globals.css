@@ -137,3 +137,5 @@ html {
 /* Tous les écrans de contenu : même largeur que les titres (1024 px), boutons principaux en pilule */
 .app-v2 main.max-w-4xl, .app-v2 main.max-w-3xl, .app-v2 main.max-w-2xl { max-width: 64rem; }
 .app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-lg"], .app-v2 :is(button, a)[class*="bg-[#ff5a5f]"][class*="rounded-xl"] { border-radius: 999px; }
+/* Cases et boutons radio dans la couleur de la charte */
+.app-v2 input[type="radio"], .app-v2 input[type="checkbox"] { accent-color: #c2456f; }

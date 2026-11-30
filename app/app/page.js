@@ -19,7 +19,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
-import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PageHeadV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
+import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
@@ -22063,7 +22063,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -22138,12 +22138,21 @@ export default function Home() {
           const [kicker, title] = heads[view];
           return <PageHeadV2 kicker={kicker} title={title} onBack={() => setView("write")} />;
         })()}
+        {v2Shell && view === "engage" && (
+          <>
+            <PageHeadV2 kicker="Mes posts" title={<>Réagir et <em className="text-[#C2456F]">répondre.</em></>} />
+            <PostStatusTabsV2
+              tabs={["à valider", "programmé", "publié", "brouillon", "erreur"].filter((id) => id !== "erreur" || postsForTarget.some((d) => d.status === "erreur")).map((id) => ({ id, title: POST_COLUMNS.find((c) => c.id === id).title, count: postsForTarget.filter((d) => d.status === id).length }))}
+              onTab={(id) => { setPostsMode("list"); setListCol(id); setView("history"); }}
+            />
+          </>
+        )}
         {v2Shell && (view === "stats" || view === "leads") && (
           <PageHeadV2 kicker="Mes résultats" title={<>Ce que vos posts <em className="text-[#C2456F]">donnent.</em></>} />
         )}
         {v2Shell && view !== "write" && (
           <SectionTabsV2
-            skip={view === "history" && postsForTarget.length > 0}
+            skip={(view === "history" && postsForTarget.length > 0) || view === "engage"}
             view={view}
             onGo={(id) => onNav({ id, requires: id === "campaigns" || id === "events" ? id : undefined, featureLabel: id === "campaigns" ? "Les campagnes" : id === "events" ? "Le module Événements" : undefined })}
             isLocked={(id) => (id === "campaigns" || id === "events") && !planAllows(user, id)}
