@@ -2,7 +2,7 @@
 // Nouvelle application, tranche 1 : pièces du menu à cinq entrées (maquettes « Application »).
 // Aucune fonction n'est retirée : chaque ancienne entrée devient un onglet de sa section ou un item du menu de la photo.
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LogOut, ArrowUpCircle } from "lucide-react";
+import { ChevronDown, ChevronLeft, LogOut, ArrowUpCircle } from "lucide-react";
 import "@fontsource/fraunces/400.css";
 import "@fontsource/fraunces/500.css";
 import "@fontsource/dm-sans/400.css";
@@ -28,6 +28,15 @@ export function NavIconV2({ name, compact = false }) {
   );
 }
 
+// Bouton de retour visible en haut des écrans de la section Écrire
+export function BackLinkV2({ onClick, label = "Retour à Écrire" }) {
+  return (
+    <button type="button" onClick={onClick} data-testid="back-to-write" className="app-tab mb-4 !py-2 !px-4 text-[13px]">
+      <ChevronLeft size={16} aria-hidden="true" /> {label}
+    </button>
+  );
+}
+
 // Création d'un post : repère, titre de l'étape et indicateur des quatre étapes (Idée, Relecture, Moment, Terminé)
 const CREATE_TITLES = {
   1: <>De quoi voulez-vous <em className="text-[#C2456F]">parler ?</em></>,
@@ -39,6 +48,7 @@ export function CreateStepsV2({ step, title = null, onBack = null, className = "
   const labels = ["Idée", "Relecture", "Moment", "Terminé"];
   return (
     <div className={className} data-testid="create-head">
+      {onBack && <BackLinkV2 onClick={onBack} />}
       <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">{onBack ? <button type="button" onClick={onBack} data-testid="create-back-write" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> : "Écrire"} · Un post</p>
       <h1 className="font-display text-[2.25rem] leading-[1.1]">{title ?? CREATE_TITLES[step]}</h1>
       <ol className="app-steps mt-4" aria-label="Étapes de la création d'un post" data-testid="create-steps">
@@ -93,6 +103,7 @@ export function BottomBarV2({ items, isActive, onGo }) {
 export function PageHeadV2({ kicker, title, onBack = null, backLabel = "Écrire" }) {
   return (
     <div className="max-w-5xl mx-auto px-6 pt-6" data-testid="page-head">
+      {onBack && backLabel === "Écrire" && <BackLinkV2 onClick={onBack} />}
       <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">
         {onBack ? <><button type="button" onClick={onBack} data-testid="page-head-back" className="uppercase tracking-[0.08em] hover:underline">{backLabel}</button> · {kicker}</> : kicker}
       </p>
