@@ -9813,6 +9813,24 @@ const VISIBLE_MESSAGES = 4;
 function EditorialChat({ v2 = false, onWrite = null, onGoSources = null, profile, onProfileSaved, onRegenerate, showToast, selected = null, onClearSelected, onRecoUpdated }) {
   const [messages, setMessages] = useState([]);
   const [usedByMsg, setUsedByMsg] = useState({}); // id du message du copilote → sources du datalake dont il disposait (cette visite seulement)
+  // « Voir les sources » : un volet sous la réponse, sans quitter la conversation. Les sources sont lues une fois, au premier affichage.
+  const [sourcesOpen, setSourcesOpen] = useState(null); // id du message dont le volet est ouvert
+  const [sourceList, setSourceList] = useState(null); // toutes les sources du compte (id, titre, résumé, faits) ; null = pas encore lues
+  const [sourcesBusy, setSourcesBusy] = useState(false);
+  const toggleSources = async (msgId) => {
+    if (sourcesOpen === msgId) return setSourcesOpen(null);
+    setSourcesOpen(msgId);
+    if (sourceList || sourcesBusy) return;
+    setSourcesBusy(true);
+    try {
+      const d = await fetch("/api/knowledge").then(readJson);
+      setSourceList(Array.isArray(d.sources) ? d.sources : []);
+    } catch {
+      setSourceList([]);
+    } finally {
+      setSourcesBusy(false);
+    }
+  };
   const [suggestions, setSuggestions] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -9989,9 +10007,28 @@ function EditorialChat({ v2 = false, onWrite = null, onGoSources = null, profile
                     {used.length > 0 && <p className="text-xs text-gray-500">Appuyé sur : {used.slice(0, 3).map((u) => `« ${u.title} »`).join(", ")}{used.length > 3 ? "…" : ""}</p>}
                     <div className="flex flex-wrap gap-2">
                       {question && onWrite && <button type="button" onClick={() => onWrite(question, m.content)} data-testid="copilot-write" className="bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-4 py-2 rounded-full">Écrire un post là-dessus</button>}
-                      {used.length > 0 && onGoSources && <button type="button" onClick={onGoSources} data-testid="copilot-sources" className="app-tab !py-2 !px-4 text-[13px]">Voir les sources</button>}
+                      {used.length > 0 && <button type="button" onClick={() => toggleSources(m.id)} aria-expanded={sourcesOpen === m.id} data-testid="copilot-sources" className={`app-tab !py-2 !px-4 text-[13px] ${sourcesOpen === m.id ? "app-tab-on" : ""}`}>{sourcesOpen === m.id ? "Masquer les sources" : "Voir les sources"}</button>}
                       <button type="button" onClick={() => send("Propose-moi une autre idée sur ce sujet.")} disabled={sending} data-testid="copilot-another" className="app-tab !py-2 !px-4 text-[13px]">Autre idée</button>
                     </div>
+                    {sourcesOpen === m.id && used.length > 0 && (
+                      <div className="rounded-2xl p-4 space-y-3 bg-[#fbf7f4]" style={{ boxShadow: "var(--v2-raise-sm)" }} data-testid="copilot-sources-panel">
+                        {sourceList === null || sourcesBusy ? (
+                          <p className="text-sm text-gray-500">Lecture des sources…</p>
+                        ) : used.map((u) => {
+                          const full = sourceList.find((x) => x.id === u.id);
+                          const facts = (full?.facts ?? []).map((f) => (typeof f === "string" ? f : f?.text ?? f?.fact ?? "")).filter(Boolean).slice(0, 3);
+                          return (
+                            <div key={u.id} className="text-sm leading-relaxed">
+                              <p className="font-semibold text-[#2e1f33]">{u.title}</p>
+                              {full?.summary && <p className="text-gray-600">{String(full.summary).slice(0, 280)}{String(full.summary).length > 280 ? "…" : ""}</p>}
+                              {facts.length > 0 && <ul className="list-disc pl-5 text-gray-600">{facts.map((f, k) => <li key={k}>{String(f).slice(0, 160)}</li>)}</ul>}
+                              {!full && <p className="text-gray-500">Cette source n&apos;est plus disponible.</p>}
+                            </div>
+                          );
+                        })}
+                        <p className="text-xs text-gray-500">Ce sont les sources dont le copilote disposait pour cette réponse. Vous les gérez dans Mon espace, Sources.</p>
+                      </div>
+                    )}
                   </div>
                 );
               })()}

@@ -401,3 +401,10 @@ test("Copilote en conversation (maquette B9) : fil en bulles, sources sous la r�
   assert.ok(page.includes("Affiner les propositions — échangez avec le copilote"));
   assert.ok(page.includes("Effacer la conversation"));
 });
+
+test("Copilote : « Voir les sources » ouvre un volet sous la réponse, sans quitter la conversation", () => {
+  assert.ok(page.includes('data-testid="copilot-sources-panel"'));
+  assert.ok(page.includes("const toggleSources = async (msgId)"));
+  assert.ok(page.includes('"Masquer les sources" : "Voir les sources"'));
+  assert.ok(!page.includes("onClick={onGoSources}"), "plus de changement d'écran depuis la réponse");
+});
