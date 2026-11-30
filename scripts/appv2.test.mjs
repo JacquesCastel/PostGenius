@@ -304,3 +304,24 @@ test("Moment : blocs Validation (interrupteur) et Image dans « Où publier », 
   assert.ok(page.includes('const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;'));
   assert.ok(page.includes("body: JSON.stringify({ status: effStatus,"));
 });
+
+test("À partir d'un contenu : document et dictée se traitent sur la même page (pas de redirection vers Créer un post)", () => {
+  const share = readFileSync(new URL("../components/ShareView.js", import.meta.url), "utf8");
+  assert.ok(share.includes('data-testid="share-file"'));
+  assert.ok(share.includes('data-testid="share-voice"'));
+  assert.ok(share.includes("setMode(id)"));
+  assert.ok(share.includes('fetch("/api/generate/source", { method: "POST", body })'));
+  assert.ok(!share.includes("onPickMode?.(id)"), "plus de renvoi vers une autre page");
+  // mêmes actions ensuite : écrire un post, ajouter à la base
+  assert.ok(share.includes('data-testid="share-write"') && share.includes('data-testid="share-keep"'));
+});
+
+test("Relecture (maquette B1) : « Votre post », contrôle de forme en tête de colonne, « Réécrire », ordre des modules", () => {
+  assert.ok(page.includes('v2Shell ? "Votre post" : "Aperçu"'));
+  assert.ok(page.includes('data-testid="result-tags"'));
+  assert.ok(page.includes('data-testid="result-score"'));
+  assert.ok(page.includes('{v2 ? "Réécrire" : "Améliorer ce post"}'));
+  assert.ok(page.includes("Ce score décrit la forme du texte. Il ne prédit pas les résultats."));
+  // aucun module retiré : compagnon, réécriture, forme détaillée, pourquoi ce post, remarque restent
+  for (const m of ["<ReviewCard", "<RefineChat", "<PostWhy", "Une remarque pour vos prochains posts", "Voir et améliorer la forme du post"]) assert.ok(page.includes(m), m);
+});

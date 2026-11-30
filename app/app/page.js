@@ -7324,7 +7324,7 @@ function Fold({ icon, title, hint, defaultOpen = false, children }) {
 // Retouche conversationnelle du post : chaque consigne réécrit le post, l'IA dit ce qu'elle a changé et peut
 // proposer des « À retenir » (préférences durables) que l'auteur accepte ou ignore.
 const QUICK_REFINES = ["Plus court", "Plus percutant", "Moins formel", "Ajoute une anecdote"];
-function RefineChat({ thread, loading, mood, onSend, onMood, onEdit, onRemember, onDismiss }) {
+function RefineChat({ v2 = false, thread, loading, mood, onSend, onMood, onEdit, onRemember, onDismiss }) {
   const [input, setInput] = useState("");
   const endRef = useRef(null);
   useEffect(() => {
@@ -7340,7 +7340,7 @@ function RefineChat({ thread, loading, mood, onSend, onMood, onEdit, onRemember,
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5" data-testid="refine-chat">
       <div className="flex items-start justify-between gap-2 mb-1">
         <p className="text-sm font-semibold flex items-center gap-2">
-          <Sparkles size={15} className="text-[#ff5a5f]" /> Améliorer ce post
+          <Sparkles size={15} className="text-[#ff5a5f]" /> {v2 ? "Réécrire" : "Améliorer ce post"}
         </p>
         <button type="button" onClick={onEdit} className="text-xs text-gray-500 hover:text-[#ff5a5f] flex items-center gap-1 shrink-0">
           <PenLine size={12} /> Modifier à la main
@@ -22671,7 +22671,13 @@ export default function Home() {
                           : "text-gray-500"
                       }`}
                     >
-                      Aperçu · {(editingResult ? resultDraftText : result.text).length} / 3000 caractères
+                      {v2Shell ? "Votre post" : "Aperçu"} · {(editingResult ? resultDraftText : result.text).length} / 3000 caractères
+                      {v2Shell && (form.mood || activeContext?.name) && (
+                        <span className="ml-3 normal-case tracking-normal inline-flex gap-2 align-middle" data-testid="result-tags">
+                          {form.mood && <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">{MOODS.find((m) => m.code === form.mood)?.label}</span>}
+                          {activeContext?.name && <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#DCE9DF] text-[#1F4030]">{activeContext.name}</span>}
+                        </span>
+                      )}
                     </span>
                     <div className="flex gap-2">
                       {history.length > 0 && (
@@ -22919,8 +22925,27 @@ export default function Home() {
 
             {/* Droite : améliorer (conversation), puis le reste replié */}
             {result && (
-              <div className="space-y-4">
+              <div className={v2Shell ? "flex flex-col gap-4" : "space-y-4"}>
+                {v2Shell && !editingResult && result?.text && canScore && (() => {
+                  // Nouvelle application (maquette B1) : le contrôle de forme en tête de colonne, avec ce qui va et ce qui reste à voir
+                  const sc = scorePost({ text: result.text, type: form?.type });
+                  const todo = sc.factors.filter((f) => !f.ok).slice(0, 2);
+                  const done = sc.factors.filter((f) => f.ok).slice(0, 2);
+                  return (
+                    <section className="app-card px-6 py-5" data-testid="result-score" style={{ order: 1 }}>
+                      <div className="flex items-center gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Contrôle de forme</p><span className="ml-auto text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FCE6D6] text-[#6E2E0E]">Indicatif</span></div>
+                      <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-5xl text-[#9e3157]">{sc.score}</span><span className="text-gray-500">sur 100 · {sc.level}</span></p>
+                      <ul className="mt-3 space-y-1.5 text-sm">
+                        {done.map((f) => (<li key={f.label} className="flex gap-2"><b className="text-[#1f4030]">✓</b><span>{f.label}</span></li>))}
+                        {todo.map((f) => (<li key={f.label} className="flex gap-2"><b className="text-[#8a3b12]">!</b><span>{f.label} <span className="text-gray-500">: {f.advice}</span></span></li>))}
+                      </ul>
+                      <p className="text-xs text-gray-500 mt-3">Ce score décrit la forme du texte. Il ne prédit pas les résultats.</p>
+                      <button type="button" onClick={() => openOptimize(result.text, form?.type)} data-testid="result-score-open" className="mt-3 text-sm font-semibold text-[#9e3157] hover:underline">Voir et améliorer la forme du post →</button>
+                    </section>
+                  );
+                })()}
                 {advisorOn && result?.text && (
+                  <div style={v2Shell ? { order: 3 } : undefined}>
                   <ReviewCard
                     key={advisorKey}
                     text={result.text}
@@ -22932,11 +22957,14 @@ export default function Home() {
                     onEditPassage={focusPassage}
                     onApplyText={applyAdvisorText}
                   />
+                  </div>
                 )}
 
                 {!editingResult && result?.text && (
+                  <div style={v2Shell ? { order: 4 } : undefined}>
                   <RefineChat
                     thread={thread}
+                    v2={v2Shell}
                     loading={loading}
                     mood={form.mood ?? null}
                     onSend={(text) => handleRefine(text)}
@@ -22957,9 +22985,10 @@ export default function Home() {
                     onRemember={rememberFromChat}
                     onDismiss={(i, j) => setRememberState(i, j, "dismissed")}
                   />
+                  </div>
                 )}
 
-                {!editingResult && result?.text && canScore && (
+                {!v2Shell && !editingResult && result?.text && canScore && (
                   <button
                     onClick={() => openOptimize(result.text, form?.type)}
                     className="w-full flex items-center justify-between gap-2 bg-[#fff1f1] hover:bg-[#ffe0e0] text-[#1b2a4a] rounded-2xl px-5 py-4 transition-colors"
@@ -22996,14 +23025,18 @@ export default function Home() {
                   </button>
                 )}
 
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">Aller plus loin</p>
+                {!v2Shell && <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">Aller plus loin</p>}
                 {!editingResult && result?.why && (
+                  <div style={v2Shell ? { order: 2 } : undefined} data-testid="result-why">
                   <PostWhy text={result.text} why={result.why} onReanalyze={reanalyzeWhy} reanalyzing={reanalyzing} />
+                  </div>
                 )}
                 {!editingResult && result?.text && (
+                  <div style={v2Shell ? { order: 5 } : undefined}>
                   <Fold icon={<MessageSquare size={15} className="text-[#ff5a5f]" />} title="Une remarque pour vos prochains posts" hint="enregistrée pour tous vos posts">
                     <RemarkBox onApplyNow={handleRefine} onManage={() => setView("profile")} showToast={showToast} />
                   </Fold>
+                  </div>
                 )}
               </div>
             )}

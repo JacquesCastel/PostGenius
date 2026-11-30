@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Share2, ThumbsUp, PenLine, Database, Check, RefreshCw } from "lucide-react";
 import ShareHowTo from "@/components/ShareHowTo";
+import VoiceRecorder from "@/components/VoiceRecorder";
 import { cleanShare, shareKind, MIN_NOTE_CHARS, MIN_SOURCE_CHARS } from "@/lib/shareLink";
 
 // Partager vers Vercéa : un lien reçu du menu Partager du téléphone ou d'un favori du navigateur. L'outil ne peut pas lire un
@@ -18,7 +19,30 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
   const [busy, setBusy] = useState(null); // "base" | "post"
   const [added, setAdded] = useState(false);
   const [error, setError] = useState(null);
-  const kind = shareKind(url.trim());
+  // Nouvelle application : un lien, un document ou une dictée, sans quitter cette page
+  const [mode, setMode] = useState("link"); // link | file | voice
+  const [origin, setOrigin] = useState(null); // « document », « dictée vocale »… (sinon : site du lien ou « texte collé »)
+  const [file, setFile] = useState(null);
+  const [fileKey, setFileKey] = useState(0);
+  const readFile = async () => {
+    if (!file || busy) return;
+    setBusy("file");
+    setError(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/generate/source", { method: "POST", body });
+      if (!res.ok) await fail(res, "Lecture impossible");
+      const d = await json(res);
+      setText(String(d.text ?? "")); setTitle(d.title || file.name || "Document"); setOrigin("document"); setAdded(false);
+      setFile(null); setFileKey((k) => k + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const kind = shareKind(mode === "link" ? url.trim() : "");
   const textLen = text.trim().length;
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
   const pasteNeeded = kind !== "web"; // post LinkedIn ou lien non lisible : le texte vient de l'utilisateur
@@ -59,7 +83,7 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
         data = await json(res);
       } else {
         const full = text.trim();
-        data = { kind: "text", title: title.trim() || (host ? `Post partagé (${host})` : "Texte partagé"), origin: host || "texte collé", text: full.slice(0, 12000), chars: full.length, truncated: full.length > 12000 };
+        data = { kind: "text", title: title.trim() || (host ? `Post partagé (${host})` : "Texte partagé"), origin: origin || host || "texte collé", text: full.slice(0, 12000), chars: full.length, truncated: full.length > 12000 };
       }
       onWrite(data);
     } catch (e) {
@@ -76,8 +100,8 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
     <main className={v2 ? "max-w-5xl mx-auto p-6 space-y-6" : "max-w-2xl mx-auto p-6 space-y-4"} data-testid="share-view">
       {v2 && (
         <div role="tablist" aria-label="Type de contenu" className="flex flex-wrap gap-2" data-testid="share-tabs">
-          {[["link", "Un lien", true], ["file", "Un document", false], ["voice", "Une dictée", false]].map(([id, label, on]) => (
-            <button key={id} type="button" role="tab" aria-selected={on} onClick={on ? undefined : () => onPickMode?.(id)} data-testid={`share-tab-${id}`} className={`app-tab ${on ? "app-tab-on" : ""}`}>{label}</button>
+          {[["link", "Un lien"], ["file", "Un document"], ["voice", "Une dictée"]].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (mode !== id) { setMode(id); setError(null); setAdded(false); setText(""); setTitle(""); setUrl(""); setOrigin(null); } }} data-testid={`share-tab-${id}`} className={`app-tab ${mode === id ? "app-tab-on" : ""}`}>{label}</button>
           ))}
         </div>
       )}
@@ -85,6 +109,22 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
       <div className={card}>
         <p className="text-sm font-semibold flex items-center gap-2"><Share2 size={15} className="text-[#ff5a5f]" /> Partager vers Vercéa</p>
         <p className="text-xs text-gray-400 mt-1">Un article, une page web ou un post LinkedIn : choisissez ce que vous voulez en faire. Rien n&apos;est enregistré sans votre clic.</p>
+        {mode === "file" && (
+          <div className="mt-4 space-y-2" data-testid="share-file">
+            <label className="block text-xs font-medium text-gray-500">Document (PDF ou Word)</label>
+            <div className="flex gap-2 items-center flex-wrap">
+              <input key={fileKey} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs flex-1 min-w-0" data-testid="share-file-input" />
+              <button type="button" onClick={readFile} disabled={!file || busy !== null} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white disabled:opacity-40 flex items-center gap-2" data-testid="share-file-read">{busy === "file" ? <RefreshCw size={14} className="animate-spin" /> : null} {busy === "file" ? "Lecture…" : "Lire le document"}</button>
+            </div>
+            <p className="text-[11px] text-gray-400">PDF ou Word (.docx), 8 Mo au plus. Le fichier n&apos;est pas conservé.</p>
+          </div>
+        )}
+        {mode === "voice" && (
+          <div className="mt-4" data-testid="share-voice">
+            <VoiceRecorder language="" onText={(t) => { setText(t); setTitle("Dictée vocale"); setOrigin("dictée vocale"); setAdded(false); }} />
+          </div>
+        )}
+        {mode === "link" && <>
         <label className="block text-xs font-medium text-gray-500 mt-4 mb-1">Adresse</label>
         <input type="url" value={url} onChange={(e) => { setUrl(e.target.value); setAdded(false); }} placeholder="https://…" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" data-testid="share-url" />
         {url && (
@@ -101,9 +141,10 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
           </>
         )}
-        {pasteNeeded && (
+        </>}
+        {(mode === "link" ? pasteNeeded : Boolean(text)) && (
           <>
-            <label className="block text-xs font-medium text-gray-500 mt-3 mb-1">Texte à utiliser <span className="text-gray-400">(collez le texte du post ou de l&apos;article)</span></label>
+            <label className="block text-xs font-medium text-gray-500 mt-3 mb-1">Texte à utiliser <span className="text-gray-400">{mode === "link" ? "(collez le texte du post ou de l'article)" : "(à relire : corrigez ce qui a été mal lu ou mal compris)"}</span></label>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={6000} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] resize-y" data-testid="share-text" />
             <p className="text-[11px] text-gray-400 mt-1">{textLen} caractères : {MIN_NOTE_CHARS} au moins pour le garder dans votre base, {MIN_SOURCE_CHARS} pour écrire un post à partir de lui.</p>
           </>
