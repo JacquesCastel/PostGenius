@@ -22063,7 +22063,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -22128,6 +22128,16 @@ export default function Home() {
           )}
           </div>
         </header>
+        {v2Shell && ["campaigns", "share", "events", "repurpose"].includes(view) && (() => {
+          const heads = {
+            campaigns: ["Une campagne", <>Vos <em className="text-[#C2456F]">campagnes.</em></>],
+            share: ["À partir d'un contenu", <>Un contenu, <em className="text-[#C2456F]">plusieurs posts.</em></>],
+            events: ["Un événement", <>Vos <em className="text-[#C2456F]">événements.</em></>],
+            repurpose: ["Seconde vie d'un contenu", <>Donnez une seconde vie à <em className="text-[#C2456F]">un contenu.</em></>],
+          };
+          const [kicker, title] = heads[view];
+          return <PageHeadV2 kicker={kicker} title={title} onBack={() => setView("write")} />;
+        })()}
         {v2Shell && (view === "stats" || view === "leads") && (
           <PageHeadV2 kicker="Mes résultats" title={<>Ce que vos posts <em className="text-[#C2456F]">donnent.</em></>} />
         )}

@@ -223,3 +223,10 @@ test("Leads (maquette B8) : trois chiffres, une ligne par lead qui déplie la fi
   assert.ok(leads.includes("<LeadCard key={l.id}"));
   assert.ok(page.includes("<LeadsView key={activeContextId") && page.includes("v2={v2Shell}"));
 });
+
+test("Campagnes, À partir d'un contenu, Événements, Seconde vie : repère « Écrire · … » + titre, comme les autres écrans", () => {
+  for (const v of ["campaigns", "share", "events", "repurpose"]) assert.ok(page.includes(`${v}: ["`), v);
+  assert.ok(page.includes("Vos <em"));
+  assert.ok(shell.includes('data-testid="page-head-back"'));
+  assert.ok(page.includes('view === "campaigns" || view === "share" || view === "events" || view === "repurpose"'));
+});
