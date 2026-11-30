@@ -43,6 +43,8 @@ export default async function TarifsPage() {
           <p className="text-[15px] leading-relaxed text-[#6B5A70] mt-3 max-w-2xl mx-auto">
             Les offres se distinguent par le volume de posts et de sources que vous pouvez déposer, et par les outils autour : campagnes, veille, pages entreprise, équipe.
           </p>
+          {agencesOuvert() && <p className="mt-4 text-[16px] text-[#4A3A50]" data-testid="tarifs-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Découvrir l&apos;offre pour les agences</Link></p>}
+          {produitOuvert() && <p className="mt-2 text-[16px] text-[#4A3A50]">Avant de choisir : <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">comment l&apos;outil fonctionne, étape par étape →</Link></p>}
         </div>
 
         {/* Cartes d'offres avec bascule mensuel / annuel */}
@@ -98,9 +100,6 @@ export default async function TarifsPage() {
           </p>
         </div>
 
-        {agencesOuvert() && <p className="mt-10 text-[17px] text-[#4A3A50]" data-testid="tarifs-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Découvrir l&apos;offre pour les agences</Link></p>}
-
-        {produitOuvert() && <p className="mt-4 text-[17px] text-[#4A3A50]">Avant de choisir : <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">comment l&apos;outil fonctionne, étape par étape →</Link></p>}
 
         {/* CTA contact en bas */}
         <div className="mt-16 rounded-[32px] bg-[#F6E3E0] px-6 sm:px-12 py-10 sm:py-12 flex flex-wrap items-center justify-between gap-6">
