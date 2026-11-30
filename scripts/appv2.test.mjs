@@ -265,3 +265,10 @@ test("Écrire : un bouton « Retour à Écrire » en haut de chaque écran de la
   assert.ok(page.includes("<BackLinkV2 onClick={onBackWrite} />"));
   assert.ok(page.includes('onBack={() => setView("write")}'));
 });
+
+test("barre du bas : cachée dès la largeur tablette (la règle d'affichage ne doit pas écraser md:hidden)", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const rule = css.match(/\.app-v2 \.app-bottombar \{[^}]*\}/)[0];
+  assert.ok(rule.includes("display: none"), "masquée par défaut");
+  assert.ok(css.includes("@media (max-width: 767px) { .app-v2 .app-bottombar { display: flex; } }"));
+});
