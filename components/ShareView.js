@@ -10,7 +10,7 @@ import { cleanShare, shareKind, MIN_NOTE_CHARS, MIN_SOURCE_CHARS } from "@/lib/s
 
 const json = async (res) => res.json().catch(() => ({}));
 
-export default function ShareView({ payload, activeContextId = null, showToast, onEngage, onWrite, onGoDatalake, onDone }) {
+export default function ShareView({ v2 = false, onPickMode, payload, activeContextId = null, showToast, onEngage, onWrite, onGoDatalake, onDone }) {
   const init = cleanShare(payload ?? {});
   const [url, setUrl] = useState(init.url);
   const [title, setTitle] = useState(init.title);
@@ -70,8 +70,18 @@ export default function ShareView({ payload, activeContextId = null, showToast, 
   };
   const card = "bg-white rounded-2xl border border-gray-100 shadow-sm p-5";
   const btn = "text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-40";
+  // Nouvelle application (maquette B3) : onglets de départ, puis deux colonnes (le contenu | que voulez-vous en faire)
+  const columns = (children) => (v2 ? <div className="grid lg:grid-cols-2 gap-6 items-start">{children}</div> : <>{children}</>);
   return (
-    <main className="max-w-2xl mx-auto p-6 space-y-4" data-testid="share-view">
+    <main className={v2 ? "max-w-5xl mx-auto p-6 space-y-6" : "max-w-2xl mx-auto p-6 space-y-4"} data-testid="share-view">
+      {v2 && (
+        <div role="tablist" aria-label="Type de contenu" className="flex flex-wrap gap-2" data-testid="share-tabs">
+          {[["link", "Un lien", true], ["file", "Un document", false], ["voice", "Une dictée", false]].map(([id, label, on]) => (
+            <button key={id} type="button" role="tab" aria-selected={on} onClick={on ? undefined : () => onPickMode?.(id)} data-testid={`share-tab-${id}`} className={`app-tab ${on ? "app-tab-on" : ""}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {columns(<>
       <div className={card}>
         <p className="text-sm font-semibold flex items-center gap-2"><Share2 size={15} className="text-[#ff5a5f]" /> Partager vers Vercéa</p>
         <p className="text-xs text-gray-400 mt-1">Un article, une page web ou un post LinkedIn : choisissez ce que vous voulez en faire. Rien n&apos;est enregistré sans votre clic.</p>
@@ -129,6 +139,7 @@ export default function ShareView({ payload, activeContextId = null, showToast, 
         {error && <p className="text-xs text-red-600 mt-3" data-testid="share-error">{error}</p>}
         <p className="text-[11px] text-gray-400 mt-4 border-t border-gray-100 pt-3">Le texte d&apos;un autre auteur sert d&apos;inspiration : ne le recopiez pas tel quel, et citez-le si vous le reprenez.</p>
       </div>
+      </>)}
 
       <div className={card} data-testid="share-howto">
         <p className="text-sm font-semibold mb-2">Partager plus vite</p>

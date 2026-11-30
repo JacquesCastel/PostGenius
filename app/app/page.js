@@ -529,7 +529,7 @@ function AuthScreen({ onAuth }) {
 // ----------------------------------------------------------------
 // Modal de programmation : date/heure + compte de publication
 // ----------------------------------------------------------------
-function ScheduleModal({ draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
+function ScheduleModal({ v2 = false, fromCreate = false, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
   // Par défaut : prochain créneau du rythme de publication, sinon demain 9 h
   const preferredSlot = nextPreferredSlots(profile, 1)?.[0] ?? null;
   const defaultWhen = () => {
@@ -543,6 +543,13 @@ function ScheduleModal({ draft, linkedin, orgs, profile, onClose, onScheduled, s
   // Espace d'un client d'agence : le post va sur sa page, pas sur le profil de la personne dont le compte LinkedIn est connecté
   const [tgt, setTgt] = useState(clientName && (draft.target ?? "person") === "person" && orgs?.length ? orgs[0].urn : draft.target ?? "person");
   const [saving, setSaving] = useState(false);
+  const slots = nextPreferredSlots(profile, 3) ?? [];
+  const [pick, setPick] = useState(slots.length ? "s0" : "custom"); // nouvelle application : créneau suggéré, suivant, ou date libre
+  const targetName = tgt === "person" ? `Mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` : `Page ${orgs?.find((o) => o.urn === tgt)?.name ?? ""}`;
+  const targets = [
+    ...(linkedin.clientSpace ? [] : [{ v: "person", label: `Sur mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` }]),
+    ...(linkedin.orgConnected ? (orgs ?? []).map((o) => ({ v: o.urn, label: `Sur la page ${o.name}` })) : []),
+  ];
 
   const submit = async () => {
     const date = new Date(when);
@@ -576,6 +583,80 @@ function ScheduleModal({ draft, linkedin, orgs, profile, onClose, onScheduled, s
       setSaving(false);
     }
   };
+
+  // Nouvelle application : l'étape « Moment » (maquette B2) en page entière : créneaux, où publier, récapitulatif
+  if (v2) {
+    const tile = (key, title, sub, onPick) => (
+      <button key={key} type="button" onClick={onPick} aria-pressed={pick === key} data-testid={`schedule-${key}`} className={`app-tile text-left ${pick === key ? "app-tile-on" : ""}`}>
+        <span className="font-display text-xl block">{title}</span>
+        <span className="text-[13px] text-gray-600 font-normal block mt-1">{sub}</span>
+      </button>
+    );
+    return (
+      <div className="app-v2-sheet fixed inset-0 z-50 overflow-y-auto" data-testid="schedule-page">
+        <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
+          {fromCreate ? <CreateStepsV2 step={3} onBack={onClose} backLabel="Retour" /> : (
+            <div>
+              <BackLinkV2 onClick={onClose} label="Retour" />
+              <h1 className="font-display text-[2.25rem] leading-[1.1]">Quand <em className="text-[#C2456F]">publier ?</em></h1>
+            </div>
+          )}
+          <div className="flex gap-7 flex-wrap items-start">
+            <div className="flex-1 min-w-[18rem] space-y-6" style={{ flexBasis: "30rem" }}>
+              <section className="app-card px-7 py-6">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Quand publier ?</p>
+                <div className="grid sm:grid-cols-3 gap-4 mt-4">
+                  {slots[0] && tile("s0", fmtDateTime(slots[0]), "Prochain créneau selon votre rythme de publication.", () => { setPick("s0"); setWhen(toDatetimeLocal(slots[0])); })}
+                  {slots[1] && tile("s1", fmtDateTime(slots[1]), "Le créneau suivant de votre rythme.", () => { setPick("s1"); setWhen(toDatetimeLocal(slots[1])); })}
+                  {tile("custom", "Choisir une date", "Jour et heure de votre choix.", () => setPick("custom"))}
+                </div>
+                {pick === "custom" && (
+                  <div className="mt-4">
+                    <label className="text-sm font-semibold block mb-1.5" htmlFor="schedule-when">Date et heure</label>
+                    <input id="schedule-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                )}
+              </section>
+              <section className="app-card px-7 py-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Où publier</p>
+                <div className="flex flex-wrap gap-3 mt-3" role="group" aria-label="Où publier">
+                  {targets.map((t) => (
+                    <button key={t.v} type="button" aria-pressed={tgt === t.v} onClick={() => setTgt(t.v)} data-testid="schedule-target" className={`app-tab ${tgt === t.v ? "app-tab-on" : ""}`}>{t.label}</button>
+                  ))}
+                </div>
+              </section>
+              {!linkedin.connected && (
+                <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 flex items-start gap-1.5">
+                  <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  LinkedIn n'est pas connecté : la publication échouera à l'échéance si le compte n'est pas connecté d'ici là.
+                </p>
+              )}
+              <div className="flex items-center gap-4 flex-wrap">
+                <button type="button" onClick={onClose} className="app-tab">Retour</button>
+                <button type="button" onClick={submit} disabled={saving} data-testid="schedule-submit" className="ml-auto bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-60 text-white font-semibold px-7 py-3 rounded-full flex items-center gap-2">
+                  {saving ? <RefreshCw size={16} className="animate-spin" /> : <Clock size={16} />} {statusAfter === "à valider" ? "Planifier le post" : "Programmer le post"}
+                </button>
+              </div>
+            </div>
+            <aside className="flex-1 min-w-[16rem] max-w-md space-y-6">
+              <section className="app-card px-6 py-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Récapitulatif</p>
+                <div className="text-[15px] leading-relaxed mt-3 text-gray-700 space-y-1">
+                  <p><b className="text-[#2e1f33]">Post :</b> {String(draft.text ?? "").split("\n")[0].slice(0, 90)}</p>
+                  <p><b className="text-[#2e1f33]">Moment :</b> {isNaN(new Date(when)) ? "à choisir" : fmtDateTime(new Date(when))}</p>
+                  <p><b className="text-[#2e1f33]">Où :</b> {targetName}</p>
+                </div>
+              </section>
+              <section className="rounded-3xl px-6 py-5 bg-[#FCE6D6]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#6E2E0E]">Étape suivante</p>
+                <p className="text-sm text-[#6E2E0E] mt-2 leading-relaxed">{statusAfter === "à valider" ? "Le post attend votre validation avant l'envoi : rien ne part sans vous." : "Le post partira à l'heure choisie."}</p>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
@@ -1393,7 +1474,7 @@ function CampaignLaunched({ result, theme, linkedin, onClose, onGoHistory, onGoP
   );
 }
 
-function CampaignWizard({ profile, linkedin, orgs, onClose, onLaunched, onProfileSaved, onGoHistory, onGoProfile, showToast, initial, inline = false, draft = null }) {
+function CampaignWizard({ v2 = false, profile, linkedin, orgs, onClose, onLaunched, onProfileSaved, onGoHistory, onGoProfile, showToast, initial, inline = false, draft = null }) {
   const d0 = draft?.state ?? {}; // brouillon repris : on repart de là où l'assistant a été laissé
   const [step, setStep] = useState(d0.step ?? 0);
   const [name, setName] = useState(d0.name ?? initial?.name ?? "");
@@ -1638,14 +1719,14 @@ function CampaignWizard({ profile, linkedin, orgs, onClose, onLaunched, onProfil
       <div
         className={
           inline
-            ? "bg-white rounded-2xl border border-gray-100 shadow-sm w-full max-w-2xl p-6"
+            ? `bg-white rounded-2xl border border-gray-100 shadow-sm w-full p-6 ${v2 ? "max-w-4xl" : "max-w-2xl"}`
             : "bg-white rounded-xl shadow-xl w-full max-w-xl p-6 my-8"
         }
         onClick={inline ? undefined : (e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-base flex items-center gap-2">
-            <Sparkles size={18} className="text-[#ff5a5f]" /> Nouvelle campagne LinkedIn
+            {v2 ? <span className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Votre campagne</span> : <><Sparkles size={18} className="text-[#ff5a5f]" /> Nouvelle campagne LinkedIn</>}
             {!launched && <DraftBadge status={autosave.status} />}
           </h3>
           {!inline && (
@@ -1660,7 +1741,14 @@ function CampaignWizard({ profile, linkedin, orgs, onClose, onLaunched, onProfil
         ) : (
           <>
         {/* Progression */}
-        <div className="flex items-center gap-2 mb-5">
+        {v2 && (
+          <ol className="app-steps mb-5" aria-label="Étapes de la campagne" data-testid="campaign-steps">
+            {STEPS.map((s, i) => (
+              <li key={s} className={`app-step ${i < step ? "done" : i === step ? "on" : ""}`} aria-current={i === step ? "step" : undefined}><i>{i < step ? "✓" : i + 1}</i>{s}</li>
+            ))}
+          </ol>
+        )}
+        <div className={`flex items-center gap-2 mb-5 ${v2 ? "hidden" : ""}`}>
           {STEPS.map((s, i) => (
             <div key={s} className="flex-1">
               <div className={`h-1.5 rounded-full ${i <= step ? "bg-[#ff5a5f]" : "bg-gray-200"}`} />
@@ -3599,6 +3687,7 @@ function CampaignsView({ v2 = false, onBackWrite, profile, linkedin, orgs, showT
           <ChevronLeft size={15} /> Retour aux campagnes
         </button>
         <CampaignWizard
+          v2={v2}
           key={resumeDraft?.id ?? "new"}
           draft={resumeDraft}
           inline
@@ -22218,6 +22307,8 @@ export default function Home() {
 
       {scheduleDraft && (
         <ScheduleModal
+          v2={v2Shell}
+          fromCreate={scheduleFromCreate}
           draft={scheduleDraft}
           linkedin={linkedin}
           orgs={orgs}
@@ -23847,6 +23938,8 @@ export default function Home() {
         </main>
       ) : view === "share" ? (
         <ShareView
+          v2={v2Shell}
+          onPickMode={(m) => { setGenMode("single"); setSourceMode(m); setSource(null); setSourceError(null); closeShare("create"); }}
           payload={sharePayload}
           activeContextId={activeContextId}
           showToast={showToast}
