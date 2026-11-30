@@ -932,6 +932,81 @@ function EngageView({ linkedin, showToast, onConnect, embedded = false, onSent, 
 // permission LinkedIn (voir app/api/linkedin/comments/route.js) ; sans elle, l'écran
 // l'explique et renvoie vers le post sur LinkedIn.
 // ----------------------------------------------------------------
+// Nouvelle application, « Réponses à traiter » : les posts publiés ces 14 derniers jours qui ont reçu des commentaires non encore traités.
+// LinkedIn ne donne pas le texte des commentaires d'un profil personnel : on s'appuie sur le NOMBRE de commentaires (statistiques),
+// et « Répondre » ouvre l'outil existant (coller le commentaire, réponses proposées par l'IA, envoi sur clic). « Traité » est mémorisé dans ce navigateur.
+function CommentsToHandleV2({ drafts, linkedin, orgs, userKey, onReply, onGoConnections }) {
+  const [counts, setCounts] = useState(null); // { [id du post] : nombre de commentaires } ; null = chargement
+  const [problem, setProblem] = useState(null);
+  const [handled, setHandled] = useState({});
+  const storeKey = `vercea-comments-handled:${userKey || "me"}`;
+  useEffect(() => { try { setHandled(JSON.parse(localStorage.getItem(storeKey) || "{}")); } catch {} }, [storeKey]);
+  const markHandled = (id, n) => {
+    const next = { ...handled, [id]: n };
+    setHandled(next);
+    try { localStorage.setItem(storeKey, JSON.stringify(next)); } catch {}
+  };
+  const connected = Boolean(linkedin?.statsConnected || (linkedin?.orgConnected && orgs?.length));
+  useEffect(() => {
+    if (!connected) { setCounts({}); return; }
+    let alive = true;
+    const jobs = [];
+    if (linkedin?.statsConnected) jobs.push(fetch("/api/linkedin/stats-personal").then((r) => r.json()).catch(() => ({})));
+    if (linkedin?.orgConnected && orgs?.[0]?.urn) jobs.push(fetch(`/api/linkedin/stats?org=${encodeURIComponent(orgs[0].urn)}`).then((r) => r.json()).catch(() => ({})));
+    Promise.all(jobs).then((rs) => {
+      if (!alive) return;
+      const out = {};
+      let any = false;
+      for (const d of rs) for (const p of d?.posts ?? []) { any = true; if (typeof p?.stats?.commentCount === "number") out[p.id] = p.stats.commentCount; }
+      if (!any && rs.every((d) => d?.error || d?.quotaLimited || d?.noData)) setProblem("Les statistiques LinkedIn ne répondent pas pour l'instant. Réessayez plus tard.");
+      setCounts(out);
+    });
+    return () => { alive = false; };
+  }, [connected, linkedin?.statsConnected, linkedin?.orgConnected, orgs?.[0]?.urn]);
+  const since = Date.now() - 14 * 86400000;
+  const rows = (drafts ?? [])
+    .filter((d) => d.status === "publié" && d.postId && new Date(d.publishedAt ?? d.createdAt).getTime() >= since && (counts?.[d.id] ?? 0) > (handled[d.id] ?? 0))
+    .sort((a, b) => new Date(b.publishedAt ?? b.createdAt) - new Date(a.publishedAt ?? a.createdAt));
+  return (
+    <section className="max-w-5xl mx-auto px-6 pt-6" data-testid="comments-todo">
+      <div className="app-card px-6 py-4">
+        <div className="flex items-baseline gap-3 flex-wrap pt-1">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Commentaires à traiter</span>
+          <span className="text-xs text-gray-500">posts publiés ces 14 derniers jours</span>
+        </div>
+        {!connected ? (
+          <p className="text-sm text-gray-600 py-4" data-testid="comments-todo-notconnected">Connectez les statistiques de votre profil (ou votre page) pour savoir quand un post reçoit des commentaires. <button type="button" onClick={onGoConnections} className="font-semibold text-[#9e3157] hover:underline">Aller aux connexions</button></p>
+        ) : counts === null ? (
+          <p className="text-sm text-gray-500 py-4">Lecture des statistiques LinkedIn…</p>
+        ) : problem ? (
+          <p className="text-sm text-amber-800 py-4">{problem}</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-gray-600 py-4" data-testid="comments-todo-empty">Rien à traiter : aucun de vos posts récents n&apos;a de nouveau commentaire.</p>
+        ) : (
+          <div>
+            {rows.map((d, i) => {
+              const n = counts[d.id] ?? 0;
+              const fresh = n - (handled[d.id] ?? 0);
+              return (
+                <div key={d.id} data-testid="comment-todo-row" className={`flex flex-wrap items-center gap-3 py-4 ${i ? "border-t border-[#a88692]/20" : ""}`}>
+                  <span className="shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">{fresh} nouveau{fresh > 1 ? "x" : ""}</span>
+                  <div className="flex-1 min-w-[14rem] text-[15px]">
+                    <p className="font-semibold">{(d.theme || String(d.text ?? "").split("\n")[0] || "Post").slice(0, 90)}</p>
+                    <p className="text-[13px] text-gray-500">{n} commentaire{n > 1 ? "s" : ""} · publié {fmtDateTime(d.publishedAt ?? d.createdAt)}</p>
+                  </div>
+                  <button type="button" onClick={() => onReply(d)} data-testid="comment-todo-reply" className="bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-5 py-2 rounded-full">Répondre</button>
+                  <button type="button" onClick={() => markHandled(d.id, n)} data-testid="comment-todo-done" className="text-sm font-semibold text-[#9e3157] hover:underline">Marquer comme traité</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="text-xs text-gray-500 pb-2">LinkedIn ne donne pas le texte des commentaires d&apos;un profil personnel : « Répondre » vous demande de coller le commentaire, l&apos;IA propose des réponses, rien n&apos;est envoyé sans votre clic.</p>
+      </div>
+    </section>
+  );
+}
+
 function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
   const [comments, setComments] = useState(null); // null = chargement
   const [error, setError] = useState(null);
@@ -24012,7 +24087,10 @@ export default function Home() {
           onDone={() => closeShare("dashboard")}
         />
       ) : view === "engage" ? (
+        <>
+        {v2Shell && <CommentsToHandleV2 drafts={drafts} linkedin={linkedin} orgs={orgs} userKey={user?.id ?? user?.email} onReply={(d) => setCommentsDraft(d)} onGoConnections={() => setView("connections")} />}
         <EngageView linkedin={linkedin} showToast={showToast} onConnect={() => setView("connections")} initialPost={engagePost} initialComment={engageComment} initialQuote={engageQuote} onPostUsed={() => { setEngagePost(""); setEngageComment(""); setEngageQuote(""); }} />
+        </>
       ) : view === "stats" ? (
         <StatsView v2={v2Shell} linkedin={linkedin} orgs={orgs} profile={profile} drafts={drafts} showToast={showToast} onConnect={() => setView("connections")} />
       ) : view === "copilot" ? (
