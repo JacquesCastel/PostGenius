@@ -5,7 +5,7 @@ import { figuresToCheck } from "@/lib/figureCheck";
 import { maturityName } from "@/lib/measures";
 import { adviceFor, isTentative, actionLabel } from "@/lib/coachAdvice";
 import { checkConsignes, CONSIGNES_CHECKED } from "@/lib/consigneRules";
-import { useState, useEffect, useRef, createContext, useContext, useMemo } from "react";
+import { useState, useEffect, useRef, createContext, useContext, useMemo, Fragment } from "react";
 import { NotificationBell, AgencyPlanning } from "@/components/AgencyExtras";
 import {
   Sparkles, FileText, Layers, Video, Copy, Check, Trash2, Send,
@@ -19,7 +19,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
-import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PostsToolbarV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
+import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
@@ -19673,6 +19673,7 @@ export default function Home() {
   // Nouvelle application : interrupteur APP_V2 (annoncé par /api/status) et choix mémorisé d'un administrateur (?nouvelle-app=1 / 0)
   const [postsMode, setPostsModeState] = useState("list"); // Mes posts : list | calendar | board
   const [listCol, setListCol] = useState(null); // Mes posts, onglet d'état en mode liste
+  const [openPostId, setOpenPostId] = useState(null); // Mes posts (liste) : ligne dépliée sur sa carte complète
   const setPostsMode = (m) => { setPostsModeState(m); try { localStorage.setItem("vercea-posts-mode", m); } catch {} };
   useEffect(() => { try { const m = localStorage.getItem("vercea-posts-mode"); if (m === "list" || m === "calendar" || m === "board") setPostsModeState(m); } catch {} }, []);
   const [v2Open, setV2Open] = useState({}); // création d'un post : choix du copilote dépliés (mood, theme, where)
@@ -22015,7 +22016,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create") ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -22082,6 +22083,7 @@ export default function Home() {
         </header>
         {v2Shell && view !== "write" && (
           <SectionTabsV2
+            skip={view === "history" && postsForTarget.length > 0}
             view={view}
             onGo={(id) => onNav({ id, requires: id === "campaigns" || id === "events" ? id : undefined, featureLabel: id === "campaigns" ? "Les campagnes" : id === "events" ? "Le module Événements" : undefined })}
             isLocked={(id) => (id === "campaigns" || id === "events") && !planAllows(user, id)}
@@ -23834,6 +23836,17 @@ export default function Home() {
         />
       ) : (
         <main className={`p-6 ${v2Shell ? "max-w-5xl mx-auto" : ""}`}>
+          {v2Shell && postsForTarget.length > 0 && (
+            <PostsToolbarV2
+              mode={postsMode}
+              onMode={setPostsMode}
+              active={effCol}
+              onTab={(id) => { setListCol(id); setOpenPostId(null); }}
+              onEngage={() => setView("engage")}
+              tabs={v2ColIds.map((id) => ({ id, title: POST_COLUMNS.find((c) => c.id === id).title, count: visiblePosts.filter((d) => d.status === id).length }))}
+            />
+          )}
+
           {/* Barre d'options — le profil sélectionné filtre aussi la liste ci-dessous
               (ce select fixe aussi le compte utilisé par les actions rapides "Publier") */}
           <div className="flex items-center justify-end mb-4 flex-wrap gap-3">
@@ -23877,15 +23890,6 @@ export default function Home() {
             );
           })()}
 
-          {v2Shell && postsForTarget.length > 0 && (
-            <PostsToolbarV2
-              mode={postsMode}
-              onMode={setPostsMode}
-              active={effCol}
-              onTab={setListCol}
-              tabs={v2ColIds.map((id) => ({ id, title: POST_COLUMNS.find((c) => c.id === id).title, count: visiblePosts.filter((d) => d.status === id).length }))}
-            />
-          )}
 
           {/* Recherche et filtre par campagne */}
           {postsForTarget.length > 0 && (
@@ -24082,13 +24086,24 @@ export default function Home() {
                         </span>
                       </div>
                       <p className={`text-[11px] text-gray-400 px-1 -mt-2 mb-3 ${v2List ? "hidden" : ""}`}>{col.hint}</p>
-                      <div className={v2List ? "grid grid-cols-1 md:grid-cols-2 gap-4 items-start" : "space-y-3 max-h-[68vh] overflow-y-auto pr-1"}>
+                      <div className={v2List ? "app-card px-6 py-2 flex flex-col" : "space-y-3 max-h-[68vh] overflow-y-auto pr-1"}>
                         {items.length === 0 && (
                           <p className="text-xs text-gray-400 text-center py-8 md:col-span-2">Aucun post</p>
                         )}
                         {items.map((p) => (
+                          <Fragment key={p.id}>
+                          {v2List && (
+                            <PostRowV2
+                              post={p}
+                              open={openPostId === p.id}
+                              onToggle={() => setOpenPostId(openPostId === p.id ? null : p.id)}
+                              tag={p.contextId ? contexts.find((c) => c.id === p.contextId)?.name : null}
+                              mood={p.mood ? MOODS.find((m) => m.code === p.mood)?.label : null}
+                              where={isOrgUrn(p.target) ? (orgs.find((o) => o.urn === p.target)?.name ?? "page") : "profil"}
+                              when={p.status === "publié" ? (p.publishedAt ?? p.createdAt) : p.status === "brouillon" ? (p.updatedAt ?? p.createdAt) : p.scheduledAt}
+                            />
+                          )}
                           <div
-                            key={p.id}
                             draggable={p.status !== "publié" && editingId !== p.id}
                             onDragStart={(e) => {
                               e.dataTransfer.setData("text/plain", p.id);
@@ -24096,7 +24111,7 @@ export default function Home() {
                             }}
                             className={`bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow ${
                               p.status !== "publié" && editingId !== p.id ? "cursor-grab active:cursor-grabbing" : ""
-                            }`}
+                            } ${v2List ? (openPostId === p.id ? "mb-4" : "hidden") : ""}`}
                           >
                             {p.videoUrl ? (
                               <video src={p.videoUrl} preload="metadata" muted className="w-full h-28 object-cover bg-black" />
@@ -24416,6 +24431,7 @@ export default function Home() {
                               </div>
                             )}
                           </div>
+                          </Fragment>
                         ))}
                       </div>
                     </div>

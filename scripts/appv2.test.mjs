@@ -126,6 +126,7 @@ test("Mes posts : liste à onglets d'état, calendrier et tableau (glisser-dépo
   for (const k of ["list", "calendar", "board"]) assert.ok(shell.includes(`["${k}", "`), k);
   assert.match(page, /const v2List = v2Shell && postsMode === "list"/);
   assert.match(page, /\.filter\(\(col\) => !v2List \|\| col\.id === effCol\)/);
+  assert.match(shell, /export function PostRowV2/);
   // le tableau et son glisser-déposer existent toujours, ainsi que le calendrier de l'ancienne application
   assert.ok(page.includes("handleKanbanDrop(col.id"));
   assert.match(page, /\(!v2Shell \|\| postsMode === "calendar"\)/);
@@ -143,9 +144,9 @@ test("Mon profil : barre de complétude et ce qui manque, au-dessus du profil ex
   assert.ok(page.includes("<ProfilePage"));
 });
 
-test("Mes posts en liste : même largeur que l'en-tête, deux colonnes de cartes (une sur petit écran) sans défilement interne ni titre de colonne", () => {
+test("Mes posts en liste : même largeur que l'en-tête, une ligne par post (la carte complète se déplie) sans défilement interne ni titre de colonne", () => {
   assert.ok(page.includes('<main className={`p-6 ${v2Shell ? "max-w-5xl mx-auto" : ""}`}>'));
-  assert.ok(page.includes('v2List ? "grid grid-cols-1 md:grid-cols-2 gap-4 items-start" : "space-y-3 max-h-[68vh] overflow-y-auto pr-1"'));
+  assert.ok(page.includes('v2List ? "app-card px-6 py-2 flex flex-col" : "space-y-3 max-h-[68vh] overflow-y-auto pr-1"'));
   assert.ok(page.includes('${v2List ? "hidden" : ""}'));
 });
 
@@ -166,7 +167,7 @@ test("Écrire : titre et quatre cartes de la maquette, puis « Reprendre » (bro
   assert.ok(shell.includes("Par où voulez-vous"));
   for (const cta of ["Écrire un post →", "Planifier une campagne →", "Choisir un contenu →", "Préparer un événement →"]) assert.ok(shell.includes(cta), cta);
   assert.ok(shell.includes('data-testid="write-resume"'));
-  assert.ok(page.includes('view === "dashboard" || view === "write" || view === "create") ? "hidden"'));
+  assert.ok(page.includes('view === "dashboard" || view === "write" || view === "create" || (view === "history" && postsForTarget.length > 0)) ? "hidden"'));
   assert.ok(page.includes('setListCol("brouillon")'));
 });
 
@@ -188,4 +189,15 @@ test("Écrire n'a plus d'onglets : le repère « Écrire » du titre ramène à 
   assert.ok(shell.includes('section === "write") return null'));
   assert.ok(shell.includes('data-testid="create-back-write"'));
   assert.ok(page.includes('onBack={() => setView("write")}'));
+});
+
+test("Mes posts (maquette A5) : titre, onglets d'état avec « Réponses à traiter », une ligne par post qui déplie la carte complète", () => {
+  assert.ok(shell.includes("Tout ce que vous avez"));
+  assert.ok(shell.includes('data-testid="posts-tab-engage"'));
+  assert.ok(shell.includes('data-testid="post-row"'));
+  for (const a of ["Relire et valider", "Modifier", "Ouvrir", "Reprendre"]) assert.ok(shell.includes(`"${a}"`), a);
+  // la carte complète (actions, glisser-déposer) reste dans la page, repliée en liste
+  assert.ok(page.includes('openPostId === p.id ? "mb-4" : "hidden"'));
+  assert.ok(page.includes("<Fragment key={p.id}>"));
+  assert.ok(page.includes('view === "history" && postsForTarget.length > 0'));
 });

@@ -89,26 +89,57 @@ export function BottomBarV2({ items, isActive, onGo }) {
   );
 }
 
-// Mes posts : Liste (onglets par état) / Calendrier / Tableau (colonnes, glisser-déposer)
-export function PostsToolbarV2({ mode, onMode, tabs, active, onTab }) {
+// Mes posts : repère, titre, affichage (Liste / Calendrier / Tableau) et onglets d'état ; « Réponses à traiter » mène à l'écran des réponses
+export function PostsToolbarV2({ mode, onMode, tabs, active, onTab, onEngage }) {
   return (
-    <div className="mb-5 space-y-3" data-testid="posts-toolbar">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="mb-5 space-y-4" data-testid="posts-toolbar">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex-1 min-w-[16rem]">
+          <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">Mes posts</p>
+          <h1 className="font-display text-[2.25rem] leading-[1.1]">Tout ce que vous avez <em className="text-[#C2456F]">écrit.</em></h1>
+        </div>
         <div role="group" aria-label="Affichage des posts" className="flex gap-2">
           {[["list", "Liste"], ["calendar", "Calendrier"], ["board", "Tableau"]].map(([k, l]) => (
             <button key={k} type="button" aria-pressed={mode === k} onClick={() => onMode(k)} data-testid={`posts-mode-${k}`} className={`app-tab ${mode === k ? "app-tab-on" : ""}`}>{l}</button>
           ))}
         </div>
       </div>
-      {mode === "list" && (
-        <div role="tablist" aria-label="État des posts" className="flex flex-wrap gap-2">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onTab(t.id)} data-testid={`posts-tab-${t.id}`} className={`app-tab ${active === t.id ? "app-tab-on" : ""}`}>
-              {t.title} <span className="text-xs font-medium text-gray-500">{t.count}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div role="tablist" aria-label="État des posts" className="flex flex-wrap gap-2">
+        {mode === "list" && tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onTab(t.id)} data-testid={`posts-tab-${t.id}`} className={`app-tab ${active === t.id ? "app-tab-on" : ""}`}>
+            {t.title} <span className="text-xs font-medium text-gray-500">{t.count}</span>
+          </button>
+        ))}
+        <button type="button" role="tab" aria-selected="false" onClick={onEngage} data-testid="posts-tab-engage" className="app-tab">Réponses à traiter</button>
+      </div>
+    </div>
+  );
+}
+
+// Mes posts, liste : une ligne par post (état, titre, repères, action). L'action déplie la carte complète du post (modifier, programmer, copier, supprimer, aperçu…).
+const POST_TAGS = {
+  "à valider": ["#FCE6D6", "#6E2E0E", "À valider", "Relire et valider"],
+  "programmé": ["#DCE9DF", "#1F4030", "Programmé", "Modifier"],
+  "publié": ["#F6E3E0", "#7A2342", "Publié", "Ouvrir"],
+  "brouillon": ["#EDE4E0", "#4A3A50", "Brouillon", "Reprendre"],
+  "erreur": ["#FEE2E2", "#9B1C1C", "Erreur", "Voir l'échec"],
+};
+export function PostRowV2({ post, open, onToggle, tag, mood, where, when }) {
+  const [bg, fg, label, action] = POST_TAGS[post.status] ?? POST_TAGS.brouillon;
+  const title = (post.theme || String(post.text ?? "").split("\n")[0] || "Post").slice(0, 110);
+  const dateText = when ? new Date(when).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(":", " h ") : "";
+  const meta = [tag, mood && mood.toLowerCase(), where, dateText].filter(Boolean).join(" · ");
+  const primary = post.status === "à valider" || post.status === "erreur";
+  return (
+    <div className="flex flex-wrap items-center gap-4 py-4 border-t border-[#a88692]/20 first:border-t-0" data-testid="post-row">
+      <span className="shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: bg, color: fg }}>{label}</span>
+      <div className="flex-1 min-w-[14rem]">
+        <p className="font-semibold text-base">{title}</p>
+        <p className="text-[13px] text-gray-500 mt-0.5">{meta}</p>
+      </div>
+      <button type="button" onClick={onToggle} aria-expanded={open} data-testid="post-row-action" className={primary && !open ? "bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-5 py-2.5 rounded-full" : "text-sm font-semibold text-[#9e3157] hover:underline"}>
+        {open ? "Replier" : action}
+      </button>
     </div>
   );
 }
@@ -153,8 +184,9 @@ export const sectionOfView = (view) => {
 };
 
 // Rangée d'onglets au-dessus du contenu d'une vue (pas sur l'accueil de « Écrire », qui a ses quatre cartes)
-export function SectionTabsV2({ view, onGo, isLocked }) {
+export function SectionTabsV2({ view, onGo, isLocked, skip = false }) {
   const section = sectionOfView(view);
+  if (skip) return null;
   // « Écrire » n'a pas d'onglets : on y revient par le menu, et les écrans de création ont leur propre repère
   if (!section || section === "write") return null;
   const tabs = SECTION_TABS[section];
