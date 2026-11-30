@@ -23779,7 +23779,7 @@ export default function Home() {
           }
         />
       ) : view === "leads" ? (
-        <LeadsView key={activeContextId ?? "main"} showToast={showToast} initialScope={activeContextId ?? "main"} />
+        <LeadsView key={activeContextId ?? "main"} v2={v2Shell} showToast={showToast} initialScope={activeContextId ?? "main"} />
       ) : view === "interview" ? (
         <main className="max-w-5xl mx-auto p-6">
           <InterviewScreen
