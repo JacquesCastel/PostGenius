@@ -238,3 +238,13 @@ test("Réponses à traiter : même repère et mêmes onglets d'état que Mes pos
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.ok(css.includes('input[type="radio"]'));
 });
+
+test("Mon copilote (maquette B9) : titre, onglets en pastilles, « Ce que le copilote sait de vous », propositions et réglages conservés", () => {
+  assert.ok(page.includes('kicker="Mon copilote" title={<>Une idée,'));
+  assert.ok(page.includes('data-testid="copilot-knows"'));
+  assert.ok(page.includes("Ce que le copilote sait de vous"));
+  assert.ok(page.includes("<CopilotWorkspace"));
+  assert.ok(page.includes("<CopilotSettings"));
+  assert.ok(page.includes("Réglages et suivi"));
+  assert.ok(page.includes("view === \"copilot\" ||"));
+});
