@@ -372,3 +372,16 @@ test("plan validé : nettoyage (limites, valeurs vides, types)", () => {
   assert.equal(cleanOutline(Array.from({ length: 20 }, (_, i) => ({ title: `t${i}`, angle: "a" }))).length, 12, "douze posts au plus");
   assert.equal(cleanOutline([{ title: "x".repeat(500), angle: "y".repeat(900) }])[0].title.length, 200);
 });
+
+test("À partir d'un contenu : « Une vidéo ou un audio » se transcrit sur la même page, avec les limites de la dictée", () => {
+  const share = readFileSync(new URL("../components/ShareView.js", import.meta.url), "utf8");
+  assert.ok(share.includes('["audio", "Une vidéo ou un audio"]'));
+  for (const id of ["share-audio", "share-audio-input", "share-audio-read"]) assert.ok(share.includes(`data-testid="${id}"`), id);
+  // même service et mêmes plafonds que la dictée : 8 Mo, 3 minutes, rien conservé
+  assert.ok(share.includes('fetch("/api/transcribe", { method: "POST", body })'));
+  assert.ok(share.includes("8 * 1024 * 1024") && share.includes("seconds > 180"));
+  assert.ok(share.includes("il n&apos;est pas conservé"));
+  // le texte transcrit est relu et suit les mêmes actions que les autres onglets
+  assert.ok(share.includes('setOrigin("audio")'));
+  assert.ok(share.includes('data-testid="share-write"') && share.includes('data-testid="share-keep"'));
+});

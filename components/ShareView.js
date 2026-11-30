@@ -42,6 +42,42 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
       setBusy(null);
     }
   };
+  // Un audio ou une courte vidéo : transcrit par le même service que la dictée (3 minutes et 8 Mo au plus), puis relu comme une dictée
+  const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|webm|mp4)$/i;
+  const audioDuration = (f) => new Promise((resolve) => {
+    try {
+      const el = document.createElement("audio");
+      const u = URL.createObjectURL(f);
+      const done = (v) => { URL.revokeObjectURL(u); resolve(v); };
+      el.preload = "metadata";
+      el.onloadedmetadata = () => done(Number.isFinite(el.duration) ? el.duration : 0);
+      el.onerror = () => done(0);
+      el.src = u;
+    } catch { resolve(0); }
+  });
+  const transcribeFile = async () => {
+    if (!file || busy) return;
+    setError(null);
+    if (file.size > 8 * 1024 * 1024) return setError("Fichier trop volumineux (8 Mo au plus). Pour une vidéo, exportez seulement la piste audio.");
+    if (!AUDIO_EXT.test(file.name) && !/^(audio|video)\//.test(file.type)) return setError("Format non pris en charge : mp3, m4a, wav, ogg, webm ou mp4.");
+    setBusy("audio");
+    try {
+      const seconds = await audioDuration(file);
+      if (seconds > 180) throw new Error("Trois minutes au plus : coupez l'enregistrement ou envoyez-en un plus court.");
+      const body = new FormData();
+      body.append("file", file);
+      body.append("seconds", String(Math.ceil(seconds || 0)));
+      const res = await fetch("/api/transcribe", { method: "POST", body });
+      if (!res.ok) await fail(res, "Transcription impossible");
+      const d = await json(res);
+      setText(String(d.text ?? "")); setTitle(file.name.replace(/\.[^.]+$/, "") || "Enregistrement"); setOrigin("audio"); setAdded(false);
+      setFile(null); setFileKey((k) => k + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
   const kind = shareKind(mode === "link" ? url.trim() : "");
   const textLen = text.trim().length;
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
@@ -100,8 +136,8 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
     <main className={v2 ? "max-w-5xl mx-auto p-6 space-y-6" : "max-w-2xl mx-auto p-6 space-y-4"} data-testid="share-view">
       {v2 && (
         <div role="tablist" aria-label="Type de contenu" className="flex flex-wrap gap-2" data-testid="share-tabs">
-          {[["link", "Un lien"], ["file", "Un document"], ["voice", "Une dictée"]].map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (mode !== id) { setMode(id); setError(null); setAdded(false); setText(""); setTitle(""); setUrl(""); setOrigin(null); } }} data-testid={`share-tab-${id}`} className={`app-tab ${mode === id ? "app-tab-on" : ""}`}>{label}</button>
+          {[["link", "Un lien"], ["file", "Un document"], ["voice", "Une dictée"], ["audio", "Une vidéo ou un audio"]].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (mode !== id) { setMode(id); setError(null); setAdded(false); setText(""); setTitle(""); setUrl(""); setOrigin(null); setFile(null); setFileKey((k) => k + 1); } }} data-testid={`share-tab-${id}`} className={`app-tab ${mode === id ? "app-tab-on" : ""}`}>{label}</button>
           ))}
         </div>
       )}
@@ -117,6 +153,16 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
               <button type="button" onClick={readFile} disabled={!file || busy !== null} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white disabled:opacity-40 flex items-center gap-2" data-testid="share-file-read">{busy === "file" ? <RefreshCw size={14} className="animate-spin" /> : null} {busy === "file" ? "Lecture…" : "Lire le document"}</button>
             </div>
             <p className="text-[11px] text-gray-400">PDF ou Word (.docx), 8 Mo au plus. Le fichier n&apos;est pas conservé.</p>
+          </div>
+        )}
+        {mode === "audio" && (
+          <div className="mt-4 space-y-2" data-testid="share-audio">
+            <label className="block text-xs font-medium text-gray-500">Enregistrement audio ou courte vidéo</label>
+            <div className="flex gap-2 items-center flex-wrap">
+              <input key={fileKey} type="file" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.webm,.mp4" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs flex-1 min-w-0" data-testid="share-audio-input" />
+              <button type="button" onClick={transcribeFile} disabled={!file || busy !== null} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white disabled:opacity-40 flex items-center gap-2" data-testid="share-audio-read">{busy === "audio" ? <RefreshCw size={14} className="animate-spin" /> : null} {busy === "audio" ? "Transcription…" : "Transcrire"}</button>
+            </div>
+            <p className="text-[11px] text-gray-400">mp3, m4a, wav, ogg, webm ou mp4 : trois minutes et 8 Mo au plus. Le fichier est transcrit puis oublié, il n&apos;est pas conservé. Vous relisez le texte avant de l&apos;utiliser.</p>
           </div>
         )}
         {mode === "voice" && (
