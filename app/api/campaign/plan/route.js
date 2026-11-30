@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
-import { planCampaignForUser } from "@/lib/campaign";
+import { planCampaignForUser, cleanOutline } from "@/lib/campaign";
 import { checkFeature, limitBody } from "@/lib/gating";
 
 // Planifie la création automatique de posts sur les créneaux du rythme
@@ -15,7 +15,7 @@ export async function POST(req) {
   const feat = await checkFeature(userId, "campaigns", "L'outil de campagne");
   if (!feat.ok) return NextResponse.json(limitBody(feat), { status: 403 });
 
-  const { periodDays, themes, target, campaignId } = await req.json();
+  const { periodDays, themes, target, campaignId, outline } = await req.json();
   // "person", urn d'une page, ou "both:urn" (une version pour le profil, une pour la page)
   if (target && target !== "person" && !/^(both:)?urn:li:organization:\d+$/.test(target)) {
     return NextResponse.json({ error: "Compte de publication invalide." }, { status: 400 });
@@ -27,6 +27,7 @@ export async function POST(req) {
       themes,
       target: target || "person",
       campaignId,
+      outline: cleanOutline(outline),
     });
     return NextResponse.json(result);
   } catch (e) {
