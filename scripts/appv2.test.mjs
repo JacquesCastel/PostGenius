@@ -171,7 +171,7 @@ test("Écrire : titre et quatre cartes de la maquette, puis « Reprendre » (bro
 });
 
 test("Créer un post : calé sur la maquette (titre, idée, temps forts, générer, plus d'options) sans retirer de mode", () => {
-  assert.ok(shell.includes("Écrire · Un post"));
+  assert.ok(shell.includes("· Un post"));
   assert.ok(shell.includes("De quoi voulez-vous"));
   assert.ok(page.includes('"Votre idée, en quelques mots"'));
   assert.ok(page.includes("ou partez d'un temps fort :"));
@@ -182,4 +182,10 @@ test("Créer un post : calé sur la maquette (titre, idée, temps forts, génér
   assert.ok(page.includes('data-testid="mode-series"'));
   // l'ancien libellé et le bouton pleine largeur restent pour l'ancienne application
   assert.ok(page.includes("Réglages avancés : public, forme, longueur →"));
+});
+
+test("Écrire n'a plus d'onglets : le repère « Écrire » du titre ramène à l'accueil d'Écrire", () => {
+  assert.ok(shell.includes('section === "write") return null'));
+  assert.ok(shell.includes('data-testid="create-back-write"'));
+  assert.ok(page.includes('onBack={() => setView("write")}'));
 });

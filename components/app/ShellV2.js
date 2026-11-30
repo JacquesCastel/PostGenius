@@ -35,11 +35,11 @@ const CREATE_TITLES = {
   3: <>Quand <em className="text-[#C2456F]">publier ?</em></>,
   4: <>C'est <em className="text-[#C2456F]">fait.</em></>,
 };
-export function CreateStepsV2({ step, title = null, className = "" }) {
+export function CreateStepsV2({ step, title = null, onBack = null, className = "" }) {
   const labels = ["Idée", "Relecture", "Moment", "Terminé"];
   return (
     <div className={className} data-testid="create-head">
-      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">Écrire · Un post</p>
+      <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">{onBack ? <button type="button" onClick={onBack} data-testid="create-back-write" className="uppercase tracking-[0.08em] hover:underline">Écrire</button> : "Écrire"} · Un post</p>
       <h1 className="font-display text-[2.25rem] leading-[1.1]">{title ?? CREATE_TITLES[step]}</h1>
       <ol className="app-steps mt-4" aria-label="Étapes de la création d'un post" data-testid="create-steps">
         {labels.map((l, k) => {
@@ -155,7 +155,8 @@ export const sectionOfView = (view) => {
 // Rangée d'onglets au-dessus du contenu d'une vue (pas sur l'accueil de « Écrire », qui a ses quatre cartes)
 export function SectionTabsV2({ view, onGo, isLocked }) {
   const section = sectionOfView(view);
-  if (!section) return null;
+  // « Écrire » n'a pas d'onglets : on y revient par le menu, et les écrans de création ont leur propre repère
+  if (!section || section === "write") return null;
   const tabs = SECTION_TABS[section];
   return (
     <div className="max-w-5xl mx-auto px-6 pt-3" data-testid="section-tabs">
