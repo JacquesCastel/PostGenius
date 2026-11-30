@@ -287,7 +287,7 @@ test("Étape Moment (B2), À partir d'un contenu (B3), assistant de campagne (B4
   assert.ok(page.includes('data-testid="schedule-page"'));
   assert.ok(page.includes("Programmer le post"));
   assert.ok(page.includes("Programmer la publication"), "ancienne fenêtre conservée pour l'ancienne application");
-  assert.ok(page.includes("body: JSON.stringify({ status: statusAfter, scheduledAt: date.toISOString(), target: tgt })"));
+  assert.ok(page.includes("body: JSON.stringify({ status: effStatus, scheduledAt: date.toISOString(), target: tgt })"));
   assert.ok(shell.includes('backLabel = "Retour à Écrire"'));
   // Partager : onglets + deux colonnes, mêmes boutons
   const share = readFileSync(new URL("../components/ShareView.js", import.meta.url), "utf8");
@@ -296,4 +296,11 @@ test("Étape Moment (B2), À partir d'un contenu (B3), assistant de campagne (B4
   // Assistant : étapes en pastilles, mêmes quatre étapes
   assert.ok(page.includes('data-testid="campaign-steps"'));
   assert.ok(page.includes('const STEPS = ["Thème", "Cadrage", "Exemple", "Lancement"]'));
+});
+
+test("Moment : blocs Validation (interrupteur) et Image dans « Où publier », le statut suit l'interrupteur", () => {
+  for (const id of ["schedule-validation", "schedule-validate", "schedule-image", "schedule-add-image"]) assert.ok(page.includes(`data-testid="${id}"`), id);
+  assert.ok(page.includes("Me demander de valider avant l&apos;envoi"));
+  assert.ok(page.includes('const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;'));
+  assert.ok(page.includes("body: JSON.stringify({ status: effStatus,"));
 });
