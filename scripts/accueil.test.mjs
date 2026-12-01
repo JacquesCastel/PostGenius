@@ -95,3 +95,10 @@ test("le bouton d'en-tête s'appelle « Commencer » à l'ouverture publique («
   assert.equal((h.match(/hidden sm:inline">\{pick\("Rejoindre la bêta", "Commencer"\)\}/g) ?? []).length, 2);
   assert.doesNotMatch(h, /"Essai gratuit"\)\}/);
 });
+
+test("accueil : le renvoi vers les agences suit l'interrupteur, et l'accueil ne cite pas l'ancien nom", async () => {
+  const fs = await import("node:fs");
+  const h = fs.readFileSync(new URL("../components/home/HomeV2.js", import.meta.url), "utf8");
+  assert.match(h, /agencesOuvert\(\) && .*href="\/agences"/s);
+  assert.doesNotMatch(h, /NOM_DU_TEST/);
+});
