@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { memo, MEMO_TTL } from "@/lib/memoCache";
 import { markdownToHtml } from "@/lib/markdown";
@@ -7,6 +7,7 @@ import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
+import { slugActuel } from "@/lib/blogRedirections";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,11 @@ export async function generateMetadata({ params }) {
 export default async function ArticlePage({ params }) {
   const { slug } = await params;
   const a = await getArticle(slug);
-  if (!a || !a.published) notFound();
+  if (!a || !a.published) {
+    const actuel = slugActuel(slug); // ancienne adresse d'un article renommé : redirection permanente
+    if (actuel) permanentRedirect(`/blog/${actuel}`);
+    notFound();
+  }
 
   const html = markdownToHtml(a.content);
 
