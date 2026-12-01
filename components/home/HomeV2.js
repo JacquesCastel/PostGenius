@@ -5,6 +5,7 @@ import { JOIN_HREF, pick } from "@/lib/access";
 import { BRAND_NAME } from "@/lib/brand";
 import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { produitOuvert } from "@/lib/siteProduit";
+import { agencesOuvert } from "@/lib/siteAgences";
 import { E4 } from "@/lib/e4Page";
 import { liaisons } from "@/lib/typo";
 
@@ -138,6 +139,7 @@ export default function HomeV2() {
             </div>
             <Link href="/tarifs" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir les offres →</Link>
           </div>
+          {agencesOuvert() && <p className="mt-4 text-[16px] text-[#4A3A50]" data-testid="accueil-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir l&apos;offre pour les agences</Link></p>}
         </section>
 
         <section id="faq" className="pb-16 pt-6 max-w-[820px]">
