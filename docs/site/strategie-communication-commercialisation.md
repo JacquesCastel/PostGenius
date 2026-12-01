@@ -71,12 +71,14 @@ Version du 1er décembre 2026. Elle part de ce qui est réellement développé (
 - **Dépendance à LinkedIn** (accès à l'API, règles sur l'automatisation) et aux fournisseurs d'IA (coûts, disponibilité).
 - **Méfiance envers les contenus générés par IA** sur LinkedIn : un argument pour un outil qui part des propres sources de l'auteur, et un risque si les posts sonnent génériques.
 
+- **Signalement du contenu d'IA de mauvaise qualité sur LinkedIn** (bouton « Seems like AI slop », annoncé le 30 juillet 2026, d'après la presse) : un post générique peut être masqué. Le positionnement « vos sources, votre voix, vous relisez » est la bonne réponse ; ne jamais promettre qu'un post « passe inaperçu ».
+
 ### Opportunités
 - **Le sujet de l'invention de faits** par les IA est connu et sensible : une réponse chiffrée et honnête est rare.
 - **Les agences et cabinets** qui gèrent plusieurs clients ont un vrai besoin de validation et de cloisonnement, et un panier plus élevé.
 - **Les assistants IA** (Claude, Cursor) comme canal de découverte auprès des utilisateurs avancés.
 
-**À faire avant d'investir du temps :** une veille concurrentielle de deux jours (quels outils, quelles promesses, quels prix), que je peux préparer avec vous.
+**Premier tour de veille fait le 1er décembre 2026** : voir `veille-concurrentielle.md` (paysage des outils, prix rapportés à vérifier, et un fait nouveau : le bouton « Seems like AI slop » de LinkedIn). À compléter par des essais des outils concurrents et des questions à vos dix premiers contacts.
 
 ---
 
