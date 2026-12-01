@@ -5,6 +5,7 @@ import { ANCIENS_SLUGS, slugActuel } from "../lib/blogRedirections.js";
 
 test("blog : l'ancienne adresse de l'article « Pilotez … » est redirigée vers l'adresse actuelle", () => {
   assert.equal(slugActuel("nouveau-pilotez-linkeepost-depuis-claude-chatgpt-codex-ou-cursor"), "nouveau-pilotez-vercea-depuis-claude-chatgpt-codex-ou-cursor");
+  assert.equal(slugActuel("c-est-quoi-linkeepost-l-outil-qui-pilote-votre-presence-linkedin"), "c-est-quoi-vercea-l-outil-qui-pilote-votre-presence-linkedin");
   assert.equal(slugActuel("un-autre-article"), null);
   assert.equal(slugActuel("constructor"), null, "pas de piège avec les propriétés héritées");
 });
