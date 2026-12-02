@@ -20,9 +20,11 @@ OUT=/opt/postgenius/data/health.json
 
 DISK_LINE=$(df -P / | awk 'NR==2{gsub("%","",$5); print $2*1024, $3*1024, $4*1024, $5}')
 CONTAINERS=$(docker compose ps --format json 2>/dev/null || echo "")
+# Sondes de robots (fausses Server Actions, rejetées par Next.js) : le bruit n'est pas une erreur de l'application
 ERRORS=$(docker compose logs app --since 15m 2>&1 \
   | grep -iE 'error|exception|fatal|ECONNREFUSED|EACCES' \
   | grep -v 'Server Action' \
+  | grep -v 'Server Reference ID did not match' \
   | tail -20 || true)
 
 OUT="$OUT" DISK_LINE="$DISK_LINE" CONTAINERS="$CONTAINERS" ERRORS="$ERRORS" python3 -c '
