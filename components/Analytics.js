@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { rememberAttribution } from "@/lib/attributionClient";
+import { attributionFromSearch } from "@/lib/attribution";
 
 // Mesure d'audience Umami : sans cookie ni donnée personnelle, donc sans bandeau de consentement.
 // Chargée uniquement sur les pages publiques, jamais dans l'application ni sur les pages à lien secret, et seulement si
@@ -22,7 +23,7 @@ export default function Analytics() {
     // Origine du lien (utm_source…) retenue en mémoire pour l'inscription : pas de cookie ni de stockage ; le signal « Ne pas me suivre » est respecté
     if (navigator.doNotTrack !== "1" && !navigator.globalPrivacyControl) rememberAttribution(window.location.search);
     if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
-    fetch("/api/site/visit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, ref: internal ? "" : document.referrer, internal }) }).catch(() => {});
+    fetch("/api/site/visit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, ref: internal ? "" : document.referrer, internal, attribution: attributionFromSearch(window.location.search) }) }).catch(() => {});
   }, [path, isPrivate]);
 
   useEffect(() => {

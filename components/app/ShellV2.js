@@ -422,4 +422,5 @@ export const ADMIN_ITEMS = [
   { id: "content", label: "Contenu du site" },
   { id: "messages", label: "Messages" },
   { id: "tech", label: "Technique" },
+  { id: "liens", label: "Liens suivis" },
 ];

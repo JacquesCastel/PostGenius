@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanAttribution } from "@/lib/attribution";
 import { currentAttribution } from "@/lib/attributionClient";
 import { pick } from "@/lib/access";
 import { figuresToCheck } from "@/lib/figureCheck";
@@ -6156,6 +6157,112 @@ const techAgo = (ts) => {
   return `il y a ${Math.round(s / 86400)} j`;
 };
 const techDateTime = (ts) => (ts ? new Date(ts).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+
+// Liens suivis : visites (mesure sans cookie) et inscriptions par lien utm_source / utm_campaign, sur 30 jours, avec un petit outil pour fabriquer un lien.
+function LinksAdminView({ showToast }) {
+  const [data, setData] = useState(null);
+  const [source, setSource] = useState("slack");
+  const [campaign, setCampaign] = useState("");
+  const [page, setPage] = useState("/");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const load = () => fetch("/api/admin/tech/links").then(readJson).then((d) => setData(d.error ? { error: true } : d)).catch(() => setData({ error: true }));
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, []);
+  const a = cleanAttribution({ source, campaign });
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const link = a ? `${origin}${page}?utm_source=${a.source}${a.campaign ? `&utm_campaign=${a.campaign}` : ""}` : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast("Copie impossible : sélectionnez le lien et copiez-le.");
+    }
+  };
+  const dayFr = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—");
+  return (
+    <main className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6" data-testid="links-admin">
+      <section aria-label="Visites par lien suivi" className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+        <h2 className="text-lg font-semibold">Visites par lien suivi (30 jours)</h2>
+        <p className="text-sm text-gray-500 mt-1">Pages publiques seulement. Un lien est suivi s&apos;il porte <code>?utm_source=</code> (et, si vous voulez, <code>&amp;utm_campaign=</code>). Sans cookie ni donnée personnelle : les robots, les personnes connectées et celles qui ont activé « Ne pas me suivre » ne sont pas comptés.</p>
+        {data == null ? (
+          <p className="text-sm text-gray-400 mt-4">Chargement…</p>
+        ) : data.error ? (
+          <p className="text-sm text-red-600 mt-4">Les visites par lien n&apos;ont pas pu être lues.</p>
+        ) : data.rows.length === 0 ? (
+          <p className="text-sm text-gray-500 mt-4" data-testid="links-empty">Aucune visite par lien suivi pour l&apos;instant. Fabriquez un lien ci-dessous, partagez-le, puis revenez ici : les visites apparaissent dans la minute.</p>
+        ) : (
+          <div className="overflow-x-auto mt-4">
+            <table className="text-sm w-full min-w-[640px]" data-testid="links-table">
+              <thead>
+                <tr className="text-left text-xs text-gray-400">
+                  <th className="py-1 font-normal">Lien (source / campagne)</th>
+                  <th className="py-1 font-normal text-right">Visiteurs</th>
+                  <th className="py-1 font-normal text-right">Pages vues</th>
+                  <th className="py-1 pl-6 font-normal">Page la plus vue</th>
+                  <th className="py-1 pl-4 font-normal">Dernière visite</th>
+                  <th className="py-1 font-normal text-right">Inscrits</th>
+                  <th className="py-1 font-normal text-right">Abonnés</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((r) => (
+                  <tr key={r.label} className="border-t border-gray-100">
+                    <td className="py-1.5 font-medium">{r.label}</td>
+                    <td className="py-1.5 text-right tabular-nums">{r.visitors}</td>
+                    <td className="py-1.5 text-right tabular-nums">{r.views}</td>
+                    <td className="py-1.5 pl-6 text-gray-600">{r.topPage ?? "—"}</td>
+                    <td className="py-1.5 pl-4 text-gray-600">{dayFr(r.lastDay)}</td>
+                    <td className="py-1.5 text-right tabular-nums">{r.signups}</td>
+                    <td className="py-1.5 text-right tabular-nums">{r.paying}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {data && !data.error && (
+          <ul className="text-xs text-gray-400 mt-3 space-y-1 list-disc pl-4">
+            <li>« Visiteur » = empreinte du jour : une personne revenue un autre jour compte deux fois.</li>
+            <li>Les visites et les inscriptions ne sont pas reliées entre elles (pas de cookie) : elles sont rapprochées par le nom du lien. Une inscription peut manquer si la personne a rechargé la page ou est revenue un autre jour.</li>
+            <li>Les mesures par lien commencent le jour où cette fonction a été mise en ligne{data.since ? ` (première visite suivie : ${new Date(data.since).toLocaleDateString("fr-FR")})` : ""}.</li>
+            {data.signupsWithoutOrigin > 0 && <li>{data.signupsWithoutOrigin} inscription{data.signupsWithoutOrigin > 1 ? "s" : ""} sur 30 jours sans origine de lien (non comptées ici).</li>}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="Fabriquer un lien suivi" className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6" data-testid="links-builder">
+        <h2 className="text-lg font-semibold">Fabriquer un lien suivi</h2>
+        <p className="text-sm text-gray-500 mt-1">Un nom par canal (slack, linkedin…) et un par campagne. Minuscules, chiffres, tirets : le reste est nettoyé.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          <label className="text-sm">Canal (utm_source)
+            <input value={source} onChange={(e) => setSource(e.target.value)} data-testid="links-source" className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="slack" />
+          </label>
+          <label className="text-sm">Campagne (utm_campaign)
+            <input value={campaign} onChange={(e) => setCampaign(e.target.value)} data-testid="links-campaign" className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="freelances" />
+          </label>
+          <label className="text-sm">Page
+            <select value={page} onChange={(e) => setPage(e.target.value)} data-testid="links-page" className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 bg-white">
+              <option value="/">Accueil</option>
+              <option value="/tarifs">Tarifs</option>
+              <option value="/preuves/test-e4">Test E4</option>
+              <option value="/a-propos">À propos</option>
+              <option value="/agences">Pour les agences</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <input readOnly value={link} onFocus={(e) => e.target.select()} data-testid="links-result" className="flex-1 min-w-[240px] border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm" placeholder="Saisissez au moins un canal" />
+          <button type="button" onClick={copy} disabled={!link} data-testid="links-copy" className="bg-[#ff5a5f] hover:bg-[#f63d44] disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg">{copied ? "Copié" : "Copier"}</button>
+        </div>
+      </section>
+    </main>
+  );
+}
 
 function TechAdminView({ showToast, currentEmail }) {
   const [data, setData] = useState(null);
@@ -19813,7 +19920,7 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "team", "billing", "brand-kit", "admin", "content", "messages", "tech"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "team", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
     if (clientMode && ["billing", "clients", "queue", "followup", "team", "planning"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
@@ -21635,6 +21742,7 @@ export default function Home() {
         { id: "content", label: "Contenu du site", icon: PenLine },
         { id: "messages", label: "Messages", icon: MessageSquare },
         { id: "tech", label: "Technique", icon: Gauge },
+        { id: "liens", label: "Liens suivis", icon: Link2 },
       ]
     : agencyHome
     ? [
@@ -21655,6 +21763,7 @@ export default function Home() {
               { id: "content", label: "Contenu du site", icon: PenLine, group: "Administration" },
               { id: "messages", label: "Messages", icon: MessageSquare, group: "Administration" },
               { id: "tech", label: "Technique", icon: Gauge, group: "Administration" },
+              { id: "liens", label: "Liens suivis", icon: Link2, group: "Administration" },
             ]
           : []),
       ]
@@ -21701,6 +21810,7 @@ export default function Home() {
               { id: "content", label: "Contenu du site", icon: PenLine, group: "Administration" },
               { id: "messages", label: "Messages", icon: MessageSquare, group: "Administration" },
               { id: "tech", label: "Technique", icon: Gauge, group: "Administration" },
+              { id: "liens", label: "Liens suivis", icon: Link2, group: "Administration" },
             ]
           : []),
       ];
@@ -21746,6 +21856,7 @@ export default function Home() {
     admin: "Administration",
     content: "Contenu du site",
     tech: "Technique",
+    liens: "Liens suivis",
     messages: "Messages de contact",
   };
   // Charge une proposition du copilote dans le formulaire de création (tableau de bord et Copilote IA)
@@ -24202,6 +24313,8 @@ export default function Home() {
         <ContentAdminView showToast={showToast} />
       ) : view === "tech" && user.isAdmin ? (
         <TechAdminView showToast={showToast} />
+      ) : view === "liens" && user.isAdmin ? (
+        <LinksAdminView showToast={showToast} />
       ) : view === "messages" && user.isAdmin ? (
         <ContactAdminView showToast={showToast} />
       ) : view === "events" ? (

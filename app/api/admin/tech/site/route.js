@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { BETA } from "@/lib/access";
+import { attributionLabel } from "@/lib/attribution";
 
 // Visites du site (mesure faite par Vercéa) et parcours bêta : pages vues, visiteurs par jour, pages, origines, appareils.
 // « Visiteur » = empreinte du jour : un même visiteur revenu un autre jour compte deux fois (c'est le prix de l'absence de suivi).
@@ -42,7 +43,7 @@ export async function GET(req) {
   const signedUp = await prisma.user.findMany({ where: { role: { not: "admin" }, agencyId: null, createdAt: { gte: since30 } }, select: { signupSource: true, signupCampaign: true, subscriptionStatus: true } });
   const bySource = {};
   for (const u of signedUp) {
-    const k = u.signupSource ? (u.signupCampaign ? `${u.signupSource} / ${u.signupCampaign}` : u.signupSource) : "(lien sans origine)";
+    const k = attributionLabel(u.signupSource, u.signupCampaign) ?? "(lien sans origine)";
     const r = (bySource[k] ??= { label: k, signups: 0, paying: 0 });
     r.signups++;
     if (u.subscriptionStatus === "active") r.paying++;
