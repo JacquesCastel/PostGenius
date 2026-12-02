@@ -1204,7 +1204,11 @@ model SiteVisit {
   source    String // direct | linkedin | recherche | autre | interne
   device    String // mobile | tablette | ordinateur
   visitor   String // empreinte du jour
+  // Origine du lien suivi (?utm_source=…&utm_campaign=…), seulement si l'adresse visitée en portait : nom du canal et de la campagne choisis par l'éditeur du lien.
+  utmSource   String?
+  utmCampaign String?
 
   @@index([day])
   @@index([path, day])
+  @@index([utmSource, day])
 }
