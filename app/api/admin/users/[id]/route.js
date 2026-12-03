@@ -42,6 +42,10 @@ export async function PATCH(req, { params }) {
     }
     data.plan = body.plan;
     data.planUpdatedAt = new Date();
+    // Un compte d'agence ne passe jamais par l'assistant de configuration (l'écran d'accueil de l'agence le remplace) : sans cette marque,
+    // le passage à une autre offre l'ouvrirait comme s'il s'agissait d'un nouveau compte.
+    const before = await prisma.user.findUnique({ where: { id }, select: { plan: true, onboardedAt: true } });
+    if (before?.plan === "agence" && body.plan !== "agence" && !before.onboardedAt) data.onboardedAt = new Date();
   }
 
   // Prolongation de l'accès offert ou de l'essai : N jours de plus, à partir de la fin actuelle (ou d'aujourd'hui si elle est passée)
