@@ -10,10 +10,10 @@ const h = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16
 const TEXT = "Un outil est déployé dans un atelier. Les équipes demandent plus de formation. Nous préférons avancer prudemment.";
 
 test("A, B et B2 inchangés par l'ajout de B2b (empreintes relevées avant B2b)", () => {
-  assert.equal(h(writingRulesPrompt(1300)), "9d567ae9ca9dd679");
-  assert.equal(h(writingRulesPrompt(1300, { factBoundary: true })), "326254e0d7b31c39");
-  assert.equal(h(writingRulesPrompt(1300, { factBoundary: "B2" })), "057a4d242dc0597a");
-  assert.equal(h(writingRulesPrompt(2200, { factBoundary: "B2" })), "a73e4426e83d1c4a");
+  assert.equal(h(writingRulesPrompt(1300)), "cd0f63c208aedb3b");
+  assert.equal(h(writingRulesPrompt(1300, { factBoundary: true })), "610bf44a93f67074");
+  assert.equal(h(writingRulesPrompt(1300, { factBoundary: "B2" })), "c30ac18c1fbf82f0");
+  assert.equal(h(writingRulesPrompt(2200, { factBoundary: "B2" })), "810e7da4d938e8a5");
   assert.equal(h(FACT_BOUNDARY_B2), "d0139313c94e70c9");
   assert.equal(h(ANALYSIS_INSTRUCTION_B2), "ec510c2ac77ae208");
   assert.equal(h(ADVISORY_INSTRUCTION_B2), "f58022447bcf4b86");

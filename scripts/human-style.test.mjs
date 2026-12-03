@@ -15,3 +15,10 @@ test("le bloc couvre les tics visés", () => {
   assert.match(writingRulesPrompt(1300), /jamais de question ouverte générique/);
   assert.match(writingRulesPrompt(1300), /jamais posés en fin de paragraphe/);
 });
+
+test("la consigne couvre les calques de l'anglais, « Pas pour X, mais pour Y » et le test de l'oral", () => {
+  assert.match(HUMAN_STYLE_INSTRUCTION, /TRADUCTIONS LITTÉRALES/);
+  assert.match(HUMAN_STYLE_INSTRUCTION, /construit sur la précédente/);
+  assert.match(HUMAN_STYLE_INSTRUCTION, /Pas pour X, mais pour Y/);
+  assert.match(HUMAN_STYLE_INSTRUCTION, /TEST DE L'ORAL/);
+});
