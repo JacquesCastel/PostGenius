@@ -30,3 +30,13 @@ test("icônes : la page d'accueil les déclare", () => {
   assert.match(layout, /\/favicon\.ico/);
   assert.match(layout, /\/apple-touch-icon\.png/);
 });
+
+test("icônes : le manifeste utilise les couleurs de la marque et des icônes PNG 192 et 512", () => {
+  const m = read("../app/manifest.js").toString("utf8");
+  assert.match(m, /theme_color: "#C2456F"/i);
+  assert.doesNotMatch(m, /#ff5a5f/i);
+  assert.match(m, /icon-192\.png/);
+  assert.match(m, /icon-512\.png/);
+  assert.equal(read("../public/icon-192.png").readUInt32BE(16), 192);
+  assert.equal(read("../public/icon-512.png").readUInt32BE(16), 512);
+});
