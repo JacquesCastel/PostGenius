@@ -15658,7 +15658,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 ? `${clients.length} client${clients.length > 1 ? "s" : ""} · vue synthétique`
                 : canCreate ? "Ajoutez vos premiers clients" : "Aucun client ne vous est affecté pour l'instant")
                 : section === "queue" ? (canCreate ? "Posts de tous vos clients qui attendent une action de votre part." : "Posts de vos clients qui attendent une action de votre part.")
-                : section === "followup" ? "Ce qui a été publié, validé et reste à traiter, mois par mois, pour chaque client."
+                : section === "followup" ? "Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter."
                 : section === "planning" ? "Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type."
                 : "Les collaborateurs de l'agence et les clients qu'ils gèrent."}
             </p>
@@ -15857,6 +15857,7 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
   const now = new Date();
   const [period, setPeriod] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [rows, setRows] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(defaultOpen);
   useEffect(() => {
@@ -15865,15 +15866,15 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
     setError(null);
     fetch(`/api/agency/followup?year=${period.year}&month=${period.month}`)
       .then(readJson)
-      .then((d) => { if (d.error) throw new Error(d.error); setRows(d.rows); })
+      .then((d) => { if (d.error) throw new Error(d.error); setRows(d.rows); setSummary(d.summary ?? null); })
       .catch((e) => setError(e.message));
   }, [open, period]);
   const label = new Date(period.year, period.month - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const change = (delta) => { const d = new Date(period.year, period.month - 1 + delta, 1); setPeriod({ year: d.getFullYear(), month: d.getMonth() + 1 }); };
   const pct = (n) => (n == null ? "" : `${(n * 100).toFixed(1).replace(".", ",")} %`);
   const exportCsv = () => {
-    const head = ["Client", "Posts publiés", "Impressions", "Engagement moyen", "Validés par le client", "À valider (chez le client)", "Modifications demandées", "Programmés"];
-    const lines = [head, ...rows.map((r) => [r.name, r.published, r.impressions, pct(r.engagementRate), r.clientApproved, r.awaitingClient, r.changeRequests, r.scheduled])];
+    const head = ["Client", "Posts publiés", "Impressions", "Engagement moyen", "Validés par le client", "À valider (chez le client)", "Modifications demandées", "Programmés", "À surveiller"];
+    const lines = [head, ...rows.map((r) => [r.name, r.published, r.impressions, pct(r.engagementRate), r.clientApproved, r.awaitingClient, r.changeRequests, r.scheduled, (r.flags ?? []).map((x) => x.label).join(" ; ")])];
     const csv = "\uFEFF" + lines.map((l) => l.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -15885,7 +15886,7 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6 overflow-hidden" data-testid="followup-panel">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between text-left" data-testid="followup-toggle">
-        <span><span className="font-semibold text-sm text-[#1b2a4a]">Suivi mensuel par client</span><span className="text-xs text-gray-400 ml-2">publiés, validés par le client, en attente</span></span>
+        <span><span className="font-semibold text-sm text-[#1b2a4a]">Tous mes clients</span><span className="text-xs text-gray-400 ml-2">ceux qui demandent votre attention d'abord</span></span>
         <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -15898,19 +15899,36 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
             </div>
             <button type="button" onClick={exportCsv} disabled={!rows?.length} className="text-xs font-medium border border-gray-200 hover:bg-gray-50 disabled:opacity-40 rounded-lg px-3 py-1.5" data-testid="followup-csv">Exporter en CSV</button>
           </div>
+          {summary && summary.total > 0 && (
+            <div className="flex flex-wrap gap-2 text-xs" data-testid="followup-summary">
+              <span className={`px-2.5 py-1 rounded-full font-semibold ${summary.urgent ? "bg-red-50 text-red-700" : "bg-gray-50 text-gray-400"}`}>{summary.urgent} à traiter</span>
+              <span className={`px-2.5 py-1 rounded-full font-semibold ${summary.watch ? "bg-amber-50 text-amber-700" : "bg-gray-50 text-gray-400"}`}>{summary.watch} à surveiller</span>
+              <span className="px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700">{summary.ok} sans signal</span>
+              <span className="px-2.5 py-1 text-gray-400">{summary.published} posts publiés · {summary.impressions.toLocaleString("fr-FR")} impressions au total</span>
+            </div>
+          )}
           {error ? <p className="text-sm text-red-500">{error}</p> : !rows ? <p className="text-sm text-gray-400">Chargement…</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-gray-400 text-left border-b border-gray-100">
-                  <th className="py-2 pr-3 font-semibold">Client</th><th className="py-2 px-2 font-semibold text-center">Publiés</th><th className="py-2 px-2 font-semibold text-center">Impressions</th><th className="py-2 px-2 font-semibold text-center">Engagement</th><th className="py-2 px-2 font-semibold text-center">Validés par le client</th><th className="py-2 px-2 font-semibold text-center">À valider</th><th className="py-2 px-2 font-semibold text-center">Modif. demandées</th><th className="py-2 pl-2 font-semibold text-center">Programmés</th>
+                  <th className="py-2 pr-3 font-semibold">Client</th><th className="py-2 px-2 font-semibold text-center">Publiés</th><th className="py-2 px-2 font-semibold text-center">Impressions</th><th className="py-2 px-2 font-semibold text-center">Engagement</th><th className="py-2 px-2 font-semibold text-center">Validés par le client</th><th className="py-2 px-2 font-semibold text-center">À valider</th><th className="py-2 px-2 font-semibold text-center">Modif. demandées</th><th className="py-2 px-2 font-semibold text-center">Programmés</th><th className="py-2 pl-2 font-semibold text-left">À surveiller</th>
                 </tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-gray-50" data-testid="followup-row">
                       <td className="py-2 pr-3 font-medium text-[#1b2a4a]">{r.name}</td>
                       {[r.published, r.impressions.toLocaleString("fr-FR"), pct(r.engagementRate) || "—", r.clientApproved, r.awaitingClient, r.changeRequests, r.scheduled].map((v, i) => (
-                        <td key={i} className="py-2 px-2 text-center text-gray-600">{v === 0 ? <span className="text-gray-300">0</span> : v}</td>
+                        <td key={i} className="py-2 px-2 text-center text-gray-600">
+                          {v === 0 ? <span className="text-gray-300">0</span> : v}
+                          {i === 1 && r.impressionsChange != null && Math.abs(r.impressionsChange) >= 0.05 && <span className={`block text-[10px] font-semibold ${r.impressionsChange > 0 ? "text-emerald-600" : "text-gray-500"}`}>{r.impressionsChange > 0 ? "▲" : "▼"} {Math.abs(Math.round(r.impressionsChange * 100))} %</span>}
+                          {i === 2 && r.engagementDiffPoints != null && Math.abs(r.engagementDiffPoints) >= 0.2 && <span className={`block text-[10px] font-semibold ${r.engagementDiffPoints > 0 ? "text-emerald-600" : "text-gray-500"}`}>{r.engagementDiffPoints > 0 ? "▲" : "▼"} {Math.abs(r.engagementDiffPoints).toFixed(1).replace(".", ",")} pt</span>}
+                        </td>
                       ))}
+                      <td className="py-2 pl-2 text-xs" data-testid="followup-flags">
+                        {(r.flags ?? []).length === 0 ? <span className="text-gray-300">—</span> : (
+                          <ul className="space-y-0.5">{r.flags.map((x) => <li key={x.id} className={x.level === 2 ? "text-red-700 font-medium" : "text-amber-700"}>{x.label}</li>)}</ul>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
