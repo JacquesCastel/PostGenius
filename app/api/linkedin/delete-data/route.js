@@ -16,7 +16,8 @@ export async function POST(req) {
   // Les mentions de personnes sont des données de membres LinkedIn ; celles de pages (choisies par l'utilisateur) sont conservées
   const withPeople = drafts.map((d) => ({ id: d.id, list: parseMentions(d.mentions) })).filter((d) => d.list.some((m) => m.urn.startsWith("urn:li:person:")));
 
-  const [account, stats, interactions, saved, leads, snapshots] = await prisma.$transaction([
+  const [, account, stats, interactions, saved, leads, snapshots] = await prisma.$transaction([
+    prisma.userNotification.deleteMany({ where: { userId } }), // boîte de réception : liens vers les commentaires LinkedIn
     prisma.linkedInAccount.deleteMany({ where: { userId } }),
     prisma.postPerformance.deleteMany({ where: { draft: { userId } } }),
     prisma.interactionLog.deleteMany({ where: { userId } }),

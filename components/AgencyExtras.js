@@ -16,12 +16,12 @@ const ago = (iso) => {
 };
 
 // ── Cloche : notifications de l'équipe (post à valider, décision du client, erreur, affectation, nouveau membre) ──
-export function NotificationBell({ onOpenView, onOpenClient }) {
+export function NotificationBell({ onOpenView, onOpenClient, endpoint = "/api/agency/notifications" }) {
   const [data, setData] = useState({ items: [], unread: 0 });
   const [open, setOpen] = useState(false);
   const box = useRef(null);
 
-  const load = () => fetch("/api/agency/notifications").then(readJson).then((d) => (d.items ? setData(d) : null)).catch(() => {});
+  const load = () => fetch(endpoint).then(readJson).then((d) => (d.items ? setData(d) : null)).catch(() => {});
   useEffect(() => {
     load();
     const t = setInterval(load, 60000);
@@ -34,7 +34,7 @@ export function NotificationBell({ onOpenView, onOpenClient }) {
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  const post = (body) => fetch("/api/agency/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+  const post = (body) => fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
   const readAll = async () => {
     await post({ all: true });
     setData((d) => ({ unread: 0, items: d.items.map((i) => ({ ...i, readAt: i.readAt ?? new Date().toISOString() })) }));
