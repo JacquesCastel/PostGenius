@@ -22007,7 +22007,7 @@ export default function Home() {
 
       {/* Étape 2 — page plein écran d'optimisation */}
       {optimizeText && (
-        <div className="fixed inset-0 z-50 bg-slate-50 overflow-y-auto">
+        <div className="app-fullpage fixed inset-0 z-50 bg-slate-50 overflow-y-auto" data-testid="optimize-page">
           <div className="sticky top-0 z-10 bg-white border-b border-gray-100 py-3">
             {/* Le retour est aligné sur le contenu (et non collé au bord de l'écran) : sur grand écran, personne ne le voyait */}
             <div className="max-w-6xl mx-auto px-6 flex items-center gap-4">

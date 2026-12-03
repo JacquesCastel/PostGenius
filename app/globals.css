@@ -74,6 +74,8 @@ html {
 .app-v2 .bg-white.rounded-2xl, .app-v2 .bg-white.rounded-3xl { background-color: var(--v2-bg); border-color: transparent; box-shadow: var(--v2-raise); }
 .app-v2 .bg-white.rounded-xl:not(input):not(textarea):not(select):not(button) { background-color: var(--v2-bg); border-color: transparent; box-shadow: var(--v2-raise-sm); }
 .app-v2 .bg-slate-50, .app-v2 .bg-gray-50 { background-color: rgba(168, 134, 146, 0.08); }
+/* Page plein écran (ex. « Optimiser votre post ») : fond opaque, sinon la page dessous transparaît comme une fenêtre superposée */
+.app-v2 .app-fullpage.bg-slate-50 { background-color: var(--v2-bg); }
 .app-v2 :is(input, textarea, select)[class*="border-gray-"] { border-color: transparent; background-color: rgba(255, 255, 255, 0.55); box-shadow: var(--v2-sunk); }
 @media (max-width: 767px) {
   .app-v2 .bg-white.rounded-2xl, .app-v2 .bg-white.rounded-3xl { box-shadow: 6px 6px 14px var(--v2-d), -6px -6px 14px var(--v2-l); }
