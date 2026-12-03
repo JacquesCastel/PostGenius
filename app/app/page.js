@@ -30,7 +30,7 @@ import { isOrgUrn } from "@/lib/publishVoice";
 import { cleanPostContext } from "@/lib/postContext";
 import { planSheet, sheetAll } from "@/lib/campaignPlan";
 import { parseMentions, findManualTags, insertMention } from "@/lib/mentions";
-import { useAdvisorEnabled, BriefAdvisorCard, ReviewCard, analyzeBriefRequest } from "@/components/EditorialAdvisor";
+import { useAdvisorEnabled, setAdvisorIdentity, BriefAdvisorCard, ReviewCard, analyzeBriefRequest } from "@/components/EditorialAdvisor";
 import { campaignItemBrief } from "@/lib/advisorCampaign";
 import { appendClarifications } from "@/lib/advisorBrief";
 import { locatePassage } from "@/lib/advisorReview";
@@ -20301,6 +20301,8 @@ export default function Home() {
   const [error, setError] = useState(null);
   // Conseiller éditorial (interrupteur de développement EDITORIAL_ADVISOR=1) : questions avant la rédaction, relecture après
   const advisorOn = useAdvisorEnabled();
+  // La disponibilité du conseiller dépend du compte : elle est relue à chaque connexion, déconnexion ou changement de client observé
+  useEffect(() => { setAdvisorIdentity(user?.id ? `${user.id}:${impersonating?.id ?? ""}` : null); }, [user?.id, impersonating?.id]);
   const [briefCheck, setBriefCheck] = useState(null); // { analysis } quand le brief appelle une clarification
   const [briefBusy, setBriefBusy] = useState(false);
   const [pendingGen, setPendingGen] = useState(false);

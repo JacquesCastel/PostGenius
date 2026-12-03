@@ -6,15 +6,53 @@ import { AlertCircle, Check, CheckCircle2, ChevronDown, ChevronUp, Pencil, Refre
 import { idleReview, startReview, failReview, applyVerification, decide, syncWithText, openCount, reviewLabel, loadReview, saveReview, locatePassage, buildSegments, removePassage } from "@/lib/advisorReview";
 import { applyReplacement, applyReplacements } from "@/lib/advisorRewrite";
 
-// ── Interrupteur de développement ─────────────────────────────────────────────────────────────────────────────────────────
-let cachedEnabled = null;
+// ── Disponibilité du conseiller ─────────────────────────────────────────
+// Le conseiller est-il disponible pour la session en cours ? La réponse du serveur dépend du compte (et du client observé en « Voir comme ») :
+// elle n'est donc retenue que pour l'identité courante. Une réponse obtenue avant la connexion, ou pour un autre compte, ne sert jamais ensuite.
+let identity = null; // « compte:client observé », ou null tant que personne n'est connecté
+let cachedEnabled = null; // réponse pour l'identité courante, ou null si elle n'est pas connue
+let pending = null; // { key, promise } : une seule requête à la fois par identité
+const listeners = new Set();
+
+// À appeler quand la session change (connexion, déconnexion, changement de compte ou de client observé).
+export function setAdvisorIdentity(key) {
+  const next = key || null;
+  if (next === identity) return;
+  identity = next;
+  cachedEnabled = null;
+  pending = null;
+  listeners.forEach((sync) => sync());
+}
+
+function fetchAdvisorStatus() {
+  const key = identity;
+  if (pending?.key === key) return pending.promise;
+  const promise = fetch("/api/advisor/status", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => {
+      if (identity !== key) return null; // la session a changé pendant la requête : cette réponse ne vaut plus
+      cachedEnabled = Boolean(d?.enabled);
+      return cachedEnabled;
+    })
+    .catch(() => null) // un échec n'est pas mémorisé : la prochaine occasion réessaie
+    .finally(() => { if (pending?.promise === promise) pending = null; });
+  pending = { key, promise };
+  return promise;
+}
+
 export function useAdvisorEnabled() {
   const [on, setOn] = useState(cachedEnabled ?? false);
   useEffect(() => {
-    if (cachedEnabled !== null) { setOn(cachedEnabled); return; }
     let alive = true;
-    fetch("/api/advisor/status").then((r) => r.json()).then((d) => { cachedEnabled = Boolean(d?.enabled); if (alive) setOn(cachedEnabled); }).catch(() => { cachedEnabled = false; });
-    return () => { alive = false; };
+    const sync = () => {
+      if (!identity) { setOn(false); return; }
+      if (cachedEnabled !== null) { setOn(cachedEnabled); return; }
+      setOn(false);
+      fetchAdvisorStatus().then((v) => { if (alive && v !== null) setOn(v); });
+    };
+    listeners.add(sync);
+    sync();
+    return () => { alive = false; listeners.delete(sync); };
   }, []);
   return on;
 }
