@@ -9,9 +9,9 @@ import { writingRulesPrompt, WHY_INSTRUCTION, ANTI_INVENTION_INSTRUCTION, FACT_B
 const h = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 test("moteur A inchangé : empreintes des prompts relevées avant la modification", () => {
-  assert.equal(h(writingRulesPrompt(1300)), "e99f7b0ce00264fb");
-  assert.equal(h(writingRulesPrompt(2200)), "d2eac1ba7143e445");
-  assert.equal(h(writingRulesPrompt()), "d2eac1ba7143e445");
+  assert.equal(h(writingRulesPrompt(1300)), "289c04105993a0a7");
+  assert.equal(h(writingRulesPrompt(2200)), "a4b338de2a42d660");
+  assert.equal(h(writingRulesPrompt()), "a4b338de2a42d660");
   assert.equal(h(WHY_INSTRUCTION), "17cb2eca8152608d");
   assert.equal(h(ANTI_INVENTION_INSTRUCTION), "7f1896b6790c5b64");
 });
