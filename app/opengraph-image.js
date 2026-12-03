@@ -10,7 +10,7 @@ export default function OpengraphImage() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 90px", background: "linear-gradient(135deg, #fff1f2 0%, #ffffff 55%, #ffe4e6 100%)", color: "#1b2a4a" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
-          <div style={{ width: 84, height: 84, borderRadius: 22, background: "#ff5a5f", color: "#fff", fontSize: 54, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>LP</div>
+          <svg width="96" height="96" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#F6E3E0" /><path d="M11 14 L20 28 L29 14" stroke="#C2456F" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="29" cy="12" r="2.6" fill="#2E1F33" /></svg>
           <div style={{ marginLeft: 26, fontSize: 56, fontWeight: 800 }}>Vercéa</div>
         </div>
         <div style={{ marginTop: 48, fontSize: 70, fontWeight: 800, lineHeight: 1.1, display: "flex" }}>Votre expertise, vos mots, vos posts</div>

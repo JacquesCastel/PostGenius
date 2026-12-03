@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Mic, FileText, Link2, Check, BookOpen, Pause, Play, Volume2, VolumeX, ShieldCheck, Sparkles, ChevronRight } from "lucide-react";
-import LpMark from "./LpMark";
+import BrandMark from "./v2/BrandMark";
 import { pick } from "@/lib/access";
 
 // Motion design de 39 secondes pour la page d'accueil : dictée → post → programmation → funnel (commentaires → leads).
@@ -86,8 +86,8 @@ function SceneHook({ lt }) {
   const mark = back(seg(lt, 0.1, 0.8));
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-      <div style={{ width: 150, height: 150, borderRadius: 40, background: C.coral, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 30px 60px -15px rgba(255,90,95,.55)", transform: `scale(${mark})`, marginBottom: 56 }}>
-        <LpMark size={96} />
+      <div style={{ width: 150, height: 150, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 30px 60px -15px rgba(194,69,111,.45)", transform: `scale(${mark})`, marginBottom: 56 }}>
+        <BrandMark size={150} />
       </div>
       <Headline lt={lt - 0.3} size={112} lines={[{ text: "Votre expertise. Vos mots." }, { text: "Vos posts LinkedIn.", accent: true }]} />
       <div style={{ marginTop: 40, fontSize: 40, color: C.muted, opacity: easeOut(seg(lt, 2.0, 0.6)) }}>Une thématique, une humeur : Vercéa rédige, programme et mesure.</div>
@@ -176,7 +176,7 @@ function ScenePost({ lt }) {
       </Left>
       <Card lt={lt}>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <div style={{ width: 84, height: 84, borderRadius: "50%", background: `linear-gradient(135deg, #fb923c, ${C.coral}, #ec4899)`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><LpMark size={48} /></div>
+          <div style={{ width: 84, height: 84, display: "flex", alignItems: "center", justifyContent: "center" }}><BrandMark size={84} /></div>
           <div>
             <div style={{ fontSize: 34, fontWeight: 800, color: C.navy }}>Votre profil</div>
             <div style={{ fontSize: 24, color: "#9aa5b8" }}>Brouillon · à valider</div>
@@ -354,7 +354,7 @@ function SceneCta({ lt }) {
   const mark = back(seg(lt, 0.05, 0.6));
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-      <div style={{ width: 110, height: 110, borderRadius: 30, background: C.coral, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 24px 50px -15px rgba(255,90,95,.55)", transform: `scale(${mark})`, marginBottom: 40 }}><LpMark size={70} /></div>
+      <div style={{ width: 110, height: 110, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 24px 50px -15px rgba(194,69,111,.45)", transform: `scale(${mark})`, marginBottom: 40 }}><BrandMark size={110} /></div>
       <Headline lt={lt} size={104} lines={pick([{ text: "Rejoignez" }, { text: "la bêta fermée.", accent: true }], [{ text: "Essayez 14 jours," }, { text: "gratuitement.", accent: true }])} />
       <div style={{ fontSize: 38, color: C.muted, marginTop: 28, opacity: easeOut(seg(lt, 0.9, 0.5)) }}>{pick("Sur invitation, sans carte bancaire.", "Sans carte bancaire.")}</div>
       <div style={{ marginTop: 48, display: "inline-flex", alignItems: "center", gap: 14, background: C.coral, color: "#fff", fontSize: 40, fontWeight: 700, padding: "26px 60px", borderRadius: 999, boxShadow: "0 28px 60px -18px rgba(255,90,95,.7)", opacity: easeOut(seg(lt, 1.1, 0.5)), transform: `scale(${pulse})` }}>
@@ -378,7 +378,7 @@ export function Stage({ t }) {
       {/* Logo permanent (hors accroche et appel final, qui ont le leur) */}
       {t > TL[1].from && t < TL[6].from && (
         <div style={{ position: "absolute", left: 120, top: 70, display: "flex", alignItems: "center", gap: 18, opacity: seg(t, TL[1].from, 0.4) * (1 - seg(t, TL[6].from - 0.6, 0.4)) }}>
-          <div style={{ width: 62, height: 62, borderRadius: 18, background: C.coral, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><LpMark size={40} /></div>
+          <div style={{ width: 62, height: 62, display: "flex", alignItems: "center", justifyContent: "center" }}><BrandMark size={62} /></div>
           <span style={{ fontSize: 40, fontWeight: 800, color: C.navy }}>Vercéa</span>
         </div>
       )}
