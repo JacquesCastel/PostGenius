@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { stripAiDashes } from "@/lib/humanText";
 import { logUsage } from "@/lib/usage";
 import { advisorPreflight, readBody } from "@/lib/advisorRoute";
 import { REWRITE_SYSTEM, rewriteAllUserPrompt, cleanReplacements, MAX_BATCH } from "@/lib/advisorRewrite";
@@ -24,7 +25,7 @@ export async function POST(req) {
   try {
     const r = await callClaude({ model: MODELS.rewrite(), system: REWRITE_SYSTEM, user: rewriteAllUserPrompt({ text, items }), maxTokens: 1200, temperature: 0.2, timeoutMs: 45_000 });
     logUsage(pre.userId, { context: "conseiller : reformulation", inputTokens: r.inputTokens, outputTokens: r.outputTokens });
-    const proposals = cleanReplacements(r.text, items);
+    const proposals = cleanReplacements(r.text, items).map((x) => ({ ...x, replacement: stripAiDashes(x.replacement) }));
     if (!proposals.length) throw new AdvisorError("parse", "Aucune reformulation exploitable. Vous pouvez modifier les passages vous-même.");
     return NextResponse.json({ proposals });
   } catch (e) {

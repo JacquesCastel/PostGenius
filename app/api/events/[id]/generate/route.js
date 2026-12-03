@@ -1,4 +1,5 @@
 import { languageName } from "@/lib/languages";
+import { stripAiDashes } from "@/lib/humanText";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
@@ -125,6 +126,7 @@ Réponds UNIQUEMENT en JSON valide :
   const created = [];
   for (const p of posts) {
     if (!p?.text?.trim()) continue;
+    p.text = stripAiDashes(p.text);
     const scheduledAt = p.kind === "jourJ" ? jourJDate : annonceDate;
     const draft = await prisma.draft.create({
       data: {
