@@ -1,7 +1,18 @@
 // Corps du rapport mensuel d'un client d'agence : partagé entre la fenêtre de l'agence et la page de partage (/rapport/…).
 const pct = (n) => (n == null ? "—" : `${(n * 100).toFixed(1)} %`);
 
+// Variation face au mois précédent : discrète, sans couleur « rouge » pour une baisse (un rapport client n'est pas une alerte)
+function Delta({ c, points }) {
+  if (c == null) return null;
+  const up = c > 0;
+  if (Math.abs(c) < 0.005) return <span className="text-[10px] text-gray-400">stable</span>;
+  return <span className={`text-[10px] font-semibold ${up ? "text-emerald-600" : "text-gray-500"}`}>{up ? "▲" : "▼"} {points != null ? `${Math.abs(points).toFixed(1).replace(".", ",")} pt` : `${Math.abs(Math.round(c * 100))} %`}</span>;
+}
+
 export default function MonthlyReportBody({ report, primary = "#1b2a4a", accent = "#ff5a5f" }) {
+  const ins = report.insights;
+  const cmp = ins?.comparison;
+  const deltas = { "Posts publiés": cmp?.postsPublished?.change, Impressions: cmp?.totalImpressions?.change, "Engagement moyen": cmp?.avgEngagementRate?.change };
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -15,9 +26,34 @@ export default function MonthlyReportBody({ report, primary = "#1b2a4a", accent 
           <div key={k.label} className="bg-gray-50 rounded-xl p-3">
             <p className="text-lg font-bold" style={{ color: primary }}>{k.value}</p>
             <p className="text-[11px] text-gray-400">{k.label}</p>
+            {cmp?.hasPrevious && deltas[k.label] !== undefined && <Delta c={deltas[k.label]} points={k.label === "Engagement moyen" ? cmp.avgEngagementRate.diffPoints : null} />}
           </div>
         ))}
       </div>
+
+      {ins?.headlines?.length > 0 && (
+        <div data-testid="report-headlines" className="rounded-xl border border-gray-100 p-3" style={{ borderLeft: `4px solid ${accent}` }}>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Ce mois-ci en bref</p>
+          <ul className="text-sm text-gray-700 space-y-1 list-disc pl-4">
+            {ins.headlines.map((h) => <li key={h}>{h}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {ins?.pillars?.length >= 2 && (
+        <div data-testid="report-pillars">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Engagement par type de contenu</p>
+          <div className="space-y-1.5">
+            {ins.pillars.map((p) => (
+              <div key={p.name} className="flex items-center gap-3 text-xs">
+                <span className="w-32 sm:w-40 truncate text-gray-600">{p.name}</span>
+                <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(4, Math.round((p.rate / ins.pillars[0].rate) * 100))}%`, backgroundColor: accent }} /></div>
+                <span className="w-24 text-right text-gray-400 shrink-0">{pct(p.rate)} · {p.posts} post{p.posts > 1 ? "s" : ""}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {report.topPosts.length > 0 && (
         <div>
