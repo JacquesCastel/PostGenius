@@ -53,7 +53,7 @@ import "@fontsource/montserrat/700.css";
 import "@fontsource/raleway/400.css";
 import "@fontsource/raleway/700.css";
 import SiteFooter from "@/components/SiteFooter";
-import LpMark from "@/components/LpMark";
+import BrandMark from "@/components/v2/BrandMark";
 import MonthlyReportBody from "@/components/MonthlyReportBody";
 import ShootingKit from "@/components/ShootingKit";
 import { LANGUAGES, normalizeLanguage } from "@/lib/languages";
@@ -9778,9 +9778,7 @@ function PaywallScreen({ user, showToast, onLogout }) {
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-gray-100 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="bg-[#ff5a5f] text-white p-2 rounded-xl">
-            <LpMark size={18} />
-          </div>
+          <BrandMark size={32} />
           <span className="font-extrabold text-[#1b2a4a]">Vercéa</span>
         </div>
         <button onClick={onLogout} className="text-sm text-gray-500 hover:text-[#ff5a5f] flex items-center gap-1.5">
@@ -14440,9 +14438,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
         ) : (
         <>
         <div className="flex items-center justify-center gap-2 mb-5">
-          <div className="bg-[#C2456F] text-white p-2.5 rounded-xl">
-            <LpMark size={24} />
-          </div>
+          <BrandMark size={40} />
           <h1 className="font-bold text-xl">Vercéa</h1>
         </div>
 
@@ -22390,9 +22386,7 @@ export default function Home() {
       <aside className="w-60 bg-white h-screen sticky top-0 hidden md:flex flex-col shrink-0 border-r border-gray-100">
         <button type="button" onClick={goHome} data-testid="app-logo" aria-label="Retour au tableau de bord" className="flex items-center gap-2.5 px-5 py-6 text-left w-full">
           {v2Shell ? <BrandV2 /> : (<>
-          <div className="bg-[#ff5a5f] text-white p-2 rounded-xl shadow-md shadow-[#ffd5d6]">
-            <LpMark size={20} />
-          </div>
+          <BrandMark size={36} />
           <div>
             <p className="font-bold leading-tight">Vercéa</p>
             <p className="text-xs text-gray-400">Campagnes LinkedIn</p>
@@ -22474,7 +22468,7 @@ export default function Home() {
             <Menu size={20} />
           </button>
           <div className="flex items-center gap-1.5 text-sm font-semibold min-w-0 truncate">
-            <button type="button" onClick={goHome} data-testid="app-logo-mobile" aria-label="Retour au tableau de bord" className="shrink-0 p-1 -m-1"><LpMark size={16} /></button>
+            <button type="button" onClick={goHome} data-testid="app-logo-mobile" aria-label="Retour au tableau de bord" className="shrink-0 p-1 -m-1"><BrandMark size={24} /></button>
             {VIEW_TITLES[view] ?? "Vercéa"}
           </div>
           <button onClick={logout} className="text-gray-400 p-1.5 ml-auto shrink-0" title="Se déconnecter">
@@ -22488,7 +22482,7 @@ export default function Home() {
             <div className="relative w-72 max-w-[85vw] h-full bg-white shadow-xl overflow-y-auto">
               <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
                 <div className="flex items-center gap-2 font-bold">
-                  <LpMark size={18} /> Vercéa
+                  <BrandMark size={26} /> Vercéa
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}

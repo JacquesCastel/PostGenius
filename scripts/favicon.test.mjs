@@ -40,3 +40,11 @@ test("icônes : le manifeste utilise les couleurs de la marque et des icônes PN
   assert.equal(read("../public/icon-192.png").readUInt32BE(16), 192);
   assert.equal(read("../public/icon-512.png").readUInt32BE(16), 512);
 });
+
+test("icônes : la barre latérale, la barre du haut sur téléphone et son menu utilisent le « V » de la marque", () => {
+  const page = read("../app/app/page.js").toString("utf8");
+  assert.match(page, /import BrandMark from "@\/components\/v2\/BrandMark"/);
+  assert.match(page, /data-testid="app-logo-mobile"[^>]*><BrandMark/);
+  assert.match(page, /<BrandMark size=\{26\} \/> Vercéa/);
+  assert.doesNotMatch(page, /<div className="bg-\[#ff5a5f\] text-white p-2 rounded-xl shadow-md shadow-\[#ffd5d6\]">\s*<LpMark/);
+});
