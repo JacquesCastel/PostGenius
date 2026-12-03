@@ -30,3 +30,15 @@ test("le job est branché partout", () => {
   assert.match(s("app/api/admin/emails/automation/route.js"), /agencyReports/);
   assert.match(s("lib/agencyMonthlyDigest.js"), /emailOptOut/);
 });
+
+test("le bilan personnel est branché partout", () => {
+  const s = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  assert.match(s("lib/engagementEmails.js"), /personalReports: runPersonalMonthlyReports/);
+  assert.match(s("lib/emailKinds.js"), /kind: "rapport-mensuel"/);
+  assert.match(s("lib/lifecycleEmails.js"), /personal_monthly: "rapport-mensuel"/);
+  assert.match(s("app/api/admin/emails/automation/route.js"), /personalReports/);
+  const j = s("lib/personalMonthlyReport.js");
+  assert.match(j, /emailOptOut: false/);
+  assert.match(j, /agencyMembership: null/);
+  assert.match(j, /if \(!report\.postsPublished\) continue/);
+});
