@@ -182,6 +182,7 @@ model User {
   languageProposals  LanguageProposal[]
   savedMentions      SavedMention[]
   snippets           Snippet[]
+  competitors        Competitor[]
   remarkAnalysisAt   DateTime? // dernière analyse des modifications de posts (suggestions de remarques)
   editorialRecos     EditorialRecommendation[]
 }
@@ -1211,4 +1212,32 @@ model SiteVisit {
   @@index([day])
   @@index([path, day])
   @@index([utmSource, day])
+}
+
+// Suivi manuel des concurrents : LinkedIn ne communique rien sur les pages des autres, la personne saisit ce qu'elle voit, mois par mois.
+model Competitor {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  url       String?
+  createdAt DateTime @default(now())
+  entries   CompetitorEntry[]
+
+  @@index([userId])
+}
+
+model CompetitorEntry {
+  id           String     @id @default(cuid())
+  competitorId String
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  month        String // AAAA-MM
+  followers    Int?
+  posts        Int? // posts publiés dans le mois
+  reactions    Int? // total des réactions sur ces posts
+  comments     Int? // total des commentaires sur ces posts
+  note         String?
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([competitorId, month])
 }

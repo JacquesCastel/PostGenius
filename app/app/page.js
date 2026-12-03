@@ -13063,6 +13063,108 @@ function InsightsPanel() {
   );
 }
 
+// Suivi manuel des concurrents (onglet Résultats) : LinkedIn ne donne rien sur les pages des autres, on saisit ce qu'on voit chaque mois.
+function CompetitorsPanel({ showToast }) {
+  const now = new Date();
+  const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  const [data, setData] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newUrl, setNewUrl] = useState("");
+  const [editId, setEditId] = useState(null);
+  const [form, setForm] = useState({});
+  const [busy, setBusy] = useState(false);
+  const load = () => fetch(`/api/competitors?month=${month}`).then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
+  useEffect(() => { load(); setEditId(null); }, [month]);
+  const call = async (url, method, body) => {
+    setBusy(true);
+    try {
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      return true;
+    } catch (e) { showToast(e.message); return false; } finally { setBusy(false); }
+  };
+  const add = async () => {
+    if (!newName.trim() || busy) return;
+    if (await call("/api/competitors", "POST", { name: newName, url: newUrl })) { setNewName(""); setNewUrl(""); setAdding(false); load(); }
+  };
+  const remove = async (c) => { if (await call(`/api/competitors/${c.id}`, "DELETE")) load(); };
+  const openEdit = (c) => {
+    const e = c.entries.find((x) => x.month === month);
+    setEditId(c.id);
+    setForm({ followers: e?.followers ?? "", posts: e?.posts ?? "", reactions: e?.reactions ?? "", comments: e?.comments ?? "", note: e?.note ?? "" });
+  };
+  const save = async (c) => { if (await call(`/api/competitors/${c.id}/entries`, "PUT", { month, ...form })) { setEditId(null); showToast("Saisie enregistrée ✓"); load(); } };
+  const n = (v) => (v == null ? "–" : Math.round(v).toLocaleString("fr-FR"));
+  const rows = data?.comparison.rows ?? [];
+  const field = (k, label) => (
+    <label className="text-[11px] text-gray-500 flex flex-col gap-1">
+      {label}
+      <input type="number" min="0" inputMode="numeric" value={form[k] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} data-testid={`competitor-field-${k}`} className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm w-28" />
+    </label>
+  );
+  return (
+    <section className="space-y-3" data-testid="competitors-panel">
+      <div className="flex items-center gap-3 flex-wrap">
+        <h2 className="font-semibold text-lg flex-1">Concurrents</h2>
+        <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} data-testid="competitors-month" aria-label="Mois" className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm" />
+        <button type="button" onClick={() => setAdding((a) => !a)} data-testid="competitor-add-open" className="text-xs border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] px-3 py-1.5 rounded-lg">Suivre une page</button>
+      </div>
+      <p className="text-xs text-gray-500">LinkedIn ne communique rien sur les pages des autres : relevez chaque mois, sur leur page, le nombre d&apos;abonnés, les posts publiés et leurs réactions et commentaires, puis saisissez-les ici pour vous comparer.</p>
+      {adding && (
+        <div className="flex gap-2 flex-wrap rounded-xl border border-gray-200 bg-white p-3" data-testid="competitor-add-form">
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} placeholder="Nom de l'entreprise ou de la personne" data-testid="competitor-name" className="flex-1 min-w-[12rem] border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+          <input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="Lien LinkedIn (facultatif)" data-testid="competitor-url" className="flex-1 min-w-[12rem] border border-gray-200 rounded-lg px-3 py-1.5 text-sm" />
+          <button type="button" onClick={add} disabled={busy || !newName.trim()} data-testid="competitor-add" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white text-sm px-4 py-1.5 rounded-lg">Ajouter</button>
+        </div>
+      )}
+      {data && data.comparison.headlines.length > 0 && (
+        <ul className="rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 space-y-1" data-testid="competitors-headlines">
+          {data.comparison.headlines.map((h) => <li key={h}>• {h}</li>)}
+        </ul>
+      )}
+      {data && rows.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="w-full text-sm" data-testid="competitors-table">
+            <thead><tr className="text-left text-xs text-gray-400"><th className="p-2.5">Page</th><th className="p-2.5">Abonnés</th><th className="p-2.5">Posts</th><th className="p-2.5">Interactions / post</th><th className="p-2.5" /></tr></thead>
+            <tbody>
+              <tr className="border-t border-gray-100 bg-gray-50 font-medium" data-testid="competitors-own"><td className="p-2.5">Vous</td><td className="p-2.5">–</td><td className="p-2.5">{n(data.own.posts)}</td><td className="p-2.5">{n(data.comparison.own.perPost)}</td><td /></tr>
+              {data.competitors.map((c) => {
+                const r = rows.find((x) => x.id === c.id);
+                return (
+                  <Fragment key={c.id}>
+                    <tr className="border-t border-gray-100" data-testid="competitor-row">
+                      <td className="p-2.5">{c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-[#0a66c2] hover:underline">{c.name}</a> : c.name}</td>
+                      <td className="p-2.5">{n(r?.followers)}{r?.followersChange ? <span className={`ml-1 text-xs ${r.followersChange > 0 ? "text-emerald-600" : "text-red-500"}`}>{r.followersChange > 0 ? "+" : ""}{r.followersChange.toLocaleString("fr-FR")}</span> : null}</td>
+                      <td className="p-2.5">{n(r?.posts)}</td>
+                      <td className="p-2.5">{n(r?.perPost)}</td>
+                      <td className="p-2.5 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => (editId === c.id ? setEditId(null) : openEdit(c))} data-testid="competitor-edit" className="text-xs text-[#ff5a5f] hover:underline mr-3">{editId === c.id ? "Fermer" : "Saisir le mois"}</button>
+                        <button type="button" onClick={() => remove(c)} aria-label={`Ne plus suivre ${c.name}`} data-testid="competitor-remove" className="text-gray-300 hover:text-red-500"><X size={14} /></button>
+                      </td>
+                    </tr>
+                    {editId === c.id && (
+                      <tr data-testid="competitor-entry-form"><td colSpan={5} className="p-3 bg-gray-50">
+                        <div className="flex gap-3 flex-wrap items-end">
+                          {field("followers", "Abonnés")}{field("posts", "Posts du mois")}{field("reactions", "Réactions (total)")}{field("comments", "Commentaires (total)")}
+                          <label className="text-[11px] text-gray-500 flex flex-col gap-1 flex-1 min-w-[10rem]">Note<input value={form.note ?? ""} maxLength={200} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm" /></label>
+                          <button type="button" onClick={() => save(c)} disabled={busy} data-testid="competitor-save" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white text-sm px-4 py-1.5 rounded-lg">Enregistrer</button>
+                        </div>
+                      </td></tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {data && rows.length === 0 && !adding && <p className="text-xs text-gray-400" data-testid="competitors-empty">Aucune page suivie pour l&apos;instant.</p>}
+    </section>
+  );
+}
+
 function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onConnect }) {
   const [org, setOrg] = useState(orgs[0]?.urn ?? "");
   const [data, setData] = useState(null);
@@ -13681,6 +13783,8 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
           </p>
         )}
       </section>
+
+      <CompetitorsPanel showToast={showToast} />
 
       {commentsFor && (
         <CommentsPanel
