@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { RefreshCw, AlertCircle, Check, KeyRound } from "lucide-react";
-import LpMark from "@/components/LpMark";
+import BrandMark from "@/components/v2/BrandMark";
 
 // Page ouverte depuis le lien email : /reset-password?token=...
 
@@ -53,9 +53,7 @@ export default function ResetPassword() {
     <div className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <div className="bg-[#ff5a5f] text-white p-2.5 rounded-xl">
-            <LpMark size={24} />
-          </div>
+          <BrandMark size={40} />
           <h1 className="font-bold text-xl">Vercéa</h1>
         </div>
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { RefreshCw, AlertCircle, Check, Clock, MessageSquare } from "lucide-react";
-import LpMark from "@/components/LpMark";
+import BrandMark from "@/components/v2/BrandMark";
 
 // Page ouverte par le client final depuis le lien de son agence : il relit ses posts, les valide ou demande des modifications.
 // Aucun compte : le lien secret fait office d'accès.
@@ -101,7 +101,7 @@ export default function ApprovePage({ params }) {
     <div className="min-h-screen p-6">
       <div className="w-full max-w-2xl mx-auto space-y-4">
         <div className="flex items-center justify-center gap-2 mb-2">
-          <div className="bg-[#ff5a5f] text-white p-2.5 rounded-xl"><LpMark size={24} /></div>
+          <BrandMark size={40} />
           <h1 className="font-bold text-xl">Vercéa</h1>
         </div>
 

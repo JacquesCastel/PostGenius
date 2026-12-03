@@ -1,6 +1,5 @@
 import Link from "next/link";
 import ChatWidget from "./ChatWidget";
-import LpMark from "./LpMark";
 import { pick } from "@/lib/access";
 import BrandMark, { BrandName } from "./v2/BrandMark";
 import { BRAND_NAME } from "@/lib/brand";
@@ -45,9 +44,7 @@ export default function SiteFooter({ variant = "classic", colonnes = variant ===
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr] text-sm text-[#7c8aa3]">
           <div>
             <div className="flex items-center gap-2 whitespace-nowrap">
-              <div className="bg-[#ff5a5f] text-white p-1.5 rounded-lg">
-                <LpMark size={14} />
-              </div>
+              <BrandMark size={28} />
               <span className="font-bold text-[#1b2a4a]">Vercéa</span>
             </div>
             <p className="mt-3 max-w-xs leading-relaxed">Votre expertise, vos mots, vos posts : des publications LinkedIn écrites à partir de ce que vous savez.</p>
