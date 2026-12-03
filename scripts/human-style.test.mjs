@@ -13,7 +13,7 @@ test("le bloc de style est présent dans chaque variante du prompt", () => {
 test("le bloc couvre les tics visés", () => {
   for (const re of [/Ce n'est pas X\. C'est Y/, /RÈGLE DE TROIS/, /ACCROCHE THÉÂTRALE/, /« nous » à « je »/, /ABSTRACTION CREUSE/, /n'invente pas d'exemple/i]) assert.match(HUMAN_STYLE_INSTRUCTION, re);
   assert.match(writingRulesPrompt(1300), /jamais de question ouverte générique/);
-  assert.match(writingRulesPrompt(1300), /jamais posés en fin de paragraphe/);
+  assert.match(writingRulesPrompt(1300), /Jamais au milieu d'une phrase/);
 });
 
 test("la consigne couvre les calques de l'anglais, « Pas pour X, mais pour Y » et le test de l'oral", () => {

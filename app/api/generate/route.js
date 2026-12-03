@@ -22,6 +22,7 @@ import { getContextFor } from "@/lib/contexts";
 import { getMomentFor, momentBlock } from "@/lib/moments";
 import { overlayProfile } from "@/lib/contextOverlay";
 import { stripAiDashes, stripAiDashesIn } from "@/lib/humanText";
+import { repairAiTells } from "@/lib/aiTellsRepair";
 import { writingRulesPrompt, WHY_INSTRUCTION, WHY_JSON_FORMAT, cleanWhy, ADVISORY_INSTRUCTION, ADVISORY_JSON_FORMAT, cleanAdvisory, ANALYSIS_INSTRUCTION_B2, ANALYSIS_JSON_FORMAT_B2, ADVISORY_INSTRUCTION_B2, finalizeAdvisoryB2, ANALYSIS_INSTRUCTION_B2B, ANALYSIS_JSON_FORMAT_B2B, AUDIT_INSTRUCTION_B2B, AUDIT_JSON_FORMAT_B2B, ADVISORY_INSTRUCTION_B2B, finalizeAdvisoryB2b } from "@/lib/linkedinRules";
 
 // Génération du post via l'API Claude (Messages API).
@@ -346,12 +347,14 @@ export async function POST(req) {
     }
     // Variantes
     if (params.variants && Array.isArray(result.variants) && result.variants.length > 0) {
+      const fixedTexts = await Promise.all(result.variants.map((v0) => repairAiTells({ text: v0?.text ?? "", apiKey, userId, language, systemPromptFor })));
+      result.variants.forEach((v0, k) => { if (v0) v0.text = fixedTexts[k]; });
       return NextResponse.json({
         variants: result.variants.map((v0) => { const v = stripAiDashesIn(v0); return { text: v.text, extra: params.type === "video" ? normalizeVideoExtra(v.extra) : v.extra ?? null, why: cleanWhy(v.why, v.text), sources: usedSources(v.sources, knowledge.picked), figureBase }; }),
       });
     }
 
-    result.text = stripAiDashes(result.text);
+    result.text = stripAiDashes(await repairAiTells({ text: result.text, apiKey, userId, language, systemPromptFor }));
     const chat = params.refine?.text ? cleanRefineChat(result, remarks) : null;
     // Moteur B, post simple uniquement : champ optionnel « advisory » (absent si le modèle ne le renvoie pas ou s'il est invalide)
     const finalB2 = !params.refine?.text ? (engineB2b ? finalizeAdvisoryB2b(result.advisory, result.analysis, result.audit, result.text) : engineB2 ? finalizeAdvisoryB2(result.advisory, result.analysis) : null) : null;

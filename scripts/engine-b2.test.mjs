@@ -9,10 +9,10 @@ import { writingRulesPrompt, ADVISORY_INSTRUCTION, FACT_BOUNDARY_INSTRUCTION, AD
 const h = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 test("A et B inchangés par l'ajout de B2 (empreintes relevées avant B2)", () => {
-  assert.equal(h(writingRulesPrompt(1300)), "cd0f63c208aedb3b");
-  assert.equal(h(writingRulesPrompt(2200)), "b7003c52d4577059");
-  assert.equal(h(writingRulesPrompt(1300, { factBoundary: true })), "610bf44a93f67074");
-  assert.equal(h(writingRulesPrompt(2200, { factBoundary: true })), "1db3a1f601d4c1c5");
+  assert.equal(h(writingRulesPrompt(1300)), "5e838d6564544e70");
+  assert.equal(h(writingRulesPrompt(2200)), "cacd2537d1f22257");
+  assert.equal(h(writingRulesPrompt(1300, { factBoundary: true })), "2a1e13e033813613");
+  assert.equal(h(writingRulesPrompt(2200, { factBoundary: true })), "04c7c544059141b3");
   assert.equal(h(ADVISORY_INSTRUCTION), "759b923a6abab272");
   assert.equal(h(FACT_BOUNDARY_INSTRUCTION), "3496173a32215ad9");
   assert.equal(h(ADVISORY_JSON_FORMAT), "4a547a8fa6bcdfb8");

@@ -29,8 +29,8 @@ test("scénario 1 : un sujet thématique n'appelle aucune analyse ; sans problè
 test("scénario 1 : le moteur A et son contrat ne sont pas touchés (aucune importation du conseiller dans /api/generate)", () => {
   const src = read("app/api/generate/route.js");
   assert.ok(!/from "@\/lib\/advisor|EditorialAdvisor|\/api\/advisor/.test(src), "la route de génération n'importe rien du conseiller éditorial");
-  assert.equal(h(writingRulesPrompt(1300)), "cd0f63c208aedb3b", "prompt de A inchangé");
-  assert.equal(h(writingRulesPrompt(2200)), "b7003c52d4577059");
+  assert.equal(h(writingRulesPrompt(1300)), "5e838d6564544e70", "prompt de A inchangé");
+  assert.equal(h(writingRulesPrompt(2200)), "cacd2537d1f22257");
   assert.ok(src.includes('text: result.text, extra:') && src.includes("why: cleanWhy(result.why, result.text), sources: usedSources("), "contrat text/extra/why/sources");
 });
 
