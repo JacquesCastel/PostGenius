@@ -20434,6 +20434,28 @@ export default function Home() {
   const isTopic = curStep.id === "topic";
   const stepCls = (id) => (curStep.id === id ? (id === "topic" ? "space-y-4" : "space-y-5") : "hidden");
   // Page « Créer un post » (maquette 7) : un bloc par choix
+  // Génération et « Plus d'options » : sous l'idée sur grand écran (v2), en bas de page sur mobile ; `sfx` évite les doublons d'identifiants
+  const topicActions = (sfx = "") => (
+                <div className={v2Shell ? "flex flex-wrap items-center gap-x-6 gap-y-3" : "space-y-2"}>
+                  <button
+                    type="button"
+                    onClick={handleGenerate}
+                    disabled={!canGenerate || loading}
+                    data-testid={`create-generate${sfx}`}
+                    className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] disabled:bg-gray-300 text-white font-semibold text-[17px] px-9 py-4 rounded-full flex items-center justify-center gap-2" : "w-full bg-[#d63b42] hover:bg-[#c2343a] disabled:bg-gray-300 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"}
+                  >
+                    {loading ? <RefreshCw size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : source ? "Écrire le post à partir de cette source" : "Générer mon post"}
+                  </button>
+                  <p className={`text-xs text-gray-500 ${v2Shell ? "basis-full order-last" : "text-center"}`} data-testid={`create-datalake-line${sfx}`}>
+                    Le copilote pioche dans le datalake de « {themeOptions.find((o) => (o.id ?? null) === (activeContextId ?? null))?.name ?? "Mon activité"} ».
+                  </p>
+                  {v2Shell && !hasTopic && <p className="text-xs text-gray-400 basis-full order-last">{sourceMode === "link" && genMode === "single" ? "Lisez un article ou décrivez votre idée pour continuer." : sourceMode === "file" && genMode === "single" ? "Lisez un document ou décrivez votre idée pour continuer." : "Décrivez votre sujet pour continuer."}</p>}
+                  <button type="button" onClick={() => setCreateStep(createSteps[1].id)} disabled={!hasTopic} data-testid={`create-next${sfx}`} className={v2Shell ? "text-sm font-semibold text-[#9e3157] hover:underline disabled:text-gray-400 disabled:no-underline py-1" : "w-full text-xs text-[#0a66c2] hover:underline disabled:text-gray-400 disabled:no-underline py-1"}>
+                    {v2Shell ? "Plus d'options : public, forme, longueur, langue" : "Réglages avancés : public, forme, longueur →"}
+                  </button>
+                </div>
+  );
   const blockCls = "bg-white border border-slate-200 border-l-4 border-l-[#ff5a5f] rounded-2xl p-5 shadow-sm";
   const blockLb = "text-base font-extrabold text-[#1b2a4a] mb-3 flex items-center gap-2.5";
   const blockNum = (n) => <span aria-hidden="true" className="w-7 h-7 rounded-full bg-[#ff5a5f] text-white text-sm font-bold flex items-center justify-center shrink-0">{n}</span>;
@@ -23599,6 +23621,9 @@ export default function Home() {
                 <button type="button" onClick={() => setView("repurpose")} data-testid="mode-repurpose" className="text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:border-slate-400">Un contenu, en série →</button>
                 <button type="button" aria-pressed={genMode === "series"} data-testid="mode-series" onClick={() => setGenMode(genMode === "series" ? "single" : "series")} className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${genMode === "series" ? "bg-slate-100 border-slate-400 text-slate-800" : "border-slate-200 text-slate-500 hover:border-slate-400"}`}>Série avec reveal</button>
               </div>
+              {v2Shell && (
+                <div className="hidden md:block mt-5 pt-5 border-t border-slate-100" data-testid="create-actions-inline">{topicActions()}</div>
+              )}
             </div>
             </div>
 
@@ -23876,24 +23901,9 @@ export default function Home() {
 
             <div className={isTopic ? "pt-1 space-y-2" : "sticky bottom-2 z-10 -mx-1 px-1 pt-2 bg-gradient-to-t from-white via-white to-transparent md:static md:bg-none md:p-0 md:m-0 space-y-2"}>
               {curStep.id === "topic" ? (
-                <div className={v2Shell ? "flex flex-wrap items-center gap-x-6 gap-y-3" : "space-y-2"}>
-                  <button
-                    type="button"
-                    onClick={handleGenerate}
-                    disabled={!canGenerate || loading}
-                    data-testid="create-generate"
-                    className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] disabled:bg-gray-300 text-white font-semibold text-[17px] px-9 py-4 rounded-full flex items-center justify-center gap-2" : "w-full bg-[#d63b42] hover:bg-[#c2343a] disabled:bg-gray-300 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"}
-                  >
-                    {loading ? <RefreshCw size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : source ? "Écrire le post à partir de cette source" : "Générer mon post"}
-                  </button>
-                  <p className={`text-xs text-gray-500 ${v2Shell ? "basis-full order-last" : "text-center"}`} data-testid="create-datalake-line">
-                    Le copilote pioche dans le datalake de « {themeOptions.find((o) => (o.id ?? null) === (activeContextId ?? null))?.name ?? "Mon activité"} ».
-                  </p>
-                  <button type="button" onClick={() => setCreateStep(createSteps[1].id)} disabled={!hasTopic} data-testid="create-next" className={v2Shell ? "text-sm font-semibold text-[#9e3157] hover:underline disabled:text-gray-400 disabled:no-underline py-1" : "w-full text-xs text-[#0a66c2] hover:underline disabled:text-gray-400 disabled:no-underline py-1"}>
-                    {v2Shell ? "Plus d'options : public, forme, longueur, langue" : "Réglages avancés : public, forme, longueur →"}
-                  </button>
-                </div>
+                <>
+                  {v2Shell ? <div className="md:hidden">{topicActions("-mobile")}</div> : topicActions()}
+                </>
               ) : curStep.id === "go" ? (
                 <button
                   onClick={handleGenerate}
@@ -23933,7 +23943,7 @@ export default function Home() {
                   {loading ? "Génération en cours…" : "Générer maintenant avec ces choix"}
                 </button>
               )}
-              {curStep.id === "topic" && !hasTopic && (
+              {curStep.id === "topic" && !hasTopic && !v2Shell && (
                 <p className="text-xs text-gray-400 text-center">{sourceMode === "link" && genMode === "single" ? "Lisez un article ou décrivez votre idée pour continuer." : sourceMode === "file" && genMode === "single" ? "Lisez un document ou décrivez votre idée pour continuer." : "Décrivez votre sujet pour continuer."}</p>
               )}
               {curStep.id === "settings" && !form.expertise.trim() && (
