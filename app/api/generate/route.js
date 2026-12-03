@@ -21,6 +21,7 @@ import { cleanPostContext, postContextBlock, audienceLine } from "@/lib/postCont
 import { getContextFor } from "@/lib/contexts";
 import { getMomentFor, momentBlock } from "@/lib/moments";
 import { overlayProfile } from "@/lib/contextOverlay";
+import { stripAiDashes, stripAiDashesIn } from "@/lib/humanText";
 import { writingRulesPrompt, WHY_INSTRUCTION, WHY_JSON_FORMAT, cleanWhy, ADVISORY_INSTRUCTION, ADVISORY_JSON_FORMAT, cleanAdvisory, ANALYSIS_INSTRUCTION_B2, ANALYSIS_JSON_FORMAT_B2, ADVISORY_INSTRUCTION_B2, finalizeAdvisoryB2, ANALYSIS_INSTRUCTION_B2B, ANALYSIS_JSON_FORMAT_B2B, AUDIT_INSTRUCTION_B2B, AUDIT_JSON_FORMAT_B2B, ADVISORY_INSTRUCTION_B2B, finalizeAdvisoryB2b } from "@/lib/linkedinRules";
 
 // Génération du post via l'API Claude (Messages API).
@@ -341,19 +342,21 @@ export async function POST(req) {
     if (params.mode === "series") {
       if (!Array.isArray(result.posts) || result.posts.length === 0)
         throw new Error("Série invalide");
-      return NextResponse.json({ posts: result.posts });
+      return NextResponse.json({ posts: stripAiDashesIn(result.posts) });
     }
     // Variantes
     if (params.variants && Array.isArray(result.variants) && result.variants.length > 0) {
       return NextResponse.json({
-        variants: result.variants.map((v) => ({ text: v.text, extra: params.type === "video" ? normalizeVideoExtra(v.extra) : v.extra ?? null, why: cleanWhy(v.why, v.text), sources: usedSources(v.sources, knowledge.picked), figureBase })),
+        variants: result.variants.map((v0) => { const v = stripAiDashesIn(v0); return { text: v.text, extra: params.type === "video" ? normalizeVideoExtra(v.extra) : v.extra ?? null, why: cleanWhy(v.why, v.text), sources: usedSources(v.sources, knowledge.picked), figureBase }; }),
       });
     }
 
+    result.text = stripAiDashes(result.text);
     const chat = params.refine?.text ? cleanRefineChat(result, remarks) : null;
     // Moteur B, post simple uniquement : champ optionnel « advisory » (absent si le modèle ne le renvoie pas ou s'il est invalide)
     const finalB2 = !params.refine?.text ? (engineB2b ? finalizeAdvisoryB2b(result.advisory, result.analysis, result.audit, result.text) : engineB2 ? finalizeAdvisoryB2(result.advisory, result.analysis) : null) : null;
     const advisory = finalB2 ? finalB2.advisory : engineB && !params.refine?.text ? cleanAdvisory(result.advisory) : null;
+    result.text = stripAiDashes(result.text);
     return NextResponse.json({ text: result.text, extra: params.type === "video" ? normalizeVideoExtra(result.extra) : result.extra ?? null, why: cleanWhy(result.why, result.text), sources: usedSources(result.sources, knowledge.picked), figureBase, ...(chat ? { reply: chat.reply, remember: chat.remember } : {}), ...(advisory ? { advisory } : {}), ...(finalB2 && process.env.EDITORIAL_DEBUG === "1" ? { analysis: finalB2.analysis, ...(finalB2.audit ? { audit: finalB2.audit } : {}), guard: finalB2.guard } : {}) });
   } catch (e) {
     console.error("Erreur génération:", e);

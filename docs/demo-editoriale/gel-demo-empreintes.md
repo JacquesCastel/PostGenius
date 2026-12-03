@@ -17,19 +17,20 @@
 
 | Chemin dans le dépôt | SHA-256 |
 |---|---|
-| `app/api/generate/route.js` | `fd60408f9d667f97fcbfed797882740bb1761f9262f236fd0481503e656305b7` |
+| `app/api/generate/route.js` | `ee8cc0aaf72e26cb919ce9632a0958455d1b66e5febb4cb2f6bba49ea15899c7` |
 | `lib/contextOverlay.js` | `fed2c9bbb39678e94e66a2abb821749d9c7e2377266fb9d43d71b4bb57112de8` |
 | `lib/contexts.js` | `a35cf3f94f98ed05d580d830646afb2bf428428c793eab498b7d862a9a714e31` |
 | `lib/db.js` | `2b62d9c4de9b2717303abde8e02c2ce225c91e377fca87e3b45b360c24776032` |
 | `lib/figureCheck.js` | `0558e89c16b1ae6cf9d6a01013283e2c5d5e29602d12d12eae9c3c6a997e221a` |
 | `lib/gating.js` | `2585bcce52b0ef2a46b7f1016afbe67cf82f4aa020cd6978682b7555a53d57c1` |
 | `lib/generationSource.js` | `c36be7e34e738005bb0085d96a582eec316dea63b4f0341a6dcf8e1ec64e0a0f` |
+| `lib/humanText.js` | `0776123e2ac0bcc2151366d967519e1d54e780772eed127fb4dff98aedbe143c` |
 | `lib/knowledge.js` | `40ae2a9d703bf9d38a5c0e0710778319badbd2fc0371455a26522e664560a488` |
 | `lib/knowledgeText.js` | `d1d78fa113c90cb76c25cdd976ef5cab88ce7c99bf92a7a895d42ca9619b7355` |
 | `lib/languageElements.js` | `bd7aa1eafa56684b6ba7c6d7f4102d59a607640f34dc73e65566034b85bb35ed` |
 | `lib/languageStore.js` | `06966f78e2c2979d9160be634459aa604d292e7ec7d99b7a59876024e7eb84a8` |
 | `lib/languages.js` | `bd36a5c1dfd1973f8a1cf52e90748ae81a91924b1576a430c8b748901e6a7036` |
-| `lib/linkedinRules.js` | `dd9c5a6c3bc2ac1920626ec69a0b0864bb24b4962c51e96b86d04fefef6d56bc` |
+| `lib/linkedinRules.js` | `5a60233051ba4c711ccd2315ce681fb0010e92adc298e038b5192f949b98cfff` |
 | `lib/moments.js` | `4c95135b782ed6e60d7d634910fd3560528bc7c2361205725bb284ab933ab4ba` |
 | `lib/moods.js` | `1674ee17d5aaf68384edbe27061ddc19b9378371ba60019038a70c9360a1c47d` |
 | `lib/postContext.js` | `6030960deed597d87dd624478cd099661089e597fd5abb163c3c087bca0ced3e` |
