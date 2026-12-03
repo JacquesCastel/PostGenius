@@ -29,7 +29,7 @@
 | `lib/languageElements.js` | `bd7aa1eafa56684b6ba7c6d7f4102d59a607640f34dc73e65566034b85bb35ed` |
 | `lib/languageStore.js` | `06966f78e2c2979d9160be634459aa604d292e7ec7d99b7a59876024e7eb84a8` |
 | `lib/languages.js` | `bd36a5c1dfd1973f8a1cf52e90748ae81a91924b1576a430c8b748901e6a7036` |
-| `lib/linkedinRules.js` | `08106fa65f636455d24427065e265ceaf632c3b9457621f07fe21bfbc8f08fc5` |
+| `lib/linkedinRules.js` | `dd9c5a6c3bc2ac1920626ec69a0b0864bb24b4962c51e96b86d04fefef6d56bc` |
 | `lib/moments.js` | `4c95135b782ed6e60d7d634910fd3560528bc7c2361205725bb284ab933ab4ba` |
 | `lib/moods.js` | `1674ee17d5aaf68384edbe27061ddc19b9378371ba60019038a70c9360a1c47d` |
 | `lib/postContext.js` | `6030960deed597d87dd624478cd099661089e597fd5abb163c3c087bca0ced3e` |
