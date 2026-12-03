@@ -35,6 +35,7 @@ import { campaignItemBrief } from "@/lib/advisorCampaign";
 import { appendClarifications } from "@/lib/advisorBrief";
 import { locatePassage } from "@/lib/advisorReview";
 import { insertSnippet, SNIPPET_KINDS } from "@/lib/snippets";
+import { nextBestSlots } from "@/lib/bestSlot";
 import { POLL_DURATIONS, POLL_QUESTION_MAX, POLL_OPTION_MAX, pollProblem } from "@/lib/postExtras";
 import { aggregateInsights } from "@/lib/knowledgeText";
 import { overlayProfile } from "@/lib/contextOverlay";
@@ -546,6 +547,13 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
   const [tgt, setTgt] = useState(clientName && (draft.target ?? "person") === "person" && orgs?.length ? orgs[0].urn : draft.target ?? "person");
   const [saving, setSaving] = useState(false);
   const slots = nextPreferredSlots(profile, 3) ?? [];
+  // Créneau qui marche le mieux d'après les mesures déjà enregistrées (le coach), proposé en plus du rythme habituel
+  const [coachSlots, setCoachSlots] = useState(null);
+  useEffect(() => {
+    if (!v2) return;
+    fetch("/api/stats/coach?scope=all").then(readJson).then((x) => setCoachSlots(x?.slots ?? null)).catch(() => {});
+  }, [v2]);
+  const bestSlot = nextBestSlots(coachSlots, { fallbackTime: profile?.publishTime ?? "09:00", skip: [slots[0], slots[1]] })[0] ?? null;
   const [pick, setPick] = useState(slots.length ? "s0" : "custom"); // nouvelle application : créneau suggéré, suivant, ou date libre
   const [validate, setValidate] = useState(statusAfter === "à valider"); // « Me demander de valider avant l'envoi » : le post attend dans « À valider » au lieu de partir seul
   const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;
@@ -609,9 +617,10 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
             <div className="flex-1 min-w-[18rem] space-y-6" style={{ flexBasis: "30rem" }}>
               <section className="app-card px-7 py-6">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Quand publier ?</p>
-                <div className="grid sm:grid-cols-3 gap-4 mt-4">
+                <div className={`grid gap-4 mt-4 ${bestSlot ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
                   {slots[0] && tile("s0", fmtDateTime(slots[0]), "Prochain créneau selon votre rythme de publication.", () => { setPick("s0"); setWhen(toDatetimeLocal(slots[0])); })}
                   {slots[1] && tile("s1", fmtDateTime(slots[1]), "Le créneau suivant de votre rythme.", () => { setPick("s1"); setWhen(toDatetimeLocal(slots[1])); })}
+                  {bestSlot && tile("best", fmtDateTime(bestSlot), `Conseillé : vos posts publiés le ${DAY_FULL[((bestSlot.getDay() + 6) % 7) + 1]} marchent mieux chez vous.`, () => { setPick("best"); setWhen(toDatetimeLocal(bestSlot)); })}
                   {tile("custom", "Choisir une date", "Jour et heure de votre choix.", () => setPick("custom"))}
                 </div>
                 {pick === "custom" && (
@@ -1236,6 +1245,14 @@ function CalendarMonth({ drafts, onReschedule }) {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [dragOverDay, setDragOverDay] = useState(null); // index de cellule survolée pendant un drag
+  const [mode, setMode] = useState("month"); // "month" | "week"
+  const [weekStart, setWeekStart] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; });
+  const [best, setBest] = useState(null); // jours et heure conseillés par le coach, montrés en vue semaine
+  useEffect(() => {
+    if (mode !== "week" || best) return;
+    fetch("/api/stats/coach?scope=all").then(readJson).then((x) => setBest(x?.slots?.days?.length ? x.slots : { days: [] })).catch(() => {});
+  }, [mode]);
+  const week = mode === "week";
 
   const events = drafts
     .filter(
@@ -1253,9 +1270,9 @@ function CalendarMonth({ drafts, onReschedule }) {
   const offset = (firstDay.getDay() + 6) % 7;
   const start = new Date(firstDay);
   start.setDate(1 - offset);
-  const cells = Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
+  const cells = Array.from({ length: week ? 7 : 42 }, (_, i) => {
+    const d = new Date(week ? weekStart : start);
+    d.setDate((week ? weekStart : start).getDate() + i);
     return d;
   });
   const today = new Date();
@@ -1271,7 +1288,7 @@ function CalendarMonth({ drafts, onReschedule }) {
 
   // Agenda mobile : liste chronologique des jours du mois qui ont au moins un événement
   const agendaDays = cells
-    .filter((d) => d.getMonth() === month.getMonth())
+    .filter((d) => week || d.getMonth() === month.getMonth())
     .map((d) => ({ date: d, dayEvents: events.filter((e) => sameDay(e.date, d)) }))
     .filter((d) => d.dayEvents.length > 0);
 
@@ -1279,16 +1296,29 @@ function CalendarMonth({ drafts, onReschedule }) {
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <div className="flex items-center justify-between mb-3">
         <button
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+          onClick={() => (week ? setWeekStart(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7)) : setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)))}
+          aria-label={week ? "Semaine précédente" : "Mois précédent"}
+          data-testid="calendar-prev"
           className="p-1.5 text-gray-400 hover:text-gray-700 rounded hover:bg-gray-100"
         >
           <ChevronLeft size={16} />
         </button>
-        <p className="text-sm font-semibold capitalize">
-          {month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm font-semibold capitalize" data-testid="calendar-title">
+            {week
+              ? `${cells[0].toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} au ${cells[6].toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`
+              : month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+          </p>
+          <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs" role="group" aria-label="Affichage du calendrier">
+            {[["month", "Mois"], ["week", "Semaine"]].map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} data-testid={`calendar-mode-${k}`} className={`px-2.5 py-1 ${mode === k ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}>{label}</button>
+            ))}
+          </div>
+        </div>
         <button
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+          onClick={() => (week ? setWeekStart(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7)) : setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)))}
+          aria-label={week ? "Semaine suivante" : "Mois suivant"}
+          data-testid="calendar-next"
           className="p-1.5 text-gray-400 hover:text-gray-700 rounded hover:bg-gray-100"
         >
           <ChevronRight size={16} />
@@ -1298,7 +1328,7 @@ function CalendarMonth({ drafts, onReschedule }) {
       {/* Agenda liste — affichage mobile, plus lisible qu'une grille 7 colonnes sur petit écran */}
       <div className="md:hidden space-y-1.5">
         {agendaDays.length === 0 ? (
-          <p className="text-xs text-gray-400 text-center py-6">Aucune publication ce mois-ci</p>
+          <p className="text-xs text-gray-400 text-center py-6">{week ? "Aucune publication cette semaine" : "Aucune publication ce mois-ci"}</p>
         ) : (
           agendaDays.map(({ date, dayEvents }, i) => (
             <div key={i} className="flex gap-3 border border-gray-100 rounded-xl p-2">
@@ -1328,8 +1358,10 @@ function CalendarMonth({ drafts, onReschedule }) {
       </div>
       <div className="hidden md:grid grid-cols-7 gap-px bg-gray-100 rounded-lg overflow-hidden">
         {cells.map((d, i) => {
-          const inMonth = d.getMonth() === month.getMonth();
-          const dayEvents = events.filter((e) => sameDay(e.date, d));
+          const inMonth = week || d.getMonth() === month.getMonth();
+          const dayEvents = events.filter((e) => sameDay(e.date, d)).sort((a, b) => a.date - b.date);
+          const isoDay = ((d.getDay() + 6) % 7) + 1;
+          const bestHere = week && best?.days?.includes(isoDay) && d >= new Date(today.getFullYear(), today.getMonth(), today.getDate());
           const droppable = !!onReschedule;
           return (
             <div
@@ -1353,13 +1385,14 @@ function CalendarMonth({ drafts, onReschedule }) {
                     }
                   : undefined
               }
-              className={`min-h-16 p-1.5 text-xs ${inMonth ? "bg-white" : "bg-gray-50 text-gray-300"} ${
+              data-testid={week ? "calendar-week-day" : undefined}
+              className={`${week ? "min-h-44" : "min-h-16"} p-1.5 text-xs ${inMonth ? "bg-white" : "bg-gray-50 text-gray-300"} ${
                 sameDay(d, today) ? "ring-2 ring-inset ring-[#ff5a5f]" : ""
               } ${dragOverDay === i ? "bg-[#fff1f1]" : ""}`}
             >
               <span className={sameDay(d, today) ? "font-bold text-[#ff5a5f]" : ""}>{d.getDate()}</span>
               <div className="mt-0.5 space-y-0.5">
-                {dayEvents.slice(0, 2).map((e, j) => {
+                {dayEvents.slice(0, week ? 50 : 2).map((e, j) => {
                   const draggableEvent = droppable && DRAGGABLE_STATUSES.includes(e.draft.status);
                   return (
                     <div
@@ -1374,11 +1407,15 @@ function CalendarMonth({ drafts, onReschedule }) {
                       className={`flex items-center gap-1 truncate ${draggableEvent ? "cursor-grab active:cursor-grabbing" : ""}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[e.draft.status]}`} />
+                      {week && <span className="text-gray-400 shrink-0">{e.date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>}
                       <span className="truncate text-gray-600">{e.draft.theme || "Post"}</span>
                     </div>
                   );
                 })}
-                {dayEvents.length > 2 && (
+                {bestHere && (
+                  <p className="rounded border border-dashed border-emerald-300 text-emerald-700 px-1 py-0.5 text-[10px] leading-tight" data-testid="calendar-best-slot">Créneau conseillé{best.time ? ` · ${best.time.replace(":", " h ").replace(/ h 00$/, " h")}` : ""}</p>
+                )}
+                {!week && dayEvents.length > 2 && (
                   <p className="text-gray-400">+{dayEvents.length - 2}</p>
                 )}
               </div>
@@ -22688,6 +22725,7 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
           {agencyHome && !user.isSuperAdmin && <NotificationBell onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); if (cid) openClientSpace(cid, v); else setView(v); }} />}
+          {!agencyHome && !clientMode && !user.isSuperAdmin && <NotificationBell endpoint="/api/notifications" onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); setView(v); }} />}
           {contexts.length > 0 && !user.isSuperAdmin && ["dashboard", "create", "campaigns", "brand-kit", "datalake"].includes(view) && (
             <label className="flex items-center gap-1.5 text-xs text-gray-500" data-testid="global-context">
               Thématique

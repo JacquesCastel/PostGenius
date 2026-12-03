@@ -183,6 +183,7 @@ model User {
   savedMentions      SavedMention[]
   snippets           Snippet[]
   competitors        Competitor[]
+  ownNotifications   UserNotification[]
   remarkAnalysisAt   DateTime? // dernière analyse des modifications de posts (suggestions de remarques)
   editorialRecos     EditorialRecommendation[]
 }
@@ -1240,4 +1241,22 @@ model CompetitorEntry {
   updatedAt    DateTime   @updatedAt
 
   @@unique([competitorId, month])
+}
+
+// Boîte de réception d'une personne hors agence : commentaires, mentions et leads de sa page, gardés 60 jours.
+// Seulement des nombres et des liens (jamais le texte d'un commentaire ni un profil) : la règle d'effacement de LinkedIn reste respectée.
+model UserNotification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String // page_comment | new_leads
+  title      String
+  body       String?
+  view       String?
+  postUrl    String?
+  commentUrn String?
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+
+  @@index([userId, readAt, createdAt])
 }
