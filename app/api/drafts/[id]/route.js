@@ -8,6 +8,7 @@ import { sanitizeMentions } from "@/lib/mentions";
 import { cleanPoll, cleanSlides } from "@/lib/postExtras";
 import { recordRecoDraftDeletion } from "@/lib/editorial/recoTrace";
 import { userOwnsTarget } from "@/lib/targetOwnership";
+import { publishNetworkPostsForDraft } from "@/lib/networkPublish";
 
 // PATCH : modifier texte/statut — DELETE : supprimer
 // La clause where inclut toujours userId : un client ne touche que SES brouillons.
@@ -69,6 +70,7 @@ export async function PATCH(req, { params }) {
     },
   });
   if (count === 0) return NextResponse.json({ error: "Brouillon introuvable." }, { status: 404 });
+  if (status === "publié") void publishNetworkPostsForDraft(id); // publication manuelle sur LinkedIn : les autres réseaux choisis suivent
   // Post issu du plan éditorial d'une campagne : déplacé dans le calendrier, la ligne du plan suit
   if (scheduledAt) {
     const d = await prisma.draft.findFirst({ where: { id, userId }, select: { campaignPostId: true } });

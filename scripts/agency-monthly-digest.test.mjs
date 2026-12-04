@@ -40,5 +40,5 @@ test("le bilan personnel est branché partout", () => {
   const j = s("lib/personalMonthlyReport.js");
   assert.match(j, /emailOptOut: false/);
   assert.match(j, /agencyMembership: null/);
-  assert.match(j, /if \(!report\.postsPublished\) continue/);
+  assert.match(j, /!report\.postsPublished && !report\.networks/);
 });

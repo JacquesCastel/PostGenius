@@ -15,6 +15,7 @@ export default function MonthlyReportBody({ report, primary = "#1b2a4a", accent 
   const deltas = { "Posts publiés": cmp?.postsPublished?.change, Impressions: cmp?.totalImpressions?.change, "Engagement moyen": cmp?.avgEngagementRate?.change };
   return (
     <div className="space-y-5">
+      {report.networks?.length > 0 && <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide -mb-2">LinkedIn</p>}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
           { label: "Posts publiés", value: report.postsPublished },
@@ -37,6 +38,30 @@ export default function MonthlyReportBody({ report, primary = "#1b2a4a", accent 
           <ul className="text-sm text-gray-700 space-y-1 list-disc pl-4">
             {ins.headlines.map((h) => <li key={h}>{h}</li>)}
           </ul>
+        </div>
+      )}
+
+      {report.networks?.length > 0 && (
+        <div data-testid="report-networks">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Autres réseaux</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {report.networks.map((n) => (
+              <div key={n.network} className="border border-gray-100 rounded-xl p-3" data-testid={`report-network-${n.network}`}>
+                <p className="text-sm font-semibold" style={{ color: primary }}>{n.label}</p>
+                <div className="grid grid-cols-3 gap-2 mt-2">
+                  {[["Posts", n.posts, null], ["Touchées", n.withStats ? n.reach.toLocaleString("fr-FR") : "—", n.reachChange], ["Interactions", n.withStats ? n.engagements.toLocaleString("fr-FR") : "—", n.engagementsChange]].map(([label, value, c]) => (
+                    <div key={label}>
+                      <p className="text-base font-bold" style={{ color: primary }}>{value}</p>
+                      <p className="text-[11px] text-gray-400">{label}</p>
+                      {c != null && <Delta c={c} />}
+                    </div>
+                  ))}
+                </div>
+                {n.top && <p className="text-xs text-gray-400 mt-2 line-clamp-2">Meilleur post : « {n.top.excerpt} » ({n.top.engagements.toLocaleString("fr-FR")} interactions)</p>}
+                {!n.withStats && <p className="text-[11px] text-gray-300 mt-2">Mesures à venir (relevées quelques heures après la publication).</p>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
