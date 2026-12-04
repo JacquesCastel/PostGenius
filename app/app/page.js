@@ -529,6 +529,99 @@ function AuthScreen({ onAuth }) {
   );
 }
 
+// « Publier aussi sur » : versions du post pour Instagram et Facebook, adaptées automatiquement puis relues, qui partent avec le post LinkedIn.
+const NETWORK_UI = {
+  instagram: { label: "Instagram", max: 2200, connect: "/api/instagram/auth" },
+  facebook: { label: "Facebook", max: 5000, connect: "/api/facebook/auth" },
+};
+function NetworksPanel({ draft, showToast }) {
+  const [data, setData] = useState(null);
+  const [texts, setTexts] = useState({});
+  const [busy, setBusy] = useState(null);
+  const load = () => fetch(`/api/drafts/${draft.id}/networks`).then(readJson).then((d) => {
+    if (d.error) return;
+    setData(d);
+    setTexts((t) => ({ ...Object.fromEntries(d.posts.map((p) => [p.network, p.text])), ...t }));
+  }).catch(() => {});
+  useEffect(() => { if (draft?.id) load(); }, [draft?.id]);
+  if (!data) return null;
+  const by = (n) => data.posts.find((p) => p.network === n);
+  const save = async (n, text) => {
+    const res = await fetch(`/api/drafts/${draft.id}/networks`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: n, text }) });
+    const d = await readJson(res);
+    if (!res.ok) { showToast(d.error || "Erreur"); return false; }
+    return true;
+  };
+  const adapt = async (n) => {
+    const res = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ draftId: draft.id, network: n }) });
+    const d = await readJson(res);
+    if (!res.ok) throw new Error(d.error || "Erreur");
+    return d.text;
+  };
+  const enable = async (n) => {
+    setBusy(n);
+    try {
+      const text = await adapt(n);
+      setTexts((t) => ({ ...t, [n]: text }));
+      if (await save(n, text)) await load();
+    } catch (e) { showToast(e.message); } finally { setBusy(null); }
+  };
+  const disable = async (n) => {
+    setBusy(n);
+    await fetch(`/api/drafts/${draft.id}/networks?network=${n}`, { method: "DELETE" }).catch(() => {});
+    setTexts((t) => { const c = { ...t }; delete c[n]; return c; });
+    await load();
+    setBusy(null);
+  };
+  const retry = async (n) => {
+    setBusy(n);
+    try {
+      const res = await fetch(`/api/drafts/${draft.id}/networks/publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: n }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      showToast(`Publié sur ${NETWORK_UI[n].label} ✓`);
+    } catch (e) { showToast(e.message); } finally { await load(); setBusy(null); }
+  };
+  return (
+    <section className="app-card px-7 py-5" data-testid="networks-panel">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Publier aussi sur</p>
+      <p className="text-[13px] text-gray-600 mt-1">Le texte est adapté à chaque réseau, relisez-le : il part en même temps que le post LinkedIn.</p>
+      <div className="mt-3 space-y-4">
+        {Object.entries(NETWORK_UI).map(([n, ui]) => {
+          const acc = data.accounts[n], p = by(n);
+          const blocked = n === "instagram" && !data.hasImage;
+          return (
+            <div key={n} className="border-t border-[#a88692]/20 pt-4 first:border-0 first:pt-0" data-testid={`network-${n}`}>
+              <div className="flex items-center gap-3 flex-wrap">
+                <b className="text-[15px] flex-1 min-w-[8rem]">{ui.label}{acc ? <span className="font-normal text-gray-500 text-[13px]"> · {acc.name}</span> : null}</b>
+                {!acc ? (
+                  <a href={ui.connect} data-testid={`network-connect-${n}`} className="app-tab">Connecter {ui.label}</a>
+                ) : p?.status === "publié" ? (
+                  <span className="text-[13px] text-emerald-700" data-testid={`network-done-${n}`}>Publié ✓</span>
+                ) : (
+                  <button type="button" role="switch" aria-checked={!!p} disabled={busy === n || (blocked && !p)} onClick={() => (p ? disable(n) : enable(n))} data-testid={`network-toggle-${n}`} className={`app-tab ${p ? "app-tab-on" : ""} disabled:opacity-50`}>{busy === n ? "…" : p ? "Activé" : "Ajouter"}</button>
+                )}
+              </div>
+              {acc && blocked && !p && <p className="text-[12px] text-amber-700 mt-1.5">Instagram exige une image : ajoutez-en une au post pour publier ici.</p>}
+              {acc && p && p.status !== "publié" && (
+                <div className="mt-2 space-y-1.5">
+                  <textarea value={texts[n] ?? p.text} onChange={(e) => setTexts((t) => ({ ...t, [n]: e.target.value }))} onBlur={() => (texts[n] ?? p.text) !== p.text && save(n, texts[n]).then(load)} rows={5} maxLength={ui.max} data-testid={`network-text-${n}`} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+                  <div className="flex items-center gap-3 text-[12px] text-gray-500 flex-wrap">
+                    <span>{(texts[n] ?? p.text).length} / {ui.max}</span>
+                    <button type="button" onClick={() => enable(n)} disabled={busy === n} data-testid={`network-readapt-${n}`} className="text-[#9e3157] hover:underline">Adapter à nouveau</button>
+                    {p.status === "erreur" && <><span className="text-red-600">{p.error}</span><button type="button" onClick={() => retry(n)} disabled={busy === n} className="text-[#9e3157] hover:underline" data-testid={`network-retry-${n}`}>Réessayer</button></>}
+                    {data.published && p.status === "programmé" && <button type="button" onClick={() => retry(n)} disabled={busy === n} className="text-[#9e3157] hover:underline" data-testid={`network-now-${n}`}>Publier maintenant</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 // ----------------------------------------------------------------
 // Modal de programmation : date/heure + compte de publication
 // ----------------------------------------------------------------
@@ -654,6 +747,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
                   {onAddImage && <button type="button" onClick={() => onAddImage(draft)} data-testid="schedule-add-image" className="text-sm font-semibold text-[#9e3157] hover:underline">{draft.imageUrl || draft.videoUrl ? "Modifier" : "Ajouter"}</button>}
                 </div>
               </section>
+              {draft?.id && <NetworksPanel draft={draft} showToast={showToast} />}
               {!linkedin.connected && (
                 <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 flex items-start gap-1.5">
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
@@ -18241,9 +18335,36 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 </a>
               )}
             </div>
+            <FacebookConnectionRow />
           </div>
         </div>
     </main>
+  );
+}
+
+// Page Facebook : connexion pour publier en même temps que LinkedIn (voir « Publier aussi sur »)
+function FacebookConnectionRow() {
+  const [page, setPage] = useState(null); // null = chargement, false = non connectée, objet = connectée
+  useEffect(() => { fetch("/api/facebook/me").then(readJson).then((d) => setPage(d.account || false)).catch(() => setPage(false)); }, []);
+  const disconnect = async () => { await fetch("/api/facebook/logout", { method: "POST" }).catch(() => {}); setPage(false); };
+  return (
+    <div className="p-5 flex items-center justify-between gap-3 flex-wrap border-t border-gray-100" data-testid="facebook-connection">
+      <div className="flex items-center gap-3">
+        <div className={`p-2 rounded-xl font-bold text-sm w-9 h-9 flex items-center justify-center ${page ? "bg-blue-50 text-blue-600" : "bg-gray-100 text-gray-400"}`}>f</div>
+        <div>
+          <p className="text-sm font-medium">Facebook</p>
+          {page ? <p className="text-xs text-gray-500">Page connectée : {page.pageName || "Page Facebook"}</p> : <p className="text-xs text-gray-400">Page requise · publiez vos posts sur votre page Facebook</p>}
+        </div>
+      </div>
+      {page === null ? null : page ? (
+        <div className="flex gap-2">
+          <a href="/api/facebook/auth" className="text-xs border border-gray-200 hover:border-blue-400 text-gray-700 px-3 py-1.5 rounded-xl">Reconnecter</a>
+          <button onClick={disconnect} type="button" className="text-xs border border-gray-200 hover:border-red-400 hover:text-red-600 text-gray-700 px-3 py-1.5 rounded-xl">Déconnecter</button>
+        </div>
+      ) : (
+        <a href="/api/facebook/auth" className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-4 py-2 rounded-xl">Connecter</a>
+      )}
+    </div>
   );
 }
 
@@ -20740,6 +20861,20 @@ export default function Home() {
           fetch("/api/linkedin/organizations").then((r) => r.json()).then((o) => setOrgs(o.organizations ?? [])).catch(() => {});
         }).catch(() => {});
       }
+      window.history.replaceState({}, "", "/app");
+    }
+    const fb = params.get("facebook");
+    if (fb) {
+      const FB_MESSAGES = {
+        connected: "Page Facebook connectée ✓",
+        refused: "Vous avez refusé l'autorisation Facebook",
+        state_mismatch: "Session expirée : réessayez la connexion",
+        target_mismatch: "Le compte géré a changé pendant la connexion : elle a été annulée. Relancez-la depuis le bon client.",
+        not_logged_in: "Connectez-vous d'abord à votre compte Vercéa",
+        error: "Erreur Facebook : " + (params.get("msg") || "réessayez"),
+      };
+      setView("connections");
+      showToast(FB_MESSAGES[fb] ?? "Connexion Facebook échouée");
       window.history.replaceState({}, "", "/app");
     }
     const ig = params.get("instagram");

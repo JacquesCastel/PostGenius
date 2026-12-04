@@ -184,6 +184,8 @@ model User {
   snippets           Snippet[]
   competitors        Competitor[]
   ownNotifications   UserNotification[]
+  networkPosts       NetworkPost[]
+  facebookAccount    FacebookAccount?
   remarkAnalysisAt   DateTime? // dernière analyse des modifications de posts (suggestions de remarques)
   editorialRecos     EditorialRecommendation[]
 }
@@ -610,6 +612,7 @@ model Draft {
   youtubeUrl  String? // lien YouTube joint au post (carte cliquable sur LinkedIn) — remplace l'image, cède la place à videoUrl
 
   // --- Instagram ---
+  networkPosts NetworkPost[]
   igPostId  String? // media ID Instagram après publication
   igStatus  String? // published | error
 
@@ -1259,4 +1262,37 @@ model UserNotification {
   readAt     DateTime?
 
   @@index([userId, readAt, createdAt])
+}
+
+// Page Facebook connectée (publication sur la page, jeton de page chiffré).
+model FacebookAccount {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pageId    String
+  pageName  String?
+  pagePicture String?
+  pageToken String // jeton de page chiffré (AES-256-GCM)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Version d'un post pour un autre réseau que LinkedIn : le texte est adapté (relu par la personne) et part avec la publication LinkedIn.
+model NetworkPost {
+  id          String    @id @default(cuid())
+  draftId     String
+  draft       Draft     @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  network     String // instagram | facebook
+  text        String
+  status      String    @default("programmé") // programmé (part avec le post LinkedIn) | publié | erreur
+  externalId  String?
+  error       String?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([draftId, network])
+  @@index([userId, status])
 }
