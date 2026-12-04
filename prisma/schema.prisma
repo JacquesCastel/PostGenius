@@ -1290,9 +1290,18 @@ model NetworkPost {
   externalId  String?
   error       String?
   publishedAt DateTime?
+  // Mesures relevées chez le réseau après publication (voir lib/networkStats.js) ; vides tant qu'elles n'ont pas été lues
+  reach       Int? // personnes touchées
+  impressions Int? // affichages
+  likes       Int?
+  comments    Int?
+  shares      Int?
+  saves       Int?
+  statsAt     DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   @@unique([draftId, network])
   @@index([userId, status])
+  @@index([status, publishedAt])
 }
