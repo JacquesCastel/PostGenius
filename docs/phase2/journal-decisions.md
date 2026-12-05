@@ -32,3 +32,17 @@ Voir `docs/phase2/E-instrumentation-economique.md`. Décisions : registre `AiCal
 ## Chantier B — Tests d'isolation interclients (commit B)
 
 Voir `docs/phase2/B-rapport-isolation.md`. 2 610 attaques, 0 fuite ; 35 appels d'invites, 0 fuite. Aucun code produit modifié (scripts de test et rapport uniquement). Limites : contrôles positifs incomplets sur 2 types d'appels et sur la publication réseaux ; URL à capacité pour les médias (voulu).
+
+## Chantier C — Conformité (commit C)
+
+Rapports : `docs/phase2/C-rapport-conformite-integrations.md`, `docs/phase2/C-registre-traitements.md`.
+
+| Décision / modification | Détail |
+|---|---|
+| Trois fonctions désactivées par défaut | `lead_scoring` (notation de prospects, message d'approche, enregistrement automatique des commentateurs), `comment_reply_ai` (réponses générées aux commentaires de tiers), `auto_engagement` (commentaires/réactions sur des posts de tiers). Porte au middleware (`lib/compliance.js`) : 403 `feature_disabled`. |
+| Réactivation conditionnée à une validation documentée | Il faut une entrée complète dans `lib/complianceRegistry.js` (qui, quand, document, preuve ; vide aujourd'hui) **et** le réglage `COMPLIANCE_FEATURES`. Aucun des deux ne suffit seul (testé). `GET /api/admin/compliance` en lecture seule. |
+| Meta | Non lié au lancement LinkedIn. |
+| Export du compte | `GET /api/account/export` : JSON de toutes les tables rattachées par `userId` (lues dans le schéma, donc futur-proof), sans mot de passe ni jeton ; 3 par heure ; refusé en vue support ou vue client. |
+| Suppression du compte | `DELETE /api/account` : mot de passe **et** mot SUPPRIMER ; refusée pour administrateur (409/403), propriétaire d'agence (doit passer par le support) et client géré par une agence ; abonnement Stripe résilié d'abord (échec = rien de supprimé) ; registre IA anonymisé ; fichiers et transcriptions effacés. Écran « Mes données » dans Connexions (hors vue client). Testé sur le banc : compte simple supprimé, session invalidée, refus des cas protégés. |
+
+**Impact visible** : l'écran Leads ne se remplit plus ; boutons de notation, d'approche, de suggestion de réponse et d'engagement renvoient une erreur explicite. **À faire par vous** : confirmation écrite de LinkedIn (voir procédure du rapport), compléter la politique de confidentialité (Stripe, remove.bg, Umami, Meta ; l'écran Leads y est décrit comme actif), accords de sous-traitance. Non testé : résiliation Stripe réelle (pas de compte de test) ; e-mail de confirmation de suppression non envoyé (non demandé).

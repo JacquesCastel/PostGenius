@@ -41,6 +41,7 @@ import { aggregateInsights } from "@/lib/knowledgeText";
 import { overlayProfile } from "@/lib/contextOverlay";
 import SiteHeader from "@/components/SiteHeader";
 import GoodbyeDialog from "@/components/GoodbyeDialog";
+import AccountDataPanel from "@/components/AccountDataPanel";
 // Polices de la charte graphique, chargées comme polices web pour que l'éditeur de
 // modèle de slide (SlideTemplateEditor) affiche vraiment celle choisie — jusqu'ici
 // seul le rendu final (Satori, côté serveur) l'appliquait, jamais le canevas d'édition.
@@ -18320,6 +18321,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 Supprimer mes données LinkedIn
               </button>
             </div>
+            {!clientName && <AccountDataPanel />}
             {/* Instagram */}
             <div className="p-5 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
