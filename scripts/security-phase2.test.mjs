@@ -105,3 +105,9 @@ test("câblage : middleware, inscription, connexion, réinitialisation", () => {
   assert.match(read("lib/sessionRevocation.js"), /sessionVersionValid\(data\.sv/);
   assert.match(read("prisma/schema.prisma"), /emailVerificationRequired Boolean\s+@default\(false\)/);
 });
+
+test("connexion : la réponse porte emailUnverified (sinon l'écran de confirmation n'apparaît qu'au rechargement)", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../app/api/auth/login/route.js", import.meta.url), "utf8");
+  assert.ok(src.includes("emailUnverified: needsEmailVerification(user)"));
+});

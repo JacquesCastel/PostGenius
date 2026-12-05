@@ -46,3 +46,10 @@ Rapports : `docs/phase2/C-rapport-conformite-integrations.md`, `docs/phase2/C-re
 | Suppression du compte | `DELETE /api/account` : mot de passe **et** mot SUPPRIMER ; refusée pour administrateur (409/403), propriétaire d'agence (doit passer par le support) et client géré par une agence ; abonnement Stripe résilié d'abord (échec = rien de supprimé) ; registre IA anonymisé ; fichiers et transcriptions effacés. Écran « Mes données » dans Connexions (hors vue client). Testé sur le banc : compte simple supprimé, session invalidée, refus des cas protégés. |
 
 **Impact visible** : l'écran Leads ne se remplit plus ; boutons de notation, d'approche, de suggestion de réponse et d'engagement renvoient une erreur explicite. **À faire par vous** : confirmation écrite de LinkedIn (voir procédure du rapport), compléter la politique de confidentialité (Stripe, remove.bg, Umami, Meta ; l'écran Leads y est décrit comme actif), accords de sous-traitance. Non testé : résiliation Stripe réelle (pas de compte de test) ; e-mail de confirmation de suppression non envoyé (non demandé).
+
+## Chantier D — Fiabilité opérationnelle (commit D)
+
+Rapports : `docs/phase2/D-validation-operationnelle.md`, `docs/phase2/D-comptes-de-test.md`.
+Livrés : relevé de production en lecture seule sans secret (`scripts/prod-survey.sh`), CI GitHub (tests + gel + build), parcours E2E navigateur (16/16), cas de défaillance (30/30 : publication, jeton expiré, abonnement), test de restauration fichiers + base (identique), proposition de migrations versionnées et de retour arrière (non appliquée), procédures de comptes de test.
+**Anomalie trouvée par l'E2E et corrigée (chantier A)** : la réponse de connexion n'avait pas `emailUnverified` ; un compte non confirmé voyait l'application jusqu'au rechargement (écritures bloquées par le middleware dans tous les cas). Test de non-régression ajouté.
+Non testé en conditions réelles : voir §4 du rapport (LinkedIn/Meta/Stripe réels, SMTP, IA réelle, branche Neon, multi-instances). Aucun changement de production.
