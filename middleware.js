@@ -60,7 +60,11 @@ export async function middleware(req) {
       );
     }
   }
-  const res = NextResponse.next();
+  // La route demandée est transmise à la route appelée (en-tête interne) : le registre de consommation IA en déduit la fonctionnalité
+  // sans modifier les routes. Un en-tête reçu du client est écrasé.
+  const forwarded = new Headers(req.headers);
+  forwarded.set("x-vercea-route", pathname);
+  const res = NextResponse.next({ request: { headers: forwarded } });
   if (!ASSET_ROUTES.test(pathname)) {
     res.headers.set("Cache-Control", "no-store");
   }

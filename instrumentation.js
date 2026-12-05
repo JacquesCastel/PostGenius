@@ -15,6 +15,17 @@ export async function register() {
     const { installAiGuard } = await import("./lib/aiGuard");
     installAiGuard();
   }
+  // Registre de consommation IA : conservation limitée à 400 jours (lib/aiLedger.js)
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { purgeAiCalls } = await import("./lib/aiLedger");
+    const run = () => purgeAiCalls().catch((e) => console.error("[ai-ledger] purge", e));
+    setTimeout(run, 120_000);
+    setInterval(run, 24 * 3600_000);
+  }
+  // Plafonds de dépense à vérifier en production
+  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
+    if (!process.env.AGENCY_AI_MONTHLY_BUDGET_EUR) console.warn("[config] AGENCY_AI_MONTHLY_BUDGET_EUR absent : aucun plafond de dépense IA par agence (à activer avant l'ouverture commerciale). Le plafond global quotidien reste actif (AI_DAILY_BUDGET_EUR, 20 € par défaut).");
+  }
   // Transcriptions de vidéos : effacées au plus tard après 24 h, même si personne n'envoie rien dans l'intervalle
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { purgeMediaJobs } = await import("./lib/mediaJobs");

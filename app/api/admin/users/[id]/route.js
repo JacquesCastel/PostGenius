@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { anonymizeAiCalls } from "@/lib/aiLedger";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { isPlanId } from "@/lib/plans";
@@ -77,6 +78,7 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ error: "Impossible de supprimer votre propre compte." }, { status: 400 });
   }
   // Cascade Prisma : drafts, campagnes, sources, usage, tokens LinkedIn
+  await anonymizeAiCalls(id).catch(() => {}); // registre de consommation IA : plus aucun lien avec la personne
   await prisma.user.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

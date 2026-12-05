@@ -6,6 +6,8 @@ Branche : `claude/funny-goodall-f2dvgs`. Un commit identifiable par chantier. Ri
 
 **C1 — Moteur « gelé » de la démonstration éditoriale.** `scripts/demo-gel-check.mjs` vérifie que `app/api/generate/route.js` et les modules qu'il importe directement (`lib/db.js`, `lib/gating.js`, `lib/session.js`, `lib/usage.js`, etc.) ont exactement les empreintes publiées dans `docs/demo-editoriale/gel-demo-empreintes.md`. Modifier un de ces fichiers rendrait faux l'engagement « texte généré par ce moteur, non modifié ». **Décision : ne modifier aucun de ces fichiers.** Les protections de la phase 2 sont donc posées ailleurs (middleware, `lib/aiGuard.js`, nouveaux modules). Si un jour ces fichiers doivent changer, il faudra décider de republier le gel (donc de régénérer la démonstration) : décision à vous.
 
+**C2 — Règles d'apprentissage gelées.** `lib/editorial/learning.js`, `stats.js` et `autopilot.js` sont verrouillés par `scripts/learning-frozen.test.mjs` (décision du 23 novembre 2026 : « toute modification doit être validée explicitement »). **Décision : ne pas les modifier.** Conséquence : les appels IA du copilote automatique ne sont pas rattachés à un espace dans le registre de consommation (étiquetés `/job/copilote-automatique` depuis le planificateur).
+
 ## Chantier A — Sécurisation (commit A1)
 
 | Décision / modification | Détail |
@@ -20,3 +22,9 @@ Branche : `claude/funny-goodall-f2dvgs`. Un commit identifiable par chantier. Ri
 Tests : `scripts/security-phase2.test.mjs` (13 tests) ; suite complète 622 tests, 617 réussis, 5 ignorés, 0 échec ; build OK ; vérifications de bout en bout sur le banc (génération anonyme 401, inscription → lecture seule → confirmation → écriture, lien réutilisé refusé, révocation, cron 401, limite 429 à la 11e requête).
 
 **Reste dans le chantier A** : audit des routes non gardées, qualification des vulnérabilités de dépendances, vérification Stripe / quotas / modes d'accès.
+
+## Chantier E — Instrumentation économique (commit E1)
+
+Voir `docs/phase2/E-instrumentation-economique.md`. Décisions : registre `AiCall` alimenté par le garde central (aucune route modifiée, moteur gelé intact) ; plafond global 20 €/jour (configurable, 0 = désactivé) ; plafond d'agence mensuel préparé et testé, inactif sans valeur, avertissement au démarrage en production ; alertes 50/80/100 % ; refus 503 au-delà de 100 % ; rapport administrateur `GET /api/admin/ai-costs` ; conservation 400 jours et anonymisation à la suppression d'un compte ; en-tête interne `x-vercea-route` ajouté par le middleware pour rattacher les appels à une fonctionnalité. **Effet visible** : à 100 % du budget quotidien, plus aucune fonction IA ne répond jusqu'au lendemain (y compris pour les administrateurs) ; à surveiller pendant la phase pilote.
+
+**Action avant déploiement** : appliquer le schéma (`db push` ajoute les tables `AiCall` et `AiBudgetAlert`, la colonne `Agency.aiMonthlyBudgetEur`, et les colonnes du chantier A).
