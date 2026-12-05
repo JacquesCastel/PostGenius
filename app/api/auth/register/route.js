@@ -9,6 +9,8 @@ import { notifyAgency } from "@/lib/agencyNotify";
 import { memberJoinedMail } from "@/lib/teamEmails";
 import { cleanAttribution } from "@/lib/attribution";
 import { getFlags } from "@/lib/opsFlags";
+import { needsEmailVerification, sessionClaims } from "@/lib/accountSecurity";
+import { sendVerificationEmail } from "@/lib/emailVerification";
 import { INVITE_PLAN, INVITE_ACCESS_DAYS, inviteStatus, normalizeEmail } from "@/lib/invites";
 
 export async function POST(req) {
@@ -50,7 +52,7 @@ export async function POST(req) {
       member = await prisma.$transaction(async (tx) => {
         const claim = await tx.agencyInvite.updateMany({ where: { id: ti.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, data: { acceptedAt: new Date() } });
         if (claim.count !== 1) throw new Error("invitation-used");
-        const created = await tx.user.create({ data: { email: email.toLowerCase(), password: hash, name: name?.trim() || null, plan: "agence", planUpdatedAt: new Date(), onboardedAt: new Date() } });
+        const created = await tx.user.create({ data: { emailVerifiedAt: new Date(), email: email.toLowerCase(), password: hash, name: name?.trim() || null, plan: "agence", planUpdatedAt: new Date(), onboardedAt: new Date() } });
         await tx.agencyMember.create({ data: { agencyId: ti.agencyId, userId: created.id, role: "member" } });
         await tx.agencyInvite.update({ where: { id: ti.id }, data: { acceptedUserId: created.id } });
         return created;
@@ -94,7 +96,7 @@ export async function POST(req) {
         });
         if (claim.count !== 1) throw new Error("invitation-used");
         const created = await tx.user.create({
-          data: { email: email.toLowerCase(), password: passwordHash, name: name?.trim() || null, plan: chosenPlan, trialEndsAt, planUpdatedAt: new Date(), ...(attrib ? { signupSource: attrib.source, signupCampaign: attrib.campaign } : {}) },
+          data: { emailVerifiedAt: new Date(), email: email.toLowerCase(), password: passwordHash, name: name?.trim() || null, plan: chosenPlan, trialEndsAt, planUpdatedAt: new Date(), ...(attrib ? { signupSource: attrib.source, signupCampaign: attrib.campaign } : {}) },
         });
         await tx.invitation.update({ where: { id: invitation.id }, data: { acceptedUserId: created.id } });
         return created;
@@ -114,6 +116,7 @@ export async function POST(req) {
         plan: chosenPlan,
         trialEndsAt,
         planUpdatedAt: new Date(),
+        emailVerificationRequired: true, // inscription libre : l'adresse doit être confirmée avant toute modification (middleware.js)
         ...(attrib ? { signupSource: attrib.source, signupCampaign: attrib.campaign } : {}),
       },
     });
@@ -121,6 +124,7 @@ export async function POST(req) {
 
   // Email de bienvenue : sans attendre le SMTP, un échec ne doit jamais bloquer l'inscription
   sendWelcomeEmail(user).catch((e) => console.error("[lifecycle] bienvenue :", e.message));
+  if (needsEmailVerification(user)) sendVerificationEmail(user).catch((e) => console.error("[verification]", e.message));
 
   const res = NextResponse.json({
     user: {
@@ -134,8 +138,9 @@ export async function POST(req) {
       currentPeriodEnd: user.currentPeriodEnd,
       hasBilling: Boolean(user.stripeCustomerId),
       billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
+      emailUnverified: needsEmailVerification(user),
     },
   });
-  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id), sessionCookieOptions());
+  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
   return res;
 }

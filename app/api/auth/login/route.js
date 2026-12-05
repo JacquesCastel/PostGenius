@@ -5,6 +5,7 @@ import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { isAdminUser } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
+import { sessionClaims } from "@/lib/accountSecurity";
 
 export async function POST(req) {
   if (!rateLimit(`login:${clientIp(req)}`, { limit: 10, windowMs: 60_000 })) {
@@ -38,6 +39,6 @@ export async function POST(req) {
       billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
     },
   });
-  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id), sessionCookieOptions());
+  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
   return res;
 }

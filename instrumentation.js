@@ -6,6 +6,7 @@
 export async function register() {
   // Configuration à vérifier en production : sans elle, des fonctions échouent silencieusement côté utilisateur
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
+    if (!process.env.CRON_SECRET) console.warn("[config] CRON_SECRET absent : la route /api/cron/publish-due refuse tous les appels externes en production (le planificateur interne n'est pas concerné).");
     if (!process.env.SMTP_HOST) console.warn("[config] SMTP_HOST absent : aucun e-mail ne partira (invitations d'équipe, liens de validation client, notifications, mot de passe oublié).");
     if (!process.env.APP_URL || /localhost|127\.0\.0\.1/.test(process.env.APP_URL)) console.warn("[config] APP_URL absent ou local : les liens envoyés (validation client, rapports, invitations) pointeront vers une mauvaise adresse.");
   }

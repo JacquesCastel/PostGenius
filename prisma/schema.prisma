@@ -45,6 +45,11 @@ model Article {
 }
 
 model User {
+  // Phase 2 — sécurité du compte. emailVerificationRequired est vrai pour les comptes créés par inscription libre (les comptes existants
+  // et ceux créés par invitation, dont l'adresse est prouvée par le lien reçu, ne sont pas concernés : aucune migration de données).
+  emailVerificationRequired Boolean   @default(false)
+  emailVerifiedAt           DateTime?
+  sessionVersion            Int       @default(0) // incrémentée au changement de mot de passe : les anciennes sessions cessent de valoir
   id        String           @id @default(cuid())
   email     String           @unique
   password  String // hash bcrypt
@@ -188,6 +193,7 @@ model User {
   facebookAccount    FacebookAccount?
   remarkAnalysisAt   DateTime? // dernière analyse des modifications de posts (suggestions de remarques)
   editorialRecos     EditorialRecommendation[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 // Agence : l'entreprise cliente de l'offre Agence. Elle a 1 à n utilisateurs et gère des clients (comptes gérés).
@@ -454,6 +460,19 @@ model InstagramAccount {
 }
 
 // Jetons de réinitialisation de mot de passe (hash SHA-256, usage unique, 1 h)
+// Lien de confirmation d'adresse e-mail (usage unique, 48 h). Seul l'empreinte (SHA-256) du jeton est stockée.
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model PasswordResetToken {
   id        String   @id @default(cuid())
   userId    String

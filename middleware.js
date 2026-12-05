@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSessionData } from "@/lib/sessionToken";
+import { getSessionData, UNVERIFIED_ALLOWED } from "@/lib/sessionToken";
+import { generationGate } from "@/lib/aiLimits";
 
 // Empêche le cache HTTP du navigateur sur les routes API dépendantes de la
 // session (données par utilisateur/client impersonné) — sans ça, après un
@@ -33,6 +34,21 @@ export async function middleware(req) {
       }
     }
     return NextResponse.next();
+  }
+  // Adresse e-mail pas encore confirmée (inscription libre) : lecture seule, sauf connexion/déconnexion/confirmation (/api/auth/*).
+  if (!SAFE_METHODS.has(req.method) && !UNVERIFIED_ALLOWED.test(pathname)) {
+    const session = await getSessionData(req);
+    if (session?.unverified) {
+      return NextResponse.json(
+        { error: "Confirmez votre adresse e-mail pour continuer : un lien vous a été envoyé.", code: "email_unverified" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+  // Génération IA : session obligatoire (aucun appel IA anonyme) et limites de débit par espace (lib/aiLimits.js)
+  if (req.method === "POST" && pathname.startsWith("/api/")) {
+    const block = generationGate(pathname, req.method, await getSessionData(req));
+    if (block) return NextResponse.json(block.body, { status: block.status, headers: { "Cache-Control": "no-store", ...block.headers } });
   }
   const isExit = SUPPORT_EXIT.test(pathname) && (req.method === "DELETE" || pathname.endsWith("/logout"));
   if (!SAFE_METHODS.has(req.method) && !isExit) {

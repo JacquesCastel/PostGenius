@@ -56,6 +56,11 @@ export async function POST(req) {
   if (!rateLimit(`chat:${clientIp(req)}`, { limit: 20, windowMs: 600_000 })) {
     return NextResponse.json({ error: "Trop de messages. Réessayez dans quelques minutes." }, { status: 429 });
   }
+  // Assistant commercial public (seul appel IA sans compte) : plafond global par jour, en plus de la limite par adresse IP.
+  const dailyCap = Number(process.env.CHAT_DAILY_LIMIT) > 0 ? Number(process.env.CHAT_DAILY_LIMIT) : 300;
+  if (!rateLimit("chat:global", { limit: dailyCap, windowMs: 86_400_000 })) {
+    return NextResponse.json({ error: "L'assistant est très sollicité. Réessayez plus tard ou écrivez-nous via la page Contact." }, { status: 429 });
+  }
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "Assistant indisponible pour le moment." }, { status: 503 });
   }
