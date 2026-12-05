@@ -1,0 +1,56 @@
+# F2 — Évaluation des capacités éditoriales de Vercéa
+
+Question posée : Vercéa est-il capable de conduire une démarche de **stratégie de communication éditoriale**, ou d'écrire et planifier des posts à partir d'un profil ? Réponse courte : **il écrit et planifie très bien à partir d'un positionnement que l'utilisateur a lui-même formulé ; il ne construit pas ce positionnement, ni la stratégie.**
+
+Définitions : **Existante** = fonction présente et exercée dans le code ; **Partielle** = une partie du besoin est couverte ; **Non couverte** = absente. Niveau de preuve : **Code** (lu dans le code), **Test** (test automatisé), **Mesure interne** (docs/eval-editorial, évaluateur IA unique, petits échantillons), **Aucune** (non vérifié).
+
+| # | Capacité attendue | Statut | Ce qui existe | Niveau de preuve | Limites actuelles | Opportunité (à arbitrer par le marketing) |
+|---|---|---|---|---|---|---|
+| 1 | Comprendre les enjeux business d'une organisation | **Partielle** | Champs libres : activité et proposition de valeur (600 car.), marché (300), objectifs de communication (120), ligne éditoriale (500) ; import d'un brief de campagne (PDF/Word) ; interview guidée | Code | Le produit **ne comprend pas, il reçoit** : tout ce qu'il sait vient de ce que la personne a écrit. Aucun enjeu structuré (marché, concurrents, cycle de vente, contraintes), aucune analyse, aucune question de diagnostic hors campagne | Un parcours de diagnostic structuré est le principal manque pour des cabinets et agences |
+| 2 | Identifier les publics et leurs attentes | **Partielle** | Un champ « cible » (250 car.) ; champ `audience` par recommandation ; `leadIcp` (profil de client idéal, 800 car.) par contexte pour les prospects | Code | Pas de segments, de personas, d'attentes, d'objections ni de niveau de maturité. Un seul texte libre court. Les rapports de campagne ne distinguent pas les publics | Modèle de publics structuré, réutilisé par les recommandations et les campagnes |
+| 3 | Comprendre un positionnement | **Partielle** | Positionnement, voix de marque, consignes de style, ligne éditoriale ; interview vocale ; analyse du style à partir de textes existants (`styleAnalysis`) ; **appliqué** avec fidélité (4,89/5) | Mesure interne | Il **applique** un positionnement écrit ; il ne le détecte pas, ne le critique pas, ne signale pas une incohérence entre positionnement et cible. La promesse « l'IA qui comprend » a été jugée trompeuse par la recommandation interne (`recommandation-marketing.md`) | Formuler « il applique votre positionnement » plutôt que « il le comprend » |
+| 4 | Distinguer objectifs commerciaux et objectifs de communication | **Non couverte** | Un champ d'objectifs de communication (liste libre) ; un objectif par campagne (notoriété, leads, expertise, recrutement) | Code | Aucun objectif commercial n'est saisi, donc aucune distinction ; aucun lien objectif → indicateur → contenu | À définir avec le marketing avant tout développement |
+| 5 | Construire une stratégie éditoriale argumentée | **Partielle** | Recommandations avec justification (« pourquoi maintenant pour ce client »), piliers classés, équilibrage, anti-répétition sémantique, note stratégique issue de la discussion avec le copilote, `why` par post | Code ; Mesure interne limitée aux textes | Ce sont des **pistes de contenu** rééquilibrées, pas une stratégie : aucun document de stratégie persistant, aucune hypothèse de départ, aucune alternative comparée. L'argumentation est générée par le modèle, sans contrôle | Fonction « stratégie » à nommer prudemment : « pistes argumentées » |
+| 6 | Hiérarchiser les messages | **Non couverte** | Piliers classés à la main ; mots-clés classés | Code | Un pilier est une catégorie de contenu, pas un message. Aucune hiérarchie message principal / secondaires / preuves | Opportunité réelle pour les agences (plateforme de messages) |
+| 7 | Mobiliser les connaissances et preuves disponibles | **Existante (avec réserves)** | Base de connaissances : faits dont **chaque chiffre est vérifié dans la source**, sélection par proximité, sources imposables (8), cloisonnement par entreprise, contrôle des chiffres après génération, conseiller (vérificateur indépendant) | Code ; Test ; Mesure interne | Malgré cela, **13 textes sur 18 contenaient encore une invention** avec le moteur A, 10/18 avec B (mesure interne, préliminaire) ; le statut du conseiller ne discrimine pas les textes inventés des textes propres ; sélection par proximité, pas par pertinence stratégique ; pas de bibliothèque de preuves typées (cas client, chiffre validé, citation autorisée) | Le point différenciant à renforcer : traçabilité des preuves |
+| 8 | Construire des campagnes cohérentes | **Partielle (solide sur la mécanique)** | Campagne avec brief structuré importé, plan validé par le client (titre + angle), publication pilote par voix, production par lots, planification sur créneaux, pilote automatique, multi-comptes | Code ; Test | La cohérence **narrative** entre posts repose sur le brief et le thème ; aucun contrôle de cohérence d'ensemble (couverture des messages, progression, risques de redite entre campagnes) ; pas de mesure de campagne bout en bout dans le produit | Atout fort pour agences : brief → plan validé → production |
+| 9 | Évaluer la pertinence stratégique des contenus | **Non couverte** (forme et faits : couverts) | Score de **forme** heuristique ; 2-3 pistes de fond par IA ; vérification factuelle ; contrôle des chiffres | Code | Aucune évaluation « ce post sert-il l'objectif, le public, le message ? ». Le conseiller vérifie les **faits**, pas la **pertinence** | À arbitrer ; ne pas promettre |
+| 10 | Apprendre des résultats obtenus | **Partielle (faible)** | Apprentissage sur le feedback accepté/ignoré (lissage bayésien) ; instantanés J+1/J+7 ; suggestion de créneau au-delà d'un volume minimum ; constats de performance (observation/tendance) derrière un drapeau ; stats Instagram/Facebook | Code ; Test | Les résultats mesurés **n'orientent pas** le choix des angles ; aucun lien causal ; volumes faibles ; stats personnelles LinkedIn soumises à l'approbation de l'API ; le code l'écrit lui-même (« ce n'est pas un modèle d'engagement ») | Boucle résultats → angles : à ne promettre qu'après accumulation de données réelles |
+
+## Lecture globale
+- **Couvert et prouvé par le code et les tests** : rédaction fidèle à une identité écrite, mobilisation de sources avec vérification des chiffres, campagnes avec validation client, planification, multi-clients.
+- **Partiellement couvert** : recommandations argumentées, apprentissage par feedback, publics, positionnement (appliqué, pas construit).
+- **Non couvert** : distinction objectifs commerciaux/communication, hiérarchie des messages, pertinence stratégique, boucle résultats → stratégie.
+- **Point de vigilance majeur pour toute promesse commerciale** : l'**invention de faits** reste la faiblesse mesurée de tous les moteurs ; le produit la **signale et la contraint** mieux qu'un modèle seul, mais ne l'élimine pas.
+
+## Écart avec une démarche complète de stratégie de communication éditoriale
+
+| Étape d'une démarche complète | Dans Vercéa aujourd'hui | Écart |
+|---|---|---|
+| 1. Diagnostic (enjeux business, marché, concurrents) | Champs libres + veille manuelle de concurrents | Fort |
+| 2. Publics (segments, attentes, objections) | Une cible en texte libre | Fort |
+| 3. Positionnement et promesse | Saisis par l'utilisateur, appliqués | Moyen |
+| 4. Objectifs (commerciaux, communication, indicateurs) | Objectifs de communication en liste libre | Fort |
+| 5. Plateforme de messages (hiérarchie, preuves) | Piliers + sources | Fort |
+| 6. Plan éditorial (piliers, calendrier, campagnes) | **Couvert** : piliers, recommandations, campagnes, calendrier | Faible |
+| 7. Production et contrôle (voix, faits, validation) | **Couvert** : moteurs, conseiller, validation client | Faible à moyen |
+| 8. Mesure et apprentissage | Mesures captées, usage limité | Moyen à fort |
+
+Vercéa est donc fort sur les étapes **6 et 7** (plan et production) et faible sur les étapes **1 à 5** (la stratégie en amont). Positionner le produit comme « plateforme d'intelligence éditoriale » sur la base de l'état actuel **survend les étapes 1 à 5** ; « production éditoriale pilotée par un positionnement que vous définissez, avec traçabilité des faits » est exact.
+
+## Scénarios B2B fictifs (analyse de parcours, sans génération)
+
+Trois cas fictifs, construits pour cet audit, **sans lien avec une entreprise réelle**. Pour chacun : ce que la personne peut saisir, ce que le produit en fait, et ce qu'il ne peut pas faire. **Aucun texte n'a été généré** (pas de clé API ici).
+
+| Cas | Profil fictif | Ce que Vercéa fait bien | Ce qu'il ne fait pas |
+|---|---|---|---|
+| S1 — Cabinet de conseil en transformation (15 personnes) | Associés qui veulent publier sur la conduite du changement, cible : directions générales de PME industrielles | Applique la voix de chaque associé (contextes), tire des angles de ses sources (notes de mission anonymisées), recommande des sujets et équilibre les piliers, vérifie les chiffres | Ne sait pas quels messages prioriser pour gagner des missions ; ne distingue pas objectif commercial (missions) et notoriété ; ne vérifie pas l'anonymisation des cas clients |
+| S2 — Agence de communication (8 personnes, 12 clients) | Une agence qui gère les pages de ses clients | Un espace par client, brief importé, plan validé par le client, production par lots, rapports par client | N'aide pas à construire la stratégie du client ; la cohérence entre clients concurrents n'est pas contrôlée (isolement strict) ; les objectifs du client ne sont pas des données structurées |
+| S3 — Éditeur SaaS B2B (marketing de 3 personnes) | Contenus de thought leadership et de preuve produit | Mobilise les sources (livres blancs, pages produit), campagnes thématiques, calendrier | Pas de lien avec le cycle de vente ni les segments ; aucun suivi de l'effet des contenus sur le pipeline |
+
+## Comparaison B / B2 / B2b à partir de scénarios identiques
+
+- **Ce qui existe** : le protocole `docs/eval-editorial/` compare déjà A, B, B2, B2b sur **les mêmes briefs, les mêmes profils et les mêmes paramètres** (6 briefs × 3 profils, plus 6 secondes générations sur les cas sensibles). Les résultats sont repris dans le document F1. Conclusion consignée par l'équipe : B améliore la rigueur (rigueur 2,89 contre 2,11) sans perte d'angle ni de fidélité ; B2 et B2b n'apportent pas d'amélioration mesurable sur B pour +80 % de coût et de durée.
+- **Ce que je n'ai pas pu faire** : générer de nouveaux textes avec B, B2 et B2b sur mes trois scénarios, faute de clé `ANTHROPIC_API_KEY`. Comparer à partir de scénarios fictifs nouveaux exige la clé. Un protocole prêt à lancer existe (`scripts/eval-editorial.mjs`, briefs figés dans `docs/eval-editorial/briefs.json`).
+- **Limites des résultats existants** : un évaluateur IA unique, quelques dizaines de textes, dérive de barème, aucune relecture humaine indépendante. **Ne pas citer ces chiffres comme des preuves dans le marketing.**
+- **Recommandation** : si la décision sur l'activation du moteur B en production dépend de ces résultats, demander une relecture humaine indépendante des cas décisifs (déjà prévue au protocole) avant de communiquer.
