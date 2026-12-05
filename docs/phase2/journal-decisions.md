@@ -28,3 +28,7 @@ Tests : `scripts/security-phase2.test.mjs` (13 tests) ; suite complète 622 test
 Voir `docs/phase2/E-instrumentation-economique.md`. Décisions : registre `AiCall` alimenté par le garde central (aucune route modifiée, moteur gelé intact) ; plafond global 20 €/jour (configurable, 0 = désactivé) ; plafond d'agence mensuel préparé et testé, inactif sans valeur, avertissement au démarrage en production ; alertes 50/80/100 % ; refus 503 au-delà de 100 % ; rapport administrateur `GET /api/admin/ai-costs` ; conservation 400 jours et anonymisation à la suppression d'un compte ; en-tête interne `x-vercea-route` ajouté par le middleware pour rattacher les appels à une fonctionnalité. **Effet visible** : à 100 % du budget quotidien, plus aucune fonction IA ne répond jusqu'au lendemain (y compris pour les administrateurs) ; à surveiller pendant la phase pilote.
 
 **Action avant déploiement** : appliquer le schéma (`db push` ajoute les tables `AiCall` et `AiBudgetAlert`, la colonne `Agency.aiMonthlyBudgetEur`, et les colonnes du chantier A).
+
+## Chantier B — Tests d'isolation interclients (commit B)
+
+Voir `docs/phase2/B-rapport-isolation.md`. 2 610 attaques, 0 fuite ; 35 appels d'invites, 0 fuite. Aucun code produit modifié (scripts de test et rapport uniquement). Limites : contrôles positifs incomplets sur 2 types d'appels et sur la publication réseaux ; URL à capacité pour les médias (voulu).
