@@ -53,3 +53,8 @@ Rapports : `docs/phase2/D-validation-operationnelle.md`, `docs/phase2/D-comptes-
 Livrés : relevé de production en lecture seule sans secret (`scripts/prod-survey.sh`), CI GitHub (tests + gel + build), parcours E2E navigateur (16/16), cas de défaillance (30/30 : publication, jeton expiré, abonnement), test de restauration fichiers + base (identique), proposition de migrations versionnées et de retour arrière (non appliquée), procédures de comptes de test.
 **Anomalie trouvée par l'E2E et corrigée (chantier A)** : la réponse de connexion n'avait pas `emailUnverified` ; un compte non confirmé voyait l'application jusqu'au rechargement (écritures bloquées par le middleware dans tous les cas). Test de non-régression ajouté.
 Non testé en conditions réelles : voir §4 du rapport (LinkedIn/Meta/Stripe réels, SMTP, IA réelle, branche Neon, multi-instances). Aucun changement de production.
+
+## Chantier G — Préparation du pilote (commit G)
+
+Documents : `docs/phase2/G-preparation-pilote.md`, `docs/phase2/H-matrice-pilote-et-go-no-go.md`.
+Livré : indicateurs d'entonnoir du pilote pseudonymisés, sans nouveau suivi (`lib/pilotMetrics.js`, `GET /api/admin/pilot-metrics`, 5 tests) ; liste de contrôle d'ouverture ; matrice de préparation ; critères Go/No-Go pour un pilote restreint et pour l'ouverture commerciale (plafond d'agence obligatoire). Le pilote n'est pas lancé ; la décision de déployer est la vôtre.
