@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionData, UNVERIFIED_ALLOWED } from "@/lib/sessionToken";
 import { generationGate } from "@/lib/aiLimits";
+import { complianceGate } from "@/lib/compliance";
 
 // Empêche le cache HTTP du navigateur sur les routes API dépendantes de la
 // session (données par utilisateur/client impersonné) — sans ça, après un
@@ -49,6 +50,9 @@ export async function middleware(req) {
   if (req.method === "POST" && pathname.startsWith("/api/")) {
     const block = generationGate(pathname, req.method, await getSessionData(req));
     if (block) return NextResponse.json(block.body, { status: block.status, headers: { "Cache-Control": "no-store", ...block.headers } });
+    // Fonctions LinkedIn à conformité non démontrée : désactivées par défaut (lib/compliance.js)
+    const off = complianceGate(pathname, req.method);
+    if (off) return NextResponse.json(off.body, { status: off.status, headers: { "Cache-Control": "no-store" } });
   }
   const isExit = SUPPORT_EXIT.test(pathname) && (req.method === "DELETE" || pathname.endsWith("/logout"));
   if (!SAFE_METHODS.has(req.method) && !isExit) {
