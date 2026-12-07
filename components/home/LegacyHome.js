@@ -7,7 +7,6 @@ import {
 import { getLanding } from "@/lib/landing";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import BrandMotion from "@/components/BrandMotion";
 import { BETA, JOIN_HREF, pick } from "@/lib/access";
 import { INVITE_ACCESS_DAYS } from "@/lib/invites";
 import JsonLd from "@/components/home/JsonLd";
@@ -35,7 +34,7 @@ const FEATURES = [
   { icon: Check, title: "Validation avant publication", text: "Chaque post attend votre accord. Offre Agence : le client relit et valide depuis un lien privé, sans compte, et reçoit un rapport mensuel à vos couleurs." },
   { icon: Layers, title: "Carrousels, vidéo, images", text: "Au-delà du texte : carrousels en PDF (ou de vos propres photos), sondages, kit de tournage et téléprompteur pour la vidéo, illustrations générées par IA. Offres Pro et Agence." },
   { icon: Mic, title: "Dictée vocale", text: "Vous préférez parler qu'écrire ? Dictez une idée ou une note depuis le téléphone ou l'ordinateur : le texte est transcrit, vous le relisez (nettoyage des hésitations en option), puis il devient la matière d'un post ou une note de votre base de connaissances. L'enregistrement n'est pas conservé. Inclus dans toutes les offres : 10 minutes par mois (Essentiel), 60 (Pro et Agence, par client)." },
-  { icon: Users, title: "Leads et matching", text: "Offres Pro et Agence : les personnes qui commentent la page entreprise arrivent dans une base de leads, avec leur commentaire (ajout à la main sur toutes les offres). À la création du compte, vous décrivez votre cible et ce qu'est un bon lead : l'IA compare chaque personne à cette description et la note (les données reçues de LinkedIn sont effacées après 24 h et 48 h, comme l'exige LinkedIn) ; vous suivez chaque contact (statut, note, export). Vercéa n'écrit à personne à votre place." },
+  { icon: Users, title: "Suivi de vos contacts", text: "Notez à la main les personnes qui comptent pour vous : statut (nouveau, à contacter, contacté, gagné, perdu), notes, filtres et export CSV, sur toutes les offres. Vercéa n'écrit à personne à votre place." },
   { icon: BarChart3, title: "Statistiques et suivi", text: "Progression des campagnes, posts publiés et à venir, commentaires, réactions et impressions de vos pages : les retours réels de LinkedIn, pas des estimations." },
 ];
 
@@ -158,12 +157,7 @@ export default async function Landing() {
           </div>
         </section>
 
-        {/* Vercéa en 40 secondes : motion design (dictée, post, programmation, entonnoir commentaires → leads) */}
-        <section className="max-w-5xl mx-auto px-6 pb-12" aria-labelledby="motion-title">
-          <p className="text-center text-sm font-semibold text-[#ff5a5f]">En 40 secondes</p>
-          <h2 id="motion-title" className="text-2xl md:text-3xl font-extrabold text-center mt-1 mb-6">De votre idée au premier contact qualifié</h2>
-          <BrandMotion className="rounded-3xl shadow-2xl shadow-rose-200/50 border border-white" />
-        </section>
+        {/* Animation « En 40 secondes » retirée provisoirement : son scénario final décrit une fonction désactivée (lib/compliance.js). Composant conservé : components/BrandMotion.js */}
 
         {/* Bandeau de réassurance */}
         <section className="max-w-5xl mx-auto px-6 pb-8">
