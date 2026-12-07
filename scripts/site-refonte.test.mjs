@@ -195,7 +195,7 @@ test("S8 Tarifs, À propos, Contact : ajouts seulement avec le nouveau site ; pr
   const t = read("app/tarifs/page.js");
   assert.match(t, /siteV2Actif\(\) && \(\s*<section[^>]*data-testid="tarifs-univers"/);
   assert.match(t, /Les univers ne sont pas des abonnements/);
-  assert.match(t, /<PricingCards/); assert.match(t, /COMPARE\.map/); // offres et comparatif conservés
+  assert.match(t, /<PricingCards/); assert.match(t, /COMPARE\.filter/); // offres et comparatif conservés
   assert.doesNotMatch(t.slice(t.indexOf("tarifs-univers"), t.indexOf("PricingCards")), /\b\d+ ?€/, "aucun prix recopié dans la section ajoutée");
   const a = read("app/a-propos/page.js");
   assert.match(a, /Bien communiquer commence par bien comprendre\./);
@@ -207,4 +207,25 @@ test("S8 Tarifs, À propos, Contact : ajouts seulement avec le nouveau site ; pr
   // les pages institutionnelles suivent l'interrupteur de la refonte, tout en gardant le garde-fou des champs à compléter
   const i = read("lib/siteInstitutionnel.js");
   assert.match(i, /ouvert\(env, "SITE_APROPOS"\) && manquants\.length === 0/);
+});
+
+// Deuxième passe éditoriale V2 : textes validés présents, promesses non défendables absentes.
+test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les textes de la deuxième passe", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const demo = lire("components/site/DemonstrationsV3.js");
+  assert.match(demo, /BROUILLON_EXPERT/); assert.match(demo, /Source fictive/); assert.match(demo, /demo-identites/);
+  assert.doesNotMatch(demo + lire("components/site/demoExpert.js"), /arbitrer sur des impressions/);
+  assert.doesNotMatch(lire("app/consultants-experts/page.js"), /arbitrer sur des impressions/);
+  const pr = lire("components/site/PreuvesV3.js");
+  assert.match(pr, /La confiance se construit/); assert.match(pr, /correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea/);
+  assert.match(pr, /analyse de sensibilité/); assert.match(pr, /moteur historique/);
+  const ta = lire("app/tarifs/page.js");
+  assert.match(ta, /Donnez une expression régulière à votre expertise\./); assert.match(ta, /masquerBadge=\{siteV2Actif\(\)\}/);
+  assert.match(lire("components/PricingCards.js"), /masquerBadge = false/); // défaut inchangé
+  const ct = lire("app/contact/page.js");
+  assert.match(ct, /Parlons de votre/); assert.match(ct, /Programme pilote Entreprise/); assert.doesNotMatch(ct.split("const POINTS_V2")[1].split("const POINTS =")[0], /24 h/);
+  assert.doesNotMatch(ct, /force-dynamic/);
+  assert.match(lire("components/site/EntreprisesV3.js"), /Expérimentons de nouvelles façons de valoriser/);
+  assert.match(lire("app/a-propos/page.js"), /Nous sommes convaincus que la valeur d'une prise de parole/);
 });

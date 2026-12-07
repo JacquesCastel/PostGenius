@@ -64,7 +64,7 @@ test("tarifs : nouveau gabarit, mêmes données et mêmes textes (offres, compar
   const t = read("app/tarifs/page.js"), cards = read("components/PricingCards.js");
   assert.match(t, /import Shell from "@\/components\/v2\/Shell"/);
   assert.doesNotMatch(t, /SiteHeader|SiteFooter/);
-  for (const x of ["getLanding()", "PLAN_IDS.map", "COMPARE.map", "row.value(PLANS[id])", "pick(\"Rejoindre la bêta\", \"Démarrer l'essai gratuit\")",
+  for (const x of ["getLanding()", "PLAN_IDS.map", "COMPARE.filter", "row.value(PLANS[id])", "pick(\"Rejoindre la bêta\", \"Démarrer l'essai gratuit\")",
     "Pendant la bêta fermée, l'accès est offert aux testeurs invités, sans carte bancaire. Tarifs prévus à l'ouverture publique.",
     "14 jours d'essai gratuit sur tous les plans, sans carte bancaire. Sans engagement, résiliable à tout moment.",
     "« Illimité » s'entend dans le cadre d'un usage individuel raisonnable."]) assert.ok(t.includes(x), x);

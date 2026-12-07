@@ -96,3 +96,9 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - SEO conservé : 18 articles du blog, URLs existantes, canonical, redirections, sitemap (vide en préproduction, complet en production), données structurées. Aucune URL supprimée ni renommée.
 - Restent hors périmètre de la refonte (à arbitrer) : textes légaux « posts LinkedIn » (en base, validés par le dossier juridique), méta-titre de `/tarifs` et `LegacyHome`, e-mails transactionnels.
 - Non vérifié ici : contraste automatisé (pas d'axe-core disponible hors ligne), lecteur d'écran, Core Web Vitals, préproduction réelle sur `preview.vercea.app` (à monter).
+
+## Deuxième passe éditoriale V2
+
+Commits : `f4d29b5` (accueil, produit, méthode, vérification, scoring), `e3707a0` (experts, agences, entreprises, contact), puis démonstrations, preuves, tarifs, à propos.
+Arbitrages : « Le plus choisi » masqué en V2 via `masquerBadge` (défaut inchangé) ; ligne « Interactions LinkedIn » filtrée côté page, `lib/planFeatures.js` non touché ; contact : motifs préremplis par `?sujet=`, sans `force-dynamic` ; seconde façon de compter d'E4 présentée comme analyse de sensibilité, non comme correction ; texte de conviction de À propos rédigé par défaut, à valider.
+Promesses et limites : voir `MATRICE_PROMESSES.md`.

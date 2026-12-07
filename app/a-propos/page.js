@@ -13,11 +13,19 @@ import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: `À propos — ${BRAND_NAME}`,
   description: "Un outil qui préfère montrer ses limites plutôt que les cacher : nos règles, qui est derrière, les questions qu'on nous pose vraiment.",
   alternates: { canonical: "/a-propos" },
 };
+
+export async function generateMetadata() {
+  if (!siteV2Actif()) return metadataAvant;
+  return {
+    ...metadataAvant,
+    description: "Bien communiquer commence par bien comprendre : notre conviction, ce qui guide Vercéa, notre exigence de fiabilité et qui est derrière.",
+  };
+}
 
 const REGLES = [
   ["Borner ce que nous disons", "« Dans notre test » plutôt que « toujours ». Chaque résultat dit ce qu'il ne permet pas de conclure.", "#F6E3E0", "#7A2342", "#4A3A50"],
@@ -32,12 +40,14 @@ const PRINCIPES = [
   ["La connaissance est la matière première.", "Ce que vous savez, documenté, est ce dont naissent les prises de parole."],
   ["La pertinence est la valeur recherchée.", "Dire ce qui compte, à la bonne personne, au bon moment."],
 ];
+const CONVICTION_V2 = "Nous sommes convaincus que la valeur d'une prise de parole ne réside pas uniquement dans la manière dont elle est écrite. Elle tient d'abord à ce qu'elle exprime : une connaissance, une expérience, un regard. C'est autour de cette conviction que nous développons Vercéa.";
+const AMBITION_V2 = "Construire un environnement de travail qui aide les professionnels de la communication, les experts et les organisations à mobiliser leur capital éditorial, à préserver leur singularité et à inscrire leurs prises de parole dans la durée.";
 const Kick = ({ children }) => <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">{children}</p>;
 
 export default function AProposPage() {
   const d = A_PROPOS;
   if (!aProposOuvert(process.env, champsManquants(d))) notFound();
-  const titre = liaisonsEm("Un outil qui préfère", "montrer ses limites plutôt que les cacher.");
+  const titre = siteV2Actif() ? liaisonsEm("Ce que nous croyons,", "ce que nous construisons.") : liaisonsEm("Un outil qui préfère", "montrer ses limites plutôt que les cacher.");
   const B = E4.conditions.find((c) => c.code === "B");
   const faq = [
     ["Un post généré par IA peut-il contenir un chiffre inventé ?",
@@ -63,9 +73,10 @@ export default function AProposPage() {
         )}
         <section className="flex flex-wrap gap-12 items-center pb-12">
           <div className={`flex-[1_1_520px] min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
-            <Kick>À propos</Kick>
+            <Kick>{siteV2Actif() ? "Notre ambition" : "À propos"}</Kick>
             {(() => { const H = siteV2Actif() ? "h2" : "h1"; return <H className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></H>; })()}
-            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l&apos;avons mesuré, et c&apos;est de là que vient le produit.</p>
+            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">{siteV2Actif() ? CONVICTION_V2 : "Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l'avons mesuré, et c'est de là que vient le produit."}</p>
+          {siteV2Actif() && <p className="text-[17px] leading-relaxed text-[#2E1F33] font-semibold mt-5 max-w-[620px]" data-testid="apropos-ambition">{AMBITION_V2}</p>}
           </div>
         </section>
 

@@ -4,6 +4,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
 import { chargerOuvertures } from "@/lib/siteNavServer";
+import { BROUILLON_EXPERT } from "@/components/site/demoExpert";
 
 // Démonstrations (lot S6) : deux scénarios préparés, un par univers (Expert, Agence).
 // Chaque scénario est construit à partir de fonctions disponibles ; toutes les données sont fictives et le disent. Aucune génération n'a lieu sur cette page.
@@ -26,7 +27,7 @@ const EXPERT = {
     ["Les contrôles s'exécutent", "« 14 », « 9 » et « 5 » sont retrouvés dans sa note. Un « 37 % » absent de ses documents serait signalé : elle le regarderait avant de publier.", "Contrôle"],
     ["Elle décide et programme", "Elle relit, valide, choisit le jour. Rien ne part sans son accord.", "Pilotage"],
   ],
-  post: "Sur 14 missions de conduite du changement, 9 ont retenu leurs indicateurs avant le lancement. Les 5 autres les ont choisis après coup, et ont passé les semaines suivantes à arbitrer sur des impressions.\n\nMesurer avant de lancer, ce n'est pas de la rigueur de façade. C'est ce qui permet, plus tard, de dire ce qui a changé.",
+  post: BROUILLON_EXPERT.join("\n\n"),
 };
 
 const AGENCE = {
@@ -38,6 +39,11 @@ const AGENCE = {
     ["Une série plutôt qu'un post", "Une campagne de quatre prises de parole sur la réhabilitation d'un bâtiment ; l'agence en valide d'abord un exemple.", "Conception"],
     ["Rédaction et contrôles", "Le texte s'appuie sur les documents du client. Les chiffres qui n'y figurent pas sont signalés ; le contrôle de forme note l'accroche et l'aération.", "Production"],
     ["Le client valide depuis un lien privé", "Il relit sans créer de compte, commente ; l'agence est prévenue. Un rapport mensuel en lecture seule récapitule les posts publiés.", "Pilotage"],
+  ],
+  source: "Source fictive, dossier de chantier du cabinet (extrait) : « Réhabilitation de l'ancienne halle : 80 % de la structure existante conservée, planchers et charpente maintenus. »",
+  identites: [
+    ["Cabinet d'architectes", "Voix posée, vouvoiement, vocabulaire de chantier (structure, matériaux, mise en œuvre). Il parle de ce que le bâtiment transmet."],
+    ["Fabricant de mobilier", "Voix directe, phrases courtes, vocabulaire d'atelier (essence de bois, assemblage, finition). Il parle de ce que l'objet apporte au quotidien."],
   ],
   post: "Réhabiliter plutôt que reconstruire : sur ce chantier, 80 % de la structure a été conservée.\n\nCe que cela change pour les équipes, et pour ce que nous transmettons ensuite aux suivantes.",
   note: "« 80 % » figure dans le dossier de chantier du client : non signalé.",
@@ -58,6 +64,17 @@ function Scenario({ s, fond }) {
           </li>
         ))}
       </ol>
+      {s.identites && (
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 max-w-[820px]" data-testid="demo-identites">
+          {s.identites.map(([nom, voix]) => (
+            <div key={nom} className="rounded-2xl p-5 bg-white/60">
+              <p className="font-display text-[18px]">{nom}</p>
+              <p className="text-[15px] leading-relaxed mt-1.5" style={{ maxWidth: "none" }}>{voix}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {s.source && <p className="mt-6 text-[14px] leading-relaxed italic max-w-[720px]" style={{ color: fond.soft }}>{s.source}</p>}
       <div className="mt-10 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 max-w-[720px] shadow-[0_24px_50px_rgba(0,0,0,0.12)]">
         <div className="flex justify-between items-center gap-3 mb-4">
           <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>

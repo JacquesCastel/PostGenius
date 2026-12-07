@@ -33,7 +33,7 @@ const CONTROLES = [
 ];
 
 export default function PreuvesV3() {
-  const titre = liaisonsEm("Ce que nous prouvons,", "et comment.");
+  const titre = liaisonsEm("La confiance se construit", "sur des preuves.");
   const moyenneC = E4.conditions.find((c) => c.notre).moyenne, moyenneB = E4.conditions[1].moyenne;
   return (
     <Shell>
@@ -80,7 +80,7 @@ export default function PreuvesV3() {
           </div>
           <h3 className="font-display text-[26px] sm:text-[32px] leading-[1.15] mt-4 mb-2.5">{liaisons("Une IA qui écrit votre post LinkedIn invente-t-elle des faits ?")}</h3>
           <p className="text-[17px] leading-[1.7] text-[#4A3A50] mb-4">
-            Nous avons relevé, dans {E4.nbTextes} textes, tout fait contrôlable : chiffres, dates, noms propres, études et sources citées, citations. Dans notre test, un modèle généraliste a inventé ou déformé {moyenneB} éléments par post même avec les faits fournis ; {BRAND_NAME}, {moyenneC}. Dix sujets fictifs, un seul classeur. Le test a été réalisé sous l&apos;ancien nom du produit, {NOM_DU_TEST}.
+            Nous avons relevé, dans {E4.nbTextes} textes, tout fait contrôlable : chiffres, dates, noms propres, études et sources citées, citations. Dans notre test, un modèle généraliste a inventé ou déformé {moyenneB} éléments par post même avec les faits fournis ; le moteur historique de {BRAND_NAME}, {moyenneC}, dans les conditions précises de ce test ({E4.date}). Dix sujets fictifs, un seul classeur. Ce résultat porte sur ce moteur historique : il ne mesure pas l&apos;efficacité du contrôle des chiffres actuel. Le test a été réalisé sous l&apos;ancien nom du produit, {NOM_DU_TEST}.
           </p>
           <div className="bg-[#FCF8F5] rounded-[20px] p-5 sm:px-6 flex flex-col gap-3.5">
             <div className="flex flex-wrap gap-4 justify-between items-baseline">
@@ -115,8 +115,9 @@ export default function PreuvesV3() {
         <section id="corrections" data-niveau="corrections" className="mt-16">
           <h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mb-3">{liaisons("Corrections publiées")}</h2>
           <div className="bg-white border border-[#EFE4E0] rounded-3xl p-6 max-w-[860px]">
-            <p className="text-[16px] leading-relaxed text-[#4A3A50]">Quand un résultat est corrigé ou nuancé, la correction est publiée avec sa date, à côté du résultat concerné, sans effacer la version précédente. Un exemple déjà en place : pour le test E4, la seconde façon de compter est publiée en même temps que la première, avec l&apos;écart qu&apos;elle change.</p>
-            <p className="mt-3"><Link href="/preuves/test-e4" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir le test E4 en entier →</Link></p>
+            <p className="text-[16px] leading-relaxed text-[#4A3A50]">Quand un résultat est corrigé ou nuancé, la correction est publiée avec sa date, à côté du résultat concerné, sans effacer la version précédente. Le test E4 publie par ailleurs une seconde façon de compter : c&apos;est une analyse de sensibilité du résultat, pas une correction.</p>
+            <p className="mt-3"><Link href="/blog/correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Correction : ce que fait réellement le contrôle des chiffres →</Link></p>
+            <p className="mt-2"><Link href="/preuves/test-e4" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir le test E4 en entier →</Link></p>
           </div>
         </section>
 

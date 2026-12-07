@@ -13,12 +13,27 @@ import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: "Tarifs — Vercéa",
   description:
     "Trois offres pour des posts LinkedIn écrits à partir de votre matière : Essentiel, Pro et Agence. " + pick("Accès sur invitation pendant la bêta fermée.", "14 jours d'essai gratuit, sans carte bancaire."),
   alternates: { canonical: "/tarifs" },
 };
+
+// Descripteurs de la refonte (offres, prix et quotas inchangés).
+const DESC_V2 = {
+  essentiel: "Donnez une expression régulière à votre expertise.",
+  pro: "Développez et pilotez votre communication éditoriale.",
+  agence: "Capitalisez sur vos connaissances clients et organisez votre production.",
+};
+
+export async function generateMetadata() {
+  if (!siteV2Actif()) return metadataAvant;
+  return {
+    ...metadataAvant,
+    description: "Trois offres pour votre communication éditoriale : Essentiel, Pro et Agence. " + pick("Accès sur invitation pendant la bêta fermée.", "14 jours d'essai gratuit, sans carte bancaire."),
+  };
+}
 
 function Cell({ v }) {
   if (v === true) return <Check size={18} className="text-[#C2456F] mx-auto" />;
@@ -63,6 +78,7 @@ export default async function TarifsPage() {
         {/* Cartes d'offres avec bascule mensuel / annuel */}
         <PricingCards
           variant="v2"
+          masquerBadge={siteV2Actif()}
           plans={PLAN_IDS.map((id) => {
             const plan = PLANS[id];
             const card = cardByName[id] || {};
@@ -70,7 +86,7 @@ export default async function TarifsPage() {
               id,
               name: card.name || plan.name,
               price: card.price ?? plan.price,
-              desc: card.desc || "",
+              desc: (siteV2Actif() && DESC_V2[id]) || card.desc || "",
               highlight: card.highlight ?? id === "pro",
             };
           })}
@@ -94,7 +110,7 @@ export default async function TarifsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1E8E4]">
-                  {COMPARE.map((row) => (
+                  {COMPARE.filter((row) => !(siteV2Actif() && /^Interactions LinkedIn/.test(row.label))).map((row) => (
                     <tr key={row.label}>
                       <td className="p-4 text-[#2E1F33]">{row.label}</td>
                       {PLAN_IDS.map((id) => (
