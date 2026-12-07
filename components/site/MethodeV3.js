@@ -34,9 +34,9 @@ export default function MethodeV3() {
         <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Qui fait quoi, pôle après pôle.")}</h1>
         <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6">Pour chaque pôle, nous disons ce que fait l&apos;IA, ce que vérifie un code que l&apos;on peut lire, et ce que vous décidez.</p>
         <div className="mt-6 flex flex-wrap gap-2.5 text-[13px] font-semibold">
-          <span className="px-3.5 py-1.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">IA : propose, rédige</span>
-          <span className="px-3.5 py-1.5 rounded-full bg-[#DCE9DF] text-[#2B5340]">Code : règles fixes, toujours le même résultat</span>
-          <span className="px-3.5 py-1.5 rounded-full bg-[#FCE6D6] text-[#8A3B12]">Vous : décidez</span>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">L&apos;intelligence explore, propose et rédige</span>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#DCE9DF] text-[#2B5340]">Les contrôles appliquent des règles explicites et signalent des écarts</span>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#FCE6D6] text-[#8A3B12]">Vous orientez, appréciez et décidez</span>
         </div>
 </div>
 
@@ -76,7 +76,7 @@ export default function MethodeV3() {
         <section className="mt-14">
           <p className={KICK}>Pôle 4 · Contrôle</p>
           <h2 className={`${H2} mt-2 mb-3`}>{liaisons("Un contrôle à chaque étape")}</h2>
-          <P className="mb-5">Avant, pendant, après. Aucun ne s&apos;exécute à votre place : chacun vous montre quelque chose, et vous choisissez.</P>
+          <P className="mb-5">Avant, pendant, après. Les contrôles de code s&apos;exécutent d&apos;eux-mêmes ; la relecture indépendante se déclenche à la demande. Aucun ne décide à votre place : chacun vous montre quelque chose, et vous choisissez. Les contrôles sont des aides ; vous restez responsable de ce que vous publiez.</P>
           <div className="grid gap-4 md:grid-cols-3">
             {C.CONTROLES_ETAPES.map((c) => (
               <Carte key={c.titre}>
@@ -108,11 +108,11 @@ export default function MethodeV3() {
         <section className="mt-14">
           <p className={KICK}>Pôle 4 · Quand il y a un doute</p>
           <h2 className={`${H2} mt-2 mb-3`}>Vous tranchez.</h2>
-          <P className="mb-5">Le texte n&apos;est jamais modifié en silence. Chaque doute vous est montré, avec le passage concerné, et vous avez les gestes suivants.</P>
+          <P className="mb-5">Pour un post libre, le texte n&apos;est jamais modifié sans vous : chaque doute vous est montré, avec le passage concerné. Dans une campagne, deux corrections mécaniques sûres (émojis retirés si vous demandez zéro émoji, hashtags ramenés au maximum) sont appliquées, suivies d&apos;une seule relance de rédaction ; la meilleure des deux versions est gardée. Les gestes ci-dessous appartiennent à la relecture indépendante, <strong>en test auprès de comptes sélectionnés</strong>.</P>
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {C.GESTES.map(([nom, texte]) => <div key={nom} className="bg-[#FCE6D6] rounded-2xl p-5"><strong className="block text-[16px] text-[#6E2E0E]">{nom}</strong><p className="text-[14px] leading-relaxed text-[#6E2E0E] mt-1">{texte}</p></div>)}
           </div>
-          <P className="mt-5"><strong>Une exception, à connaître :</strong> si vous activez le pilote automatique, la meilleure recommandation est programmée sans passer par une validation. Il est désactivé par défaut.</P>
+          <P className="mt-5"><strong>Une exception, à connaître :</strong> avec les offres Pro et Agence, la validation avant publication est activée par défaut. Si vous la désactivez, ou si vous activez vous-même le pilote automatique ou la publication autonome du copilote (désactivés par défaut, et jamais proposés aux comptes clients d&apos;une agence), des publications peuvent être programmées sans relecture préalable.</P>
           <P className="mt-3">Les gestes Confirmer, Modifier, Reformuler et Retirer sont ceux de la relecture indépendante, aujourd&apos;hui <strong>{C.ETAT_TEST.toLowerCase()}</strong>.</P>
         </section>
         <section className="mt-14">

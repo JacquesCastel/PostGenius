@@ -21,7 +21,7 @@ const H2 = "font-display text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.0
 const OFFRE_PRO = "Pro et Agence";
 
 const POLES = [
-  { id: "connaissance", n: "1", nom: "Connaissance", valeur: "Constituer et mobiliser son capital éditorial.",
+  { id: "connaissance", n: "1", nom: "Connaissance", valeur: "Mobiliser ce que vous savez.",
     texte: "Tout part de ce que vous savez. Vous réunissez la matière une fois ; elle sert ensuite à chaque prise de parole.",
     points: [
       "Une base de connaissances : documents, liens, notes. Rien n'est retenu sans votre clic.",
@@ -29,7 +29,7 @@ const POLES = [
       "Un profil de rédaction : activité, cible, ton, mots à privilégier ou à éviter.",
       ["Seconde vie d'un contenu : un article ou un webinaire devient une série de prises de parole.", OFFRE_PRO],
     ] },
-  { id: "orientation", n: "2", nom: "Orientation éditoriale", valeur: "Savoir de quoi parler, sous quel angle, et pourquoi maintenant.",
+  { id: "orientation", n: "2", nom: "Orientation éditoriale", valeur: "Identifier les sujets qui méritent une prise de parole.",
     texte: "Le copilote éditorial propose des sujets à partir de votre matière. Chaque proposition vient avec son angle et la raison de sa pertinence : vous jugez, vous choisissez.",
     points: [
       "Des recommandations de sujets, chacune avec son angle et sa justification.",
@@ -37,14 +37,14 @@ const POLES = [
       "Des propositions qui s'affinent selon vos choix.",
       ["Une veille connectée, pour nourrir les orientations.", OFFRE_PRO],
     ] },
-  { id: "conception", n: "3", nom: "Conception", valeur: "Penser une série de prises de parole plutôt qu'un post isolé.",
+  { id: "conception", n: "3", nom: "Conception", valeur: "Donner une cohérence à vos contenus.",
     texte: "Une campagne donne une direction : vous validez l'intention et un exemple, avant de décliner.",
     points: [
       ["Campagnes guidées : une série cohérente, validée sur un exemple.", OFFRE_PRO],
       "Plusieurs variantes d'un même texte, pour choisir plutôt que subir.",
       "Un plan de tournage et un téléprompteur quand le sujet se prête à la vidéo.",
     ] },
-  { id: "production", n: "4", nom: "Production et contrôle", valeur: "Rédiger à votre voix, relire, contrôler.",
+  { id: "production", n: "4", nom: "Production et contrôle", valeur: "Exprimer votre singularité et maîtriser vos contenus.",
     texte: "La rédaction s'appuie sur vos sources et sur votre profil. Deux contrôles complètent votre relecture : l'un sur le fond, l'autre sur la forme.",
     points: [
       `Rédaction à votre voix, en ${MOTS.langues.toLowerCase()} langues, toujours relue avant utilisation.`,
@@ -52,15 +52,21 @@ const POLES = [
       "Chiffres à vérifier : les chiffres absents de vos informations sont signalés. Indicatif, ne remplace pas votre relecture.",
       [`Contrôle de forme : une note sur 100 sur sept critères à règles fixes. Il note la mise en forme, pas la pertinence.`, OFFRE_PRO],
     ] },
-  { id: "pilotage", n: "5", nom: "Pilotage", valeur: "Organiser, valider, diffuser, suivre.",
+  { id: "pilotage", n: "5", nom: "Pilotage", valeur: "Organiser et inscrire votre communication dans la durée.",
     texte: "Vous gardez la main de bout en bout : validation avant envoi si vous la voulez, résultats lus avec leurs limites.",
     points: [
-      "Calendrier et kanban, validation avant envoi si vous la voulez.",
+      ["Calendrier et kanban ; validation de chaque publication avant envoi.", OFFRE_PRO],
       "Publication sur votre profil avec l'autorisation OAuth de LinkedIn : aucun mot de passe LinkedIn ne nous est confié.",
       "Commentaires et réactions de chaque post publié, progression par campagne.",
       `Le coach compare vos posts à votre médiane, avec le nombre de posts et un niveau de confiance. Avant ${MOTS.seuilCoach} posts mesurés, il ne dit rien plutôt que d'inventer.`,
       ["Vos clients valident depuis un lien privé, sans compte ; rapport mensuel partageable.", "Offre Agence"],
     ] },
+];
+
+// Assistants externes : périmètre vérifié (lib/planFeatures.js : « Accès par assistant IA », offres Pro et Agence ; outils MCP : lecture du profil, des posts, du planning, des résultats et des conseils du coach ; création de brouillons ; ajout de sources ; aucune programmation ni publication).
+const COMPLEMENT = [
+  "Depuis un assistant IA (Claude, ChatGPT avec Codex, Claude Code, Cursor), vous pouvez consulter votre profil, vos posts, votre planning et vos résultats, ajouter une source et préparer des brouillons.",
+  "Un assistant ne programme ni ne publie rien : un brouillon reste un brouillon jusqu'à votre relecture. L'accès se retire en un clic, avec effet immédiat.",
 ];
 
 const PAS_ENCORE = [
@@ -86,7 +92,7 @@ export default async function ProduitV3() {
             {liaisons("Un environnement de travail pour la communication éditoriale.")}
           </h1>
           <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]">
-            {BRAND_NAME} n&apos;est pas un générateur de posts. C&apos;est un lieu où ce que vous savez devient, étape après étape, des prises de parole singulières et pertinentes. Cinq pôles, une seule matière : votre capital éditorial.
+            De la connaissance à la prise de parole, {BRAND_NAME} réunit dans un même environnement les ressources et les outils nécessaires à votre travail éditorial. Vous apportez votre expertise, votre regard et vos intentions. {BRAND_NAME} vous accompagne dans leur expression.
           </p>
         </header>
 
@@ -120,6 +126,14 @@ export default async function ProduitV3() {
             </section>
           ))}
         </div>
+
+        <section className="mt-6 bg-white border border-[#EFE4E0] rounded-[28px] p-7 sm:p-9" data-testid="produit-complement">
+          <p className={KICK}>Capacité complémentaire</p>
+          <h2 className="font-display text-[26px] sm:text-[30px] leading-[1.15] mt-2 mb-4">{liaisons("Travailler depuis votre assistant IA")}<Pastille>{OFFRE_PRO}</Pastille></h2>
+          <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">
+            {COMPLEMENT.map((l) => <li key={l} style={{ maxWidth: "none" }}>{l}</li>)}
+          </ul>
+        </section>
 
         <section className="mt-14 bg-[#FCE6D6] rounded-[28px] p-7 sm:p-9" data-testid="produit-pas-encore">
           <h2 className="font-display text-[28px] mb-4 text-[#2E1F33]">{liaisons("Ce que Vercéa ne fait pas (ou pas encore)")}</h2>

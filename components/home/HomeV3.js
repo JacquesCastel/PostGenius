@@ -33,6 +33,23 @@ const UNIVERS = [
   { n: "03", nom: "Entreprise", public: "Directions de la communication et organisations", concept: "Le capital de connaissances de l'organisation", accroche: "Faites parler les savoir-faire de votre organisation.", texte: "Valoriser les expertises et les connaissances internes dans les prises de parole de l'organisation. Programme pilote en cours de constitution.", href: "/entreprises", cle: "entreprises", lien: "Participer au programme pilote" },
 ];
 
+const BENEFICES = [
+  ["Trouvez l'inspiration dans ce que vous savez.", "Faites émerger des sujets et des angles à partir de vos connaissances et de vos expériences."],
+  ["Affirmez votre singularité.", "Construisez des prises de parole nourries de votre regard, de votre identité et de vos convictions."],
+  ["Capitalisez dans la durée.", "Enrichissez progressivement la connaissance qui nourrit votre communication."],
+  ["Donnez de la continuité à vos prises de parole.", "Organisez vos sujets, vos campagnes et vos publications autour de votre ligne éditoriale."],
+];
+
+// Questions d'usage : chaque réponse décrit une capacité existante (voir docs/site-commercial/MATRICE_PROMESSES.md). Le même texte alimente les données structurées FAQPage.
+const FAQ = [
+  ["À qui s'adresse Vercéa ?", "Aux experts et consultants qui veulent donner une expression à leur expérience, aux agences de communication qui accompagnent plusieurs clients, et, dans le cadre d'un programme pilote, aux organisations qui souhaitent faire parler leurs savoir-faire."],
+  ["Quelles connaissances puis-je mobiliser ?", "Des documents, des liens, des notes, ou quelques minutes de dictée. Rien n'est retenu sans votre accord, et l'enregistrement d'une dictée n'est pas conservé : seul le texte que vous gardez l'est."],
+  ["Comment ma singularité est-elle préservée ?", "Votre profil de rédaction, vos mots à privilégier ou à éviter, vos consignes et vos publications passées guident chaque texte. Quand le copilote repère une habitude dans vos retouches, il vous la propose comme consigne : vous la validez ou non."],
+  ["Quelles fonctions sont disponibles aujourd'hui ?", "La base de connaissances, le profil de rédaction, des recommandations de sujets avec leur angle et leur justification, la rédaction, deux contrôles (chiffres à vérifier et contrôle de forme), le calendrier, la programmation et le suivi. D'autres fonctions, comme la relecture indépendante, sont encore en test auprès de comptes sélectionnés."],
+  ["Mes publications partent-elles sans que je les relise ?", "Un brouillon reste un brouillon jusqu'à votre décision. La validation avant publication est disponible avec les offres Pro et Agence. Si vous désactivez cette validation, ou si vous activez vous-même le pilote automatique ou la publication autonome du copilote, des publications peuvent être programmées sans relecture préalable. La publication autonome n'est jamais proposée aux comptes clients d'une agence."],
+  ["Quelles offres, et combien ça coûte ?", "Trois offres, Essentiel, Pro et Agence, détaillées avec leurs prix sur la page des tarifs. Expert, Agence et Entreprise décrivent des usages, pas des abonnements."],
+];
+
 const TEMPS = [
   ["Vous rassemblez", "Documents, liens, notes, ou quelques minutes de dictée : ce que vous savez entre dans votre base de connaissances. L'enregistrement d'une dictée n'est pas conservé, seul le texte que vous gardez l'est."],
   ["Vercéa propose", "À partir de votre profil et de vos sources, le copilote suggère des sujets et des angles, et rédige vos prises de parole à partir de ce que vous avez déposé."],
@@ -57,11 +74,12 @@ export default async function HomeV3() {
           <p className={KICK}>L&apos;intelligence de communiquer</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{liaisons("Vous avez beaucoup plus à transmettre que vous ne l'imaginez.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[22px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
-              Vos connaissances, vos expertises, vos convictions constituent votre <em className="font-display not-italic text-[#9E3157]">capital éditorial</em>. {BRAND_NAME} vous aide à le transformer en prises de parole qui vous ressemblent.
+            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
+              Vos connaissances, vos expertises, vos expériences et vos convictions sont autant de raisons de prendre la parole.
+              <span className="block mt-4">{BRAND_NAME} vous aide à révéler leur potentiel éditorial, à trouver les sujets qui font sens et à construire des prises de parole qui vous ressemblent.</span>
             </p>
             <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4">Un environnement de travail pour la communication éditoriale.</p>
+              <p className="text-[15px] text-[#6B5A70] mb-4">Votre environnement de travail pour penser, concevoir et piloter votre communication éditoriale.</p>
               <div className="flex flex-wrap gap-3.5">
                 <Link href={produit} className={cta}>Découvrir {BRAND_NAME}</Link>
                 <Link href={demo} className={ctaSec}>Voir une démonstration</Link>
@@ -103,6 +121,20 @@ export default async function HomeV3() {
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
+        {/* 3 bis. Bénéfices */}
+        <section className="pt-20 sm:pt-28" data-testid="accueil-benefices">
+          <p className={KICK}>Ce que Vercéa vous apporte</p>
+          <h2 className={`${H2} mt-3 max-w-[820px]`}>{liaisons("Ne cherchez plus seulement quoi publier. Découvrez ce que vous avez à dire.")}</h2>
+          <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {BENEFICES.map(([titre, texte]) => (
+              <li key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
+                <h3 className="font-display text-[22px] leading-[1.2]">{liaisons(titre)}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* 4. Les trois univers */}
         <section className="py-20 sm:py-28" data-testid="accueil-univers">
           <p className={KICK}>Pour qui</p>
@@ -183,17 +215,17 @@ export default async function HomeV3() {
             <div className="mt-10 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
               {o.preuves && (
                 <div className="bg-white border border-[#EFE4E0] rounded-[28px] p-7 sm:p-9">
-                  <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Test E4 · résultats du {E4.date}</span>
+                  <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Test E4 · moteur historique · résultats du {E4.date}</span>
                   <h3 className="font-display text-[26px] sm:text-[30px] leading-[1.15] mt-4 mb-3">{liaisons("Une IA qui écrit votre post invente-t-elle des faits ?")}</h3>
-                  <p className="text-base leading-relaxed text-[#4A3A50] mb-5">Dans notre test, un modèle généraliste a inventé ou déformé {B.moyenne} éléments par post même avec les faits fournis ; {BRAND_NAME}, {C.moyenne}. Dix sujets fictifs, un seul classeur : un résultat indicatif, dont les limites sont exposées avec lui.</p>
+                  <p className="text-base leading-relaxed text-[#4A3A50] mb-5">Dans notre test, un modèle généraliste a inventé ou déformé {B.moyenne} éléments par post même avec les faits fournis ; {BRAND_NAME}, {C.moyenne}. Mesuré sur le moteur historique, dans les conditions de novembre 2026 : dix sujets fictifs, un seul classeur. Un résultat indicatif, dont les limites sont exposées avec lui ; il ne mesure pas le contrôle des chiffres actuel.</p>
                   <Link href="/preuves/test-e4" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Lire le test et ses limites →</Link>
                 </div>
               )}
               <div className="bg-[#F6E3E0] rounded-[28px] p-7 sm:p-9">
-                <h3 className="font-display text-2xl mb-4">Ce que nous ne promettons pas</h3>
+                <h3 className="font-display text-2xl mb-4">Ce que Vercéa fait, et ce qui reste à vous</h3>
                 <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[15px] leading-relaxed text-[#4A3A50]">
-                  <li>Aucune promesse de portée, de vues ou de réactions.</li>
-                  <li>Aucune garantie de conformité à LinkedIn.</li>
+                  <li>Vercéa vous aide à produire et à contrôler ; vous orientez, vous relisez et vous décidez.</li>
+                  <li>Il ne prédit ni vues ni réactions, et ne garantit pas la conformité aux règles de LinkedIn.</li>
                   <li>Un chiffre non signalé n&apos;est pas un chiffre juste : relisez.</li>
                 </ul>
                 <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-semibold">
@@ -204,6 +236,21 @@ export default async function HomeV3() {
             </div>
           </section>
         )}
+
+        {/* 7 bis. FAQ */}
+        <section className="pb-20 sm:pb-28" data-testid="accueil-faq">
+          <p className={KICK}>Questions fréquentes</p>
+          <h2 className={`${H2} mt-3`}>{liaisons("Ce que l'on nous demande avant de commencer.")}</h2>
+          <div className="mt-10 flex flex-col gap-3 max-w-[860px]">
+            {FAQ.map(([q, r]) => (
+              <details key={q} className="bg-white border border-[#EFE4E0] rounded-[20px] px-6 py-5">
+                <summary className="font-semibold text-[17px] leading-snug cursor-pointer">{q}</summary>
+                <p className="mt-3 text-base leading-[1.7] text-[#4A3A50]" style={{ maxWidth: "none" }}>{r}</p>
+              </details>
+            ))}
+          </div>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) }).replace(/</g, "\\u003c") }} />
+        </section>
 
         {/* 8. Conversion */}
         <section className="pb-24" data-testid="accueil-conversion">

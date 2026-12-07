@@ -24,13 +24,14 @@ const Fort = ({ children }) => <strong>{children}</strong>;
 
 export default function VerificationPage() {
   if (!produitOuvert()) notFound();
-  const titre = liaisonsEm("Un chiffre absent de vos informations est", "signalé avant publication.");
+  const v2 = siteV2Actif();
+  const titre = v2 ? liaisonsEm("Identifiez les chiffres qui", "nécessitent votre attention.") : liaisonsEm("Un chiffre absent de vos informations est", "signalé avant publication.");
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
         <div className={siteV2Actif() ? "" : "entete-centre"}>
 <SousNavProduit courante="/produit/verification" />
-        <p className="inline-block bg-[#FCE6D6] text-[#8A3B12] text-[13px] font-semibold px-3.5 py-1.5 rounded-full mb-3.5">Contrôle interne · indicatif</p>
+        <p className="inline-block bg-[#FCE6D6] text-[#8A3B12] text-[13px] font-semibold px-3.5 py-1.5 rounded-full mb-3.5">{v2 ? "Un contrôle complémentaire à votre relecture" : "Contrôle interne · indicatif"}</p>
         <h1 className="font-display text-[36px] sm:text-[50px] leading-[1.08] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
         <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6">
           Le contrôle repère un nombre qui ne figure dans aucune des informations données à la rédaction. Il ne dit pas si ce nombre est faux : il vous demande de le regarder.
@@ -75,11 +76,11 @@ export default function VerificationPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="bg-[#DCE9DF] rounded-3xl p-6">
             <h3 className="text-lg font-semibold text-[#1F4030] mb-3">Elle prouve</h3>
-            <Liste className="text-[15px] leading-relaxed text-[#2F4A3C]" items={["Que le texte n'a pas changé depuis la date de publication de l'empreinte.", "Que nous n'avons pas pu l'ajuster après avoir vu les résultats."]} />
+            <Liste className="text-[15px] leading-relaxed text-[#2F4A3C]" items={v2 ? ["Que le fichier publié est identique à celui qui a été figé à la date de l'empreinte : c'est l'intégrité du fichier."] : ["Que le texte n'a pas changé depuis la date de publication de l'empreinte.", "Que nous n'avons pas pu l'ajuster après avoir vu les résultats."]} />
           </div>
           <div className="bg-[#F6E3E0] rounded-3xl p-6">
             <h3 className="text-lg font-semibold text-[#7A2342] mb-3">Elle ne prouve pas</h3>
-            <Liste className="text-[15px] leading-relaxed text-[#4A3A50]" items={["Que le contenu est exact.", "Que le protocole est bien conçu, ni que le résultat se généralise."]} />
+            <Liste className="text-[15px] leading-relaxed text-[#4A3A50]" items={v2 ? ["Que le contenu est exact.", "Que le protocole est bien conçu, ni que le résultat se généralise.", "Que les résultats n'ont été ni sélectionnés ni triés : l'intégrité d'un fichier n'est pas l'intégrité méthodologique d'une expérimentation. C'est pourquoi nous publions tous les textes, avec une seule génération par cas."] : ["Que le contenu est exact.", "Que le protocole est bien conçu, ni que le résultat se généralise."]} />
           </div>
         </div>
         {preuvesOuvertes() && <p className="mt-6"><Link href="/preuves" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir les empreintes publiées sur la page Preuves →</Link></p>}

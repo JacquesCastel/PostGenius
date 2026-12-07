@@ -28,6 +28,17 @@ const CRITERES = [
   { label: "Appel à l'action", points: 10, texte: "Si ça vient naturellement, une invitation explicite (« Dites-moi en commentaire… ») peut aider. Un post qui se suffit à lui-même n'en a pas besoin." },
 ];
 
+// Formulations de la refonte : alignées sur le calcul réel de lib/score.js (seuils et points), sans promettre qu'on juge le sens.
+const CRITERES_V2 = [
+  { label: "Accroche", points: 25, texte: "Première ligne de moins de 90 caractères : 17 points (jusqu'à 140 caractères : 10 points), plus 8 points si elle contient une question ou un « : ». Le contrôle mesure la longueur et cette marque de tension ; il ne juge pas le sens de l'accroche." },
+  { label: "Longueur et aération", points: 25, texte: "Entre 400 et 1 600 caractères : 15 points (entre 200 et 2 200 : 9 points), plus 10 points pour au moins deux sauts de paragraphe (5 points pour un seul)." },
+  { label: "Question ou interaction", points: 10, texte: "10 points si le texte contient un point d'interrogation. Un bonus, jamais une obligation : un post qui conclut sur sa propre idée peut très bien fonctionner." },
+  { label: "Hashtags", points: 10, texte: "10 points jusqu'à 5 hashtags (zéro est un choix valable), 5 points jusqu'à 8, aucun point au-delà." },
+  { label: "Format", points: 10, texte: "10 points pour un texte (8 pour une vidéo) : ce critère ne pénalise aucun format. Carrousel ou vidéo restent une option si le sujet s'y prête." },
+  { label: "Émojis", points: 10, texte: "10 points de 0 à 6 émojis, 4 points au-delà. Zéro émoji obtient la note pleine." },
+  { label: "Appel à l'action", points: 10, texte: "10 points si le texte contient une invitation explicite reconnue (« Dites-moi en commentaire… »). Un bonus, jamais une obligation." },
+];
+
 const EXEMPLE = [
   ["Accroche", "25 / 25"],
   ["Longueur et aération", "20 / 25"],
@@ -42,7 +53,9 @@ const LIMITES = [
 ];
 
 export default function ScoringPage() {
-  const titre = liaisonsEm("Une note de mise en forme,", "pas une prédiction.");
+  const v2 = siteV2Actif();
+  const criteres = v2 ? CRITERES_V2 : CRITERES;
+  const titre = v2 ? liaisonsEm("Un regard complémentaire sur", "la lisibilité de vos publications.") : liaisonsEm("Une note de mise en forme,", "pas une prédiction.");
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
@@ -76,7 +89,7 @@ export default function ScoringPage() {
         <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mt-20">{liaisons("Les sept critères")}</h2>
         <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-3 max-w-[720px]">Chaque critère rapporte des points selon des seuils écrits. Les deux premiers pèsent la moitié de la note.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {CRITERES.map((c) => (
+          {criteres.map((c) => (
             <div key={c.label} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
               <div className="flex justify-between items-baseline gap-3">
                 <h3 className="font-semibold text-[18px]">{liaisons(c.label)}</h3>
