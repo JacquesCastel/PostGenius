@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B — Représentation de l'onboarding existant</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#faf7f5;color:#2e1f33}
+  h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:32px 0 8px}
+  .note{background:#fff3cd;border:1px solid #e6cf7a;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+  .scr{background:#fff;border:1px solid #d9cfd0;border-radius:12px;padding:14px;position:relative}
+  .scr h3{margin:0 0 2px;font-size:16px} .ref{font:11px ui-monospace,monospace;color:#6b5a70;margin-bottom:8px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin-right:4px}
+  .op{background:#dce9df;color:#1f4030} .ds{background:#f8d7d3;color:#7a2a20} .ab{background:#e8e3ea;color:#4a3b52}
+  .f{border:1px dashed #b9a9b6;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:13px;color:#4a3b52}
+  .f b{color:#2e1f33} .req{border-color:#c2456f}
+  .btn{display:inline-block;background:#c2456f;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px}
+  .lnk{color:#6b5a70;text-decoration:underline;font-size:12px}
+  .flag{color:#7a2a20;font-weight:700}
+  .pills{font-size:12px;color:#6b5a70;margin-bottom:6px}
+</style>
+</head>
+<body>
+<h1>B — Représentation de l'existant</h1>
+<p>Onboarding Vercéa au commit <code>d21d3c3</code> (main). Wireframes <strong>reconstruits depuis le code</strong> (<code>app/app/page.js</code>), pas des captures de production.</p>
+<div class="note"><strong>Nature et limites.</strong> Fidèles aux structures, champs, obligations et textes visibles dans le JSX. Non fidèles : couleurs, espacements, rendu mobile. Les textes entre guillemets sont ceux du code. <span class="flag">Texte en rouge</span> = reliquat « lead » (parcours désactivé en production). Aucun écran de production n'a été capturé : à compléter par des captures si besoin. Légende : <span class="tag op">champ obligatoire / bord rose</span>, <span class="tag ab">absent de l'assistant</span>.</div>
+
+<h2>Parcours individuel (Expert)</h2>
+<p class="pills">Pastilles : Vous · Vos sites · Voix et analyse · Où publier · Premier post. Colonne latérale (grands écrans) : « Ce qui vous attend, en 10 minutes » (5 étapes). Lien permanent : « Passer la configuration (modifiable ensuite dans « Profil ») ».</p>
+<div class="grid">
+
+<div class="scr"><h3>1 · Bienvenue ! Qui êtes-vous ?</h3><div class="ref">kind identity · ONBOARDING_STEPS l.14174 · PUT /api/profile</div>
+  <div class="f req"><b>Nom</b> (obligatoire)</div>
+  <div class="f req"><b>Expertise</b> (obligatoire)</div>
+  <div class="f"><b>Titre / fonction</b> (facultatif)</div>
+  <div class="f"><b>Thème du premier post</b> (facultatif)</div>
+  <span class="btn">Continuer</span> <span class="lnk">Passer la configuration</span>
+  <p class="ref">Étape sautée si nom et expertise déjà donnés à l'inscription.</p></div>
+
+<div class="scr"><h3>2 · Vos sites internet et votre entreprise</h3><div class="ref">kind company · POST /api/profile/analyze · POST /api/contexts</div>
+  <div class="f req"><b>Adresse du site</b> + bouton « Analyser » → relecture de ce que le copilote a compris → « Confirmer »</div>
+  <div class="f">Ajouter d'autres sites (chacun crée un contexte <code>activity</code>)</div>
+  <div class="f">« Je n'ai pas de site, je saisis à la main » : nom d'entreprise, activité, positionnement (facultatif)…</div>
+  <div class="f req"><b>Activité de l'entreprise</b> (obligatoire) — avec site confirmé ou saisie manuelle</div>
+  <span class="btn">Continuer</span></div>
+
+<div class="scr"><h3>3 · Qui voulez-vous atteindre ?</h3><div class="ref">kind lead · titre court « Cible et contacts »</div>
+  <div class="f"><b>Cible</b> : « ex : dirigeants de PME industrielles 50-500 salariés, DAF, DSI »</div>
+  <div class="f"><span class="flag">« Qu'est-ce qu'un bon lead pour vous ? »</span> (facultatif)</div>
+  <p class="ref">Rien d'obligatoire.</p>
+  <span class="btn">Continuer</span></div>
+
+<div class="scr"><h3>4 · Votre façon d'écrire</h3><div class="ref">kind voice · ImportPostsPanel · POST /api/profile/import-posts</div>
+  <div class="f">« Le plus efficace : faire lire vos anciens posts à l'IA » — fichier ou texte collé + case de consentement</div>
+  <div class="f"><b>Mon mode d'écriture</b> (consignes pour l'IA)</div>
+  <div class="f"><b>Vos thématiques favorites</b> (séparées par des virgules)</div>
+  <div class="f"><b>Ton par défaut</b> : puces (défaut « Professionnel »)</div>
+  <div class="f"><b>Langue de rédaction des posts</b> : puces</div>
+  <div class="f" style="background:#e8e3ea"><span class="tag ab">absent</span> dépôt de documents, dictée, échange conversationnel (l'aperçu annonce pourtant « documents »)</div>
+  <span class="btn">Continuer</span></div>
+
+<div class="scr"><h3>5 · Où voulez-vous publier ?</h3><div class="ref">kind where · PublishWhereStep · OAuth LinkedIn</div>
+  <div class="f"><b>Mon profil LinkedIn</b> — « Connecter » ou badge « Connecté » (« Toujours inclus »)</div>
+  <div class="f"><b>La page de mon entreprise</b> — Facultatif · « 1 page incluse en offre Pro » ; texte évoquant <span class="flag">« suivre à la main les contacts »</span></div>
+  <div class="f" style="background:#e8e3ea"><span class="tag ab">absent</span> Instagram, Facebook</div>
+  <span class="btn">Continuer</span></div>
+
+<div class="scr"><h3>6 · Votre premier post</h3><div class="ref">kind firstpost · POST /api/generate · /api/remarks · /api/drafts</div>
+  <div class="f"><b>Thème</b> (texte libre) → « Générer »</div>
+  <div class="f">Post généré (texte), demandes d'ajustement, remarques proposées</div>
+  <div class="f">« Enregistrer en brouillon » — rien n'est publié</div>
+  <div class="f" style="background:#e8e3ea"><span class="tag ab">absent</span> dictée (l'aperçu annonce « tapée ou dictée »)</div>
+  <span class="lnk">Passer cette étape / Terminer sans garder ce post</span></div>
+
+<div class="scr"><h3>Fin · Votre compte est prêt.</h3><div class="ref">OnboardingRecap · PUT /api/profile onboarded=true</div>
+  <div class="f">Récapitulatif : Vous · Votre entreprise · Votre activité · Votre cible · <span class="flag">Un bon lead pour vous</span> · Vos thématiques · Votre voix · LinkedIn</div>
+  <div class="f">Encadré vert : « Votre essai gratuit court jusqu'au … Aucune carte bancaire n'est demandée, et rien n'est publié sans votre validation. »</div>
+  <span class="btn">Ouvrir mon tableau de bord</span></div>
+</div>
+
+<h2>Parcours Agence (par client)</h2>
+<p class="pills">Bandeau : « Vous configurez le compte de … » · « ← Mes clients ». Étapes : Entreprise · Contacts · Sa voix · Page LinkedIn · Premier post · Une personne ?</p>
+<div class="grid">
+<div class="scr"><h3>1 à 3 · Son entreprise / Qui veut-il atteindre ? / Sa façon d'écrire</h3><div class="ref">ONBOARDING_CLIENT_STEPS · mêmes champs, 3e personne</div>
+  <div class="f req"><b>Nom de l'entreprise</b> et <b>activité</b> (obligatoires)</div>
+  <div class="f">Analyse du site lancée automatiquement si le site est connu</div></div>
+<div class="scr"><h3>4 · Sa page LinkedIn</h3><div class="ref">ClientPageStep</div>
+  <div class="f">L'agence connecte la page avec les identifiants du client, ou plus tard.</div></div>
+<div class="scr"><h3>5 · Son premier post</h3><div class="ref">OnboardingFirstPost (page choisie si connectée)</div></div>
+<div class="scr"><h3>6 · Y a-t-il une personne à gérer ?</h3><div class="ref">kind person · data-testid wizard-person-*</div>
+  <div class="f">« Non, la page suffit » / « Oui, une personne » → nom de la personne</div>
+  <span class="btn">Terminer</span></div>
+</div>
+</body>
+</html>
