@@ -67,7 +67,7 @@ export default function AProposPage() {
               <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Bien communiquer commence par bien comprendre.")}</h1>
             </div>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PRINCIPES.map(([t, x], i) => <li key={t} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none flex flex-col" style={{ maxWidth: "none" }}><span className="font-display text-[15px] text-[#C2456F]" aria-hidden="true">0{i + 1}</span><strong className="block font-display text-[20px] leading-[1.2] mt-2" style={{ textWrap: "balance" }}>{t}</strong><span className="block h-px w-8 bg-[#E8DCD8] my-3" aria-hidden="true" /><span className="block text-[15px] leading-relaxed text-[#4A3A50]">{x}</span></li>)}
+              {PRINCIPES.map(([t, x], i) => <li key={t} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none flex flex-col items-center text-center" style={{ maxWidth: "none" }}><span className="font-display text-[15px] text-[#C2456F]" aria-hidden="true">0{i + 1}</span><strong className="block font-display text-[20px] leading-[1.2] mt-2" style={{ textWrap: "balance" }}>{t}</strong><span className="block h-px w-8 bg-[#E8DCD8] my-3" aria-hidden="true" /><span className="block text-[15px] leading-relaxed text-[#4A3A50]">{x}</span></li>)}
             </ul>
           </section>
         )}
