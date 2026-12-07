@@ -46,3 +46,13 @@ test("l'assistant public : seule la formulation du prompt a changé (la logique 
   const r = read("app/api/chat/route.js");
   for (const k of ["export async function POST", "NextResponse.json", "L'assistant n'a pas pu répondre."]) assert.ok(r.includes(k), k);
 });
+
+test("écran Leads : la qualification IA et les messages d'approche sont masqués quand la fonction est coupée", () => {
+  const route = read("app/api/leads/route.js");
+  assert.ok(route.includes('scoringAvailable: featureEnabled("lead_scoring")'), "la route indique si la qualification est disponible");
+  const view = read("components/LeadsView.js");
+  assert.ok(/\{scoringAvailable && <button[^\n]*data-testid="leads-score"/.test(view), "bouton de qualification conditionné");
+  assert.ok(/\{scoringAvailable && <button[^\n]*data-testid="lead-approach"/.test(view), "bouton d'approche conditionné");
+  assert.ok(view.includes('data-testid="leads-scoring-off"'), "message d'explication");
+  assert.ok(!read("app/app/page.js").includes("Programmation et interactions LinkedIn"), "plus de promesse d'interactions dans l'offre Essentiel");
+});
