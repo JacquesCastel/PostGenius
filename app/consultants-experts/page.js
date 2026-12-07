@@ -50,7 +50,7 @@ export default async function ConsultantsExpertsPage() {
         {/* Promesse */}
         <section className="pt-10 sm:pt-16 pb-20 sm:pb-24" data-testid="expert-hero">
           <p className={KICK}>01 · Expert</p>
-          <h1 className="font-display text-[42px] sm:text-[64px] lg:text-[76px] leading-[1.04] tracking-[-0.025em] mt-5 max-w-[960px]">{liaisons("Votre expertise mérite d'être entendue.")}</h1>
+          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.04] tracking-[-0.025em] mt-5 max-w-[960px]">{liaisons("Votre expertise mérite d'être entendue.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
             <p className="text-[19px] sm:text-[22px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
               Vous avez accumulé des connaissances, développé des convictions et construit votre propre regard sur votre métier. Faites de ce <em className="font-display not-italic text-[#9E3157]">capital intellectuel</em> une véritable ressource de communication.

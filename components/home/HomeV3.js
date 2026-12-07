@@ -55,7 +55,7 @@ export default async function HomeV3() {
         {/* 1. Promesse */}
         <section className="pt-10 sm:pt-16 pb-6" data-testid="accueil-hero">
           <p className={KICK}>L&apos;intelligence de communiquer</p>
-          <h1 className="font-display text-[42px] sm:text-[64px] lg:text-[80px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{liaisons("Vous avez beaucoup plus à transmettre que vous ne l'imaginez.")}</h1>
+          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{liaisons("Vous avez beaucoup plus à transmettre que vous ne l'imaginez.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
             <p className="text-[19px] sm:text-[22px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
               Vos connaissances, vos expertises, vos convictions constituent votre <em className="font-display not-italic text-[#9E3157]">capital éditorial</em>. {BRAND_NAME} vous aide à le transformer en prises de parole qui vous ressemblent.

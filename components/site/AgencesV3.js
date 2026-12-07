@@ -55,7 +55,7 @@ export default async function AgencesV3() {
         {/* Hero */}
         <section className="pt-10 sm:pt-16 pb-20 sm:pb-24" data-testid="agences-hero">
           <p className={KICK}>02 · Agence</p>
-          <h1 className="font-display text-[40px] sm:text-[60px] lg:text-[72px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
+          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
             <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[660px]">
               Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.
