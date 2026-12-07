@@ -59,3 +59,9 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - `/produit/methode` (`components/site/MethodeV3.js`) : mêmes contenus (`lib/produitMethode.js`), réorganisés par pôle ; IA / Code / Vous conservés.
 - Pages d'avant inchangées sans `SITE_V2`/`SITE_PREVIEW`. Captures : `captures/produit-*.jpg`, `captures/methode-*.jpg`.
 - À arbitrer (ChatGPT) : intitulés des pôles et phrases de valeur ; présence de « Orientation » sans « diagnostic » ; la place des assistants IA (retirée du Produit v3, à rouvrir si souhaité).
+
+## S5 — Preuves, Vérification, Scoring
+- `/preuves` (`components/site/PreuvesV3.js`) : quatre niveaux distincts — résultats expérimentaux disponibles (E4 intégral : empreinte, gist, 70 textes, limites), mécanismes de contrôle existants (Chiffres à vérifier, contrôle de forme, relecture indépendante « en test »), corrections publiées, expériences à venir (visuellement en retrait, « Rien ici n'est un résultat »). Aucune preuve retirée ; `/preuves/test-e4` non modifiée.
+- `/produit/verification` et `/scoring` : bandeau « Un mécanisme de contrôle, pas un résultat mesuré » (`BandeauNiveau`) ; le contrôle de forme est dit explicitement non-mesure de la pertinence stratégique et non-prédiction de performance. Contenus existants inchangés.
+- Pages d'avant inchangées sans `SITE_V2`/`SITE_PREVIEW`. Captures : `captures/{preuves,verification,scoring}-*.jpg`.
+- À arbitrer : (1) « Corrections publiées » : aucune correction datée n'existe aujourd'hui, la section décrit la règle et cite la seconde façon de compter d'E4 — à confirmer ; (2) « Expériences à venir » volontairement sans contenu précis (aucune expérience figée) ; (3) place de la relecture indépendante parmi les contrôles (statut « en test »).

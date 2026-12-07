@@ -146,3 +146,22 @@ test("S4 Produit et Méthode : pages d'avant servies sans SITE_V2 ; la refonte s
   assert.match(v, /lib\/produitMethode/);
   assert.match(v, /Ce que l'outil ne fait pas/);
 });
+
+test("S5 Preuves, Vérification, Scoring : pages d'avant servies sans SITE_V2 ; quatre niveaux distincts, E4 intégral, scoring ≠ pertinence", () => {
+  const p = read("app/preuves/page.js");
+  assert.match(p, /if \(!preuvesOuvertes\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <PreuvesV3 \/>;/);
+  const v = read("components/site/PreuvesV3.js");
+  const niv = ["Résultats expérimentaux disponibles", "Mécanismes de contrôle existants", "Corrections publiées", "Expériences à venir"];
+  const pos = niv.map((n) => v.indexOf(`<h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mb-3`) >= 0 && v.indexOf(`liaisons("${n}")`));
+  assert.ok(pos.every((x, i) => x > 0 && (i === 0 || x > pos[i - 1])), "quatre niveaux dans l'ordre");
+  // aucune preuve retirée : tout l'existant est conservé
+  for (const m of ["E4.empreinte", "E4.gists.gel", "annexe-textes.md", "Figé avant", "Publié en entier", "Limites écrites", "Le défavorable aussi", "Ce qu'on publie ici", "Ce qu'on n'y met pas", "Une empreinte prouve qu'un texte n'a pas changé", "/preuves/test-e4"]) assert.ok(v.includes(m), `conservé : ${m}`);
+  assert.match(v, /Rien ici n&apos;est un résultat/);
+  assert.match(v, /C\.ETAT_TEST/);
+  // le test E4 lui-même n'est pas touché
+  assert.doesNotMatch(read("app/preuves/test-e4/page.js"), /siteV2Actif/);
+  const b = read("components/site/BandeauNiveau.js");
+  assert.match(b, /Il ne mesure pas la pertinence stratégique d'une prise de parole et ne prédit pas sa performance/);
+  assert.match(read("app/scoring/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="forme"/);
+  assert.match(read("app/produit/verification/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="fond"/);
+});

@@ -6,6 +6,8 @@ import { BRAND_NAME } from "@/lib/brand";
 import { produitOuvert } from "@/lib/siteProduit";
 import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { MOTS } from "@/lib/produitPages";
+import { siteV2Actif } from "@/lib/sitePreview";
+import BandeauNiveau from "@/components/site/BandeauNiveau";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,8 @@ export default function VerificationPage() {
           Le contrôle repère un nombre qui ne figure dans aucune des informations données à la rédaction. Il ne dit pas si ce nombre est faux : il vous demande de le regarder.
         </p>
 </div>
+
+        {siteV2Actif() && <BandeauNiveau type="fond" avecLienPreuves={preuvesOuvertes()} />}
 
         <div className="mt-10 bg-white border border-[#EFE4E0] rounded-[28px] p-6 sm:p-9" data-testid="verification-exemple">
           <div className="flex justify-between items-center mb-4">

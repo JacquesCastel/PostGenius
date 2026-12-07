@@ -5,14 +5,21 @@ import { BRAND_NAME } from "@/lib/brand";
 import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { E4, NOM_DU_TEST } from "@/lib/e4Page";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
+import PreuvesV3, { metadataPreuvesV3 } from "@/components/site/PreuvesV3";
 
 export const dynamic = "force-dynamic"; // l'interrupteur se lit à chaque requête : l'ouverture ne demande pas de nouveau build
 
-export const metadata = {
+const metadataAvant = {
   title: `Preuves — ${BRAND_NAME}`,
   description: "Ce que nous prouvons, et comment : protocole figé avant, textes publiés en entier, limites écrites.",
   alternates: { canonical: "/preuves" },
 };
+
+// Refonte : avec SITE_V2 ou SITE_PREVIEW, la page de la refonte (components/site/PreuvesV3.js) ; sinon la page d'avant, inchangée.
+export async function generateMetadata() {
+  return siteV2Actif() ? metadataPreuvesV3 : metadataAvant;
+}
 
 const MANIERES = [
   ["Figé avant", "Le protocole est publié avec une empreinte et une date, avant la première génération."],
@@ -24,6 +31,7 @@ const MANIERES = [
 export default function PreuvesPage() {
   const titre = liaisonsEm("Ce que nous prouvons,", "et comment.");
   if (!preuvesOuvertes()) notFound();
+  if (siteV2Actif()) return <PreuvesV3 />;
   const moyenneC = E4.conditions.find((c) => c.notre).moyenne, moyenneB = E4.conditions[1].moyenne;
   return (
     <Shell>

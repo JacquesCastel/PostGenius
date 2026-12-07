@@ -3,6 +3,8 @@ import Shell from "@/components/v2/Shell";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { produitOuvert } from "@/lib/siteProduit";
 import { BRAND_NAME } from "@/lib/brand";
+import { siteV2Actif } from "@/lib/sitePreview";
+import BandeauNiveau from "@/components/site/BandeauNiveau";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 
 // Page « Contrôle de forme » (nouveau style v2, texte de la maquette « /scoring »).
@@ -68,6 +70,8 @@ export default function ScoringPage() {
             <p className="text-[13px] leading-relaxed text-[#6B5A70] mt-5">Valeurs inventées pour montrer la forme d&apos;une note. Elle ne prévoit aucune vue ni aucune réaction.</p>
           </div>
         </div>
+
+        {siteV2Actif() && <BandeauNiveau type="forme" />}
 
         <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mt-20">{liaisons("Les sept critères")}</h2>
         <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-3 max-w-[720px]">Chaque critère rapporte des points selon des seuils écrits. Les deux premiers pèsent la moitié de la note.</p>
