@@ -14929,7 +14929,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-1.5">{me("Votre cible sur LinkedIn", "Sa cible sur LinkedIn")}</label>
                 <input type="text" value={fields.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} placeholder="ex : dirigeants de PME industrielles 50-500 salariés, DAF, DSI" className={inputCls} data-testid="wizard-target" />
-                <p className="text-[11px] text-gray-400 mt-1">{me("Elle oriente vos posts et sert de point de départ pour repérer vos leads.", "Elle oriente ses posts et sert de point de départ pour repérer ses leads.")}</p>
+                <p className="text-[11px] text-gray-400 mt-1">{me("Elle oriente vos posts et sert de point de départ pour repérer vos contacts.", "Elle oriente ses posts et sert de point de départ pour repérer ses contacts.")}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-1.5">

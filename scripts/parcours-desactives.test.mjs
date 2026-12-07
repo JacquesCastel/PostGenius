@@ -74,3 +74,10 @@ test("onboarding et compagnon : plus de note des commentateurs", () => {
   assert.doesNotMatch(page, /notés par rapport à lui|sert à noter les personnes qui commentent|Étape 3 : cible et leads/);
   assert.doesNotMatch(read("lib/profileCompanion.js"), /sert à noter les personnes qui commentent/);
 });
+
+test("écran Contacts et profil : plus de « Qualifier vos leads » ni de « Base de leads »", () => {
+  const lv = read("components/LeadsView.js");
+  assert.doesNotMatch(lv, /Qualifier vos leads|"Base de leads"/);
+  assert.match(lv, /Suivre vos contacts/);
+  assert.doesNotMatch(page, /repérer vos leads|repérer ses leads/);
+});
