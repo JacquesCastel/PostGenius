@@ -13,6 +13,8 @@ import { fetchOrgShareStats } from "@/lib/linkedin/orgShareStats";
 
 const BASE = "https://api.linkedin.com/rest/organizationalEntityShareStatistics";
 
+const RECONNECT_MESSAGE = "La connexion à la page LinkedIn a expiré ou a été retirée. Reconnectez la page (Connexions) avec un compte administrateur de cette page.";
+
 function liHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
@@ -36,6 +38,10 @@ export async function GET(req) {
   if (!orgToken) {
     return NextResponse.json({ error: "Page entreprise non connectée." }, { status: 401 });
   }
+  // Jeton déjà expiré : inutile d'appeler LinkedIn, on demande de reconnecter la page
+  if (acc?.orgExpiresAt && acc.orgExpiresAt < new Date()) {
+    return NextResponse.json({ error: RECONNECT_MESSAGE, code: "org_token_expired" }, { status: 401 });
+  }
 
   try {
     // 1) Statistiques agrégées de la page
@@ -43,6 +49,13 @@ export async function GET(req) {
       `${BASE}?q=organizationalEntity&organizationalEntity=${encodeURIComponent(org)}`,
       { headers: liHeaders(orgToken) }
     );
+    if (aggRes.status === 401) {
+      // Jeton révoqué (accès retiré, administrateur de la page changé, jeton remplacé) ou expiré : on le marque expiré, comme le fait la
+      // liste des pages. L'application demande alors de reconnecter la page, au lieu de rappeler LinkedIn à chaque chargement d'écran.
+      await prisma.linkedInAccount.update({ where: { userId }, data: { orgExpiresAt: new Date(Date.now() - 1000) } }).catch(() => {});
+      console.warn(`[linkedin] statistiques : jeton de la page révoqué ou expiré pour le compte ${userId} : reconnexion demandée`);
+      return NextResponse.json({ error: RECONNECT_MESSAGE, code: "org_token_expired" }, { status: 401 });
+    }
     if (!aggRes.ok) {
       const err = await aggRes.text();
       console.error("Stats agrégées:", aggRes.status, err);
