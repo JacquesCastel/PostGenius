@@ -40,7 +40,7 @@ const PRINCIPES = [
   ["La connaissance est la matière première.", "Ce que vous savez, documenté, est ce dont naissent les prises de parole."],
   ["La pertinence est la valeur recherchée.", "Dire ce qui compte, à la bonne personne, au bon moment."],
 ];
-const CONVICTION_V2 = "Nous sommes convaincus que la valeur d'une prise de parole ne réside pas uniquement dans la manière dont elle est écrite. Elle tient d'abord à ce qu'elle exprime : une connaissance, une expérience, un regard. C'est autour de cette conviction que nous développons Vercéa.";
+const CONVICTION_V2 = ["Nous sommes convaincus que la valeur d'une prise de parole ne réside pas uniquement dans la manière dont elle est écrite.", "Elle réside d'abord dans ce qu'elle a à transmettre.", "Derrière chaque professionnel, chaque agence, chaque organisation, il existe un capital de connaissances, d'expériences, de convictions et de savoir-faire qui ne demande qu'à s'exprimer.", "C'est autour de cette conviction que nous développons Vercéa."];
 const AMBITION_V2 = "Construire un environnement de travail qui aide les professionnels de la communication, les experts et les organisations à mobiliser leur capital éditorial, à préserver leur singularité et à inscrire leurs prises de parole dans la durée.";
 const Kick = ({ children }) => <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">{children}</p>;
 
@@ -75,7 +75,7 @@ export default function AProposPage() {
           <div className={`flex-[1_1_520px] min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <Kick>{siteV2Actif() ? "Notre ambition" : "À propos"}</Kick>
             {(() => { const H = siteV2Actif() ? "h2" : "h1"; return <H className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></H>; })()}
-            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">{siteV2Actif() ? CONVICTION_V2 : "Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l'avons mesuré, et c'est de là que vient le produit."}</p>
+            {siteV2Actif() ? CONVICTION_V2.map((x) => <p key={x} className="text-[19px] leading-relaxed text-[#4A3A50] mt-4 max-w-[620px]" style={{ maxWidth: "none" }}>{x}</p>) : <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l&apos;avons mesuré, et c&apos;est de là que vient le produit.</p>}
           {siteV2Actif() && <p className="text-[17px] leading-relaxed text-[#2E1F33] font-semibold mt-5 max-w-[620px]" data-testid="apropos-ambition">{AMBITION_V2}</p>}
           </div>
         </section>
@@ -84,13 +84,14 @@ export default function AProposPage() {
           <div className="flex-[1_1_320px] min-w-0"><Kick>Pourquoi</Kick><h2 className="font-display text-[30px] sm:text-[38px] leading-[1.1] tracking-[-0.015em]">{liaisons("Né d'un constat, pas d'une promesse.")}</h2></div>
           <div className="flex-[2_1_480px] min-w-0 text-[17px] leading-[1.75] text-[#4A3A50] flex flex-col gap-4">
             <p>{d.pourquoi}</p>
-            <p>Notre parti pris : le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites.{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne, étape par étape</Link>.</>}</p>
+            {siteV2Actif() ? null : <p>Notre parti pris : le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites.{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne, étape par étape</Link>.</>}</p>}
           </div>
         </section>
 
         <section className="py-12">
-          <Kick>Nos règles</Kick>
-          <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mb-9 max-w-[700px]">{liaisons("Quatre règles que nous nous imposons.")}</h2>
+          <Kick>{siteV2Actif() ? "Notre exigence" : "Nos règles"}</Kick>
+          <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mb-9 max-w-[700px]">{liaisons(siteV2Actif() ? "Une exigence de fiabilité, au service de votre parole." : "Quatre règles que nous nous imposons.")}</h2>
+          {siteV2Actif() && <p className="text-[16px] leading-relaxed text-[#4A3A50] -mt-5 mb-9 max-w-[720px]" style={{ maxWidth: "none" }}>Le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites. Notre test E4 porte sur le moteur historique ; il ne mesure pas le contrôle des chiffres actuel.{preuvesOuvertes() && <> <Link href="/preuves" className="font-semibold text-[#9E3157] underline">Voir les preuves</Link>.</>}{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne</Link>.</>}</p>}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {REGLES.map(([nom, texte, bg, num, enc], i) => (
               <div key={nom} className="rounded-[28px] p-7" style={{ background: bg }}>

@@ -75,7 +75,7 @@ export default async function ConsultantsExpertsPage() {
           <ol className="mt-10 border-t border-[#E8DCD8]">
             {AXES.map(([titre, texte], i) => (
               <li key={titre} className="grid gap-4 lg:grid-cols-[90px_1.1fr_1fr] py-8 border-b border-[#E8DCD8]" style={{ maxWidth: "none" }}>
-                <p className="font-display text-[40px] sm:text-[48px] leading-none text-[#E7B9C8]">0{i + 1}</p>
+                <p className="font-display text-[40px] sm:text-[48px] leading-none text-[#C2456F]">0{i + 1}</p>
                 <h2 className="font-display text-[26px] sm:text-[30px] leading-[1.15]">{liaisons(titre)}</h2>
                 <p className="text-[16px] leading-relaxed text-[#4A3A50] lg:max-w-[460px]">{texte}</p>
               </li>

@@ -8,7 +8,7 @@ import * as C from "@/lib/produitMethode";
 
 export const metadataPreuvesV3 = {
   title: `Preuves — ${BRAND_NAME}`,
-  description: "Ce que nous prouvons, et comment : protocole figé avant, textes publiés en entier, limites écrites.",
+  description: "La confiance se construit sur des preuves : protocole figé avant, textes publiés en entier, limites écrites.",
   alternates: { canonical: "/preuves" },
 };
 

@@ -167,7 +167,7 @@ export default async function AgencesV3() {
         <section className="pb-20 sm:pb-28" data-testid="agences-fiabilite">
           <div className="bg-[#F6E3E0] rounded-[32px] p-7 sm:p-12 grid gap-10 lg:grid-cols-[1fr_1fr]">
             <div>
-              <p className={KICK}>Fiabilité</p>
+              <p className={KICK.replace("#C2456F", "#9E3157")}>Fiabilité</p>
               <h2 className={`${H2} mt-3`}>{liaisons("La fiabilité fait aussi partie de votre métier.")}</h2>
               <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-5 max-w-[480px]">Voici ce qui existe, et ce que cela ne prouve pas.</p>
               <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">

@@ -142,7 +142,7 @@ export default async function HomeV3() {
           <div className="mt-12 border-t border-[#E8DCD8]">
             {UNIVERS.map((u) => (
               <article key={u.n} className="grid gap-6 lg:grid-cols-[110px_1fr_1.1fr] py-9 border-b border-[#E8DCD8]" data-testid={`univers-${u.nom.toLowerCase()}`}>
-                <p className="font-display text-[56px] sm:text-[72px] leading-none text-[#E7B9C8]">{u.n}</p>
+                <p className="font-display text-[56px] sm:text-[72px] leading-none text-[#C2456F]">{u.n}</p>
                 <div>
                   <h3 className="font-display text-[30px] leading-none">{u.nom}</h3>
                   <p className="text-[15px] text-[#6B5A70] mt-3 max-w-[340px]">{u.public}</p>
