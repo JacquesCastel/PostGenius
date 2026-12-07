@@ -1,0 +1,152 @@
+<title>Wireframes Lot 01</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Concept : planches de wireframes par page, bureau et mobile côte à côte. Gris neutre teinté vers l'accent de la charte, rien de décoratif. */
+:root{
+  --bg:#FBF7F5; --panel:#FFFFFF; --ink:#2E1F33; --muted:#6B5A70; --line:#E4D8D6;
+  --accent:#C2456F; --accent-soft:#F6E3E0; --block:#EFE7E5; --bar:#D9CDCB; --ok:#DCE9DF; --warn:#FCE6D6;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1D1620; --panel:#271E2B; --ink:#F3EAF0; --muted:#B7A6BC; --line:#4A3B50;
+  --accent:#E0789C; --accent-soft:#3A2230; --block:#33283A; --bar:#52445A; --ok:#22382C; --warn:#3F2A1E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1D1620; --panel:#271E2B; --ink:#F3EAF0; --muted:#B7A6BC; --line:#4A3B50;
+  --accent:#E0789C; --accent-soft:#3A2230; --block:#33283A; --bar:#52445A; --ok:#22382C; --warn:#3F2A1E; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;
+  padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:600 28px/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:0 0 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.tabs button{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:900px){.sheet{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.pane h2{font:600 12px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.frame{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.mobile .frame{max-width:330px;margin:0 auto}
+.z{border:1px dashed var(--bar);border-radius:8px;padding:8px;background:var(--panel);min-width:0}
+.z.new{border-color:var(--accent)}
+.z.keep{background:var(--panel)}
+.zt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600;font-size:12px;margin-bottom:6px}
+.tag{font:600 10px/1 Inter,sans-serif;padding:3px 6px;border-radius:999px;background:var(--block);color:var(--muted)}
+.tag.n{background:var(--accent-soft);color:var(--accent)}
+.row{display:grid;gap:6px;grid-template-columns:repeat(var(--c),minmax(0,1fr))}
+.mobile .row{grid-template-columns:minmax(0,1fr)}
+.row.chain{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mobile .row.chain{grid-template-columns:minmax(0,1fr)}
+.b{background:var(--block);border-radius:6px;padding:6px 8px;font-size:11.5px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.b.h{background:var(--accent-soft)}
+.b.ok{background:var(--ok)}.b.warn{background:var(--warn)}
+.bar{height:6px;border-radius:3px;background:var(--bar);margin:3px 0}
+.cta{display:inline-block;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--accent);color:#fff;margin:4px 6px 0 0}
+.cta.s{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:0 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px dashed var(--bar);vertical-align:-2px;margin-right:5px}
+.legend i.n{border-color:var(--accent)}
+.info{display:grid;gap:10px;margin-top:20px}
+@media(min-width:900px){.info{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.info div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
+.info b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+</style>
+
+<div class="wrap">
+  <h1>Lot 01 : wireframes du repositionnement</h1>
+  <p class="lede">Zonage proposé pour les cinq pages, en version bureau et mobile. Basse fidélité : ils fixent l'ordre, le poids des zones et les liens, pas le wording. Rien n'est implémenté ni déployé.</p>
+  <div class="legend"><span><i class="n"></i>Zone nouvelle</span><span><i></i>Contenu actuel conservé ou replacé</span><span>CTA primaire plein, secondaire en contour</span></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="out"></div>
+</div>
+
+<script>
+// Une zone : t = titre, k = "n" nouvelle ou "k" conservée, c = colonnes (bureau), b = blocs [texte, style]
+var P5 = [["Connaissance","h"],["Intelligence éditoriale","h"],["Conception","h"],["Production","h"],["Pilotage","h"]];
+var PAGES = {
+  accueil: { nom:"Accueil", route:"/", zones:[
+    {t:"Z1 Hero", k:"n", c:2, b:[["Étiquette de territoire · promesse centrée sur le problème · triptyque « Vos sources, vos consignes, votre voix »","h"],["Exemple fictif de brouillon avec « 37 % » signalé (conservé)",""]], cta:["Essayer sur vos sources","Voir comment ça marche"]},
+    {t:"Z2 Problèmes professionnels", k:"n", c:4, b:[["Connaissance dispersée → Connaissance",""],["Sujets sans fil conducteur → Intelligence",""],["Écriture qui dérive des faits → Production",""],["Pilotage à plusieurs → Pilotage",""]]},
+    {t:"Z3 Les cinq pôles", k:"n", chain:P5, link:"→ /produit"},
+    {t:"Z4 En pratique sur LinkedIn", k:"k", c:3, b:[["1 · Déposez vos sources",""],["2 · Rédigez à votre voix",""],["3 · Relisez, puis décidez",""]], note:"Les trois gestes actuels, étiquetés « aujourd'hui, sur LinkedIn »  → /produit/methode"},
+    {t:"Z5 Deux contrôles", k:"k", c:2, b:[["Chiffres à vérifier → /produit/verification","warn"],["Contrôle de forme → /scoring","ok"]]},
+    {t:"Z6 Preuves et limites", k:"k", c:2, b:[["Test E4 → /preuves/test-e4",""],["Ce que nous ne promettons pas","h"]]},
+    {t:"Z7 Pour qui", k:"n", c:2, b:[["Dirigeants, consultants, équipes de communication → essai",""],["Agences → /agences",""]]},
+    {t:"Z8 Offres", k:"k", c:1, b:[["Bandeau vers /tarifs (tarifs inchangés)",""]]},
+    {t:"Z9 FAQ", k:"k", c:1, b:[["5 questions actuelles + « C'est seulement pour LinkedIn ? » + « Remplace-t-il un conseil en stratégie ? »","h"]]},
+    {t:"Z10 Appel final", k:"k", c:1, b:[["Bande d'appel conservée",""]], cta:["Essayer sur vos sources"]}
+  ]},
+  produit: { nom:"Produit", route:"/produit", zones:[
+    {t:"Z1 Hero", k:"n", c:1, b:[["Problème → promesse · chaîne des cinq pôles ancrée sur les sections","h"]], cta:["Essayer sur vos sources","Comparer les offres"]},
+    {t:"Z2 Connaissance", k:"n", c:3, b:[["Problème",""],["Ce que fait Vercéa : matière, dictée, partage mobile, seconde vie",""],["Vérifié / limites / preuve",""]]},
+    {t:"Z3 Intelligence éditoriale", k:"n", c:3, b:[["Problème",""],["Copilote, recommandations argumentées",""],["Limites explicites : n'établit pas votre stratégie","warn"]]},
+    {t:"Z4 Conception", k:"n", c:3, b:[["Problème",""],["Campagnes guidées, plan éditable, validation d'un plan",""],["Vérifié / limites / preuve",""]]},
+    {t:"Z5 Production", k:"n", c:3, b:[["Problème",""],["Voix, langues, variantes + deux contrôles intégrés",""],["/produit/verification · /scoring","ok"]]},
+    {t:"Z6 Pilotage", k:"n", c:3, b:[["Problème",""],["Calendrier, validation, publication, mesure, équipe et clients",""],["→ /agences","h"]]},
+    {t:"Z7 Autres usages", k:"k", c:1, b:[["Assistants IA (Pro et Agence), contenu conservé",""]]},
+    {t:"Z8 Sécurité et méthode", k:"k", c:2, b:[["→ /securite",""],["→ /produit/methode",""]]},
+    {t:"Z9 Appel final", k:"k", c:1, b:[["Bande d'appel",""]], cta:["Essayer sur vos sources"]}
+  ]},
+  agences: { nom:"Agences", route:"/agences", zones:[
+    {t:"Z1 Hero", k:"n", c:1, b:[["Enjeu d'agence → promesse de continuité entre conseil et production","h"]], cta:["Voir l'outil avec vos cas","Démarrer l'essai gratuit"]},
+    {t:"Z2 Les quatre enjeux", k:"n", c:4, b:[["Capitaliser la connaissance client",""],["Relier conseil et production",""],["Collaborer",""],["Rentabilité (sans gain chiffré)","warn"]], note:"Chaque enjeu : ce que Vercéa fait · la limite"},
+    {t:"Z3 Le parcours", k:"n", chain:[["Brief client","h"],["Plan validé","h"],["Production","h"],["Validation client","h"],["Rapport","h"]]},
+    {t:"Z4 Les quatre blocs actuels", k:"k", c:2, b:[["Espace par client",""],["Validation par lien privé",""],["Équipe",""],["Rapport mensuel",""]]},
+    {t:"Z5 Limites", k:"n", c:1, b:[["Vercéa ne construit pas la stratégie de votre client","warn"]]},
+    {t:"Z6 Offre", k:"k", c:2, b:[["Bloc d'offre inchangé (prix, quotas, annuel)",""],["Au-delà de 25 clients : nous écrire",""]]},
+    {t:"Z7 Appel final", k:"k", c:1, b:[["Bande d'appel → /contact",""]], cta:["Voir l'outil avec vos cas"]}
+  ]},
+  apropos: { nom:"À propos", route:"/a-propos", zones:[
+    {t:"Z1 Hero", k:"k", c:1, b:[["Titre conservé · chapeau recentré sur la vérifiabilité","h"]]},
+    {t:"Z2 Pourquoi", k:"k", c:2, b:[["Titre",""],["Constat E4 conservé + une phrase d'élargissement",""]]},
+    {t:"Z3 Notre métier", k:"n", c:1, b:[["La communication éditoriale, les cinq pôles en version réduite, LinkedIn premier terrain","h"]]},
+    {t:"Z4 Quatre règles", k:"k", c:4, b:[["Borner ce que nous disons",""],["Publier nos preuves",""],["Ne rien promettre sur la portée",""],["Vous gardez la main",""]]},
+    {t:"Z5 Portrait", k:"k", c:1, b:[["Conditionnel, inchangé",""]]},
+    {t:"Z6 FAQ", k:"k", c:1, b:[["4 questions + « Pour qui est conçu Vercéa ? »","h"]]},
+    {t:"Z7 Éditeur et contact", k:"k", c:1, b:[["Bloc conservé",""]], cta:["Nous écrire","Voir la preuve"]}
+  ]},
+  article: { nom:"Article", route:"/blog/c-est-quoi-vercea-…", zones:[
+    {t:"En-tête", k:"k", c:1, b:[["Titre nouveau (3 pistes à choisir) · adresse conservée · LinkedIn dans le chapeau","h"]]},
+    {t:"1 Le problème", k:"n", c:1, b:[["La connaissance de l'entreprise ne devient pas contenu éditorial",""]]},
+    {t:"2 Ce qu'est Vercéa", k:"n", c:1, b:[["Une définition : logiciel pour la communication éditoriale",""]]},
+    {t:"3 Les cinq pôles", k:"n", chain:P5},
+    {t:"4 Cas concret sur LinkedIn", k:"n", c:1, b:[["Reprise de l'exemple fictif de l'accueil",""]]},
+    {t:"5 Ce que Vercéa ne fait pas", k:"n", c:1, b:[["Limites","warn"]]},
+    {t:"6 Comment c'est vérifiable", k:"n", c:1, b:[["Méthode · vérification · test E4","ok"]]},
+    {t:"7 Pour qui", k:"n", c:1, b:[["Indépendants et dirigeants · agences",""]]},
+    {t:"8 Appel à l'action", k:"n", c:1, b:[["Essai · méthode",""]], cta:["Essayer sur vos sources","Lire la méthode"]}
+  ]}
+};
+
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function bl(b){return '<div class="b '+(b[1]||"")+'">'+esc(b[0])+'</div>'}
+function zone(z){
+  var h='<div class="z '+(z.k==="n"?"new":"keep")+'"><div class="zt">'+esc(z.t)+'<span class="tag '+(z.k==="n"?"n":"")+'">'+(z.k==="n"?"nouvelle":"conservée")+'</span></div>';
+  if(z.chain){h+='<div class="row chain">'+z.chain.map(bl).join("")+'</div>'; if(z.link)h+='<div class="note">'+esc(z.link)+'</div>';}
+  else h+='<div class="row" style="--c:'+z.c+'">'+z.b.map(bl).join("")+'</div>';
+  if(z.cta)h+=z.cta.map(function(c,i){return '<span class="cta'+(i?" s":"")+'">'+esc(c)+'</span>'}).join("");
+  if(z.note)h+='<div class="note">'+esc(z.note)+'</div>';
+  return h+'</div>';
+}
+function render(id){
+  var p=PAGES[id];
+  var frame='<div class="frame">'+p.zones.map(zone).join("")+'</div>';
+  document.getElementById("out").innerHTML=
+    '<div class="sheet"><div class="pane desktop"><h2>Bureau · '+esc(p.route)+'</h2>'+frame+'</div>'+
+    '<div class="pane mobile"><h2>Mobile (≈ 390 px) · une colonne</h2>'+frame+'<p class="note">En mobile, les colonnes passent en pile et la chaîne des pôles devient verticale. Les CTA restent visibles au premier écran.</p></div></div>'+
+    '<div class="info"><div><b>CTA primaire</b>'+esc(p.zones.filter(function(z){return z.cta}).map(function(z){return z.cta[0]})[0]||"")+'</div>'+
+    '<div><b>Zones nouvelles</b>'+p.zones.filter(function(z){return z.k==="n"}).length+' sur '+p.zones.length+'</div>'+
+    '<div><b>Contenu supprimé</b>Aucun : chaque bloc actuel est replacé ou conservé</div></div>';
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.id===id)});
+  try{history.replaceState(null,"","#"+id)}catch(e){}
+}
+var tabs=document.getElementById("tabs");
+Object.keys(PAGES).forEach(function(id){
+  var b=document.createElement("button");b.type="button";b.dataset.id=id;b.setAttribute("role","tab");b.textContent=PAGES[id].nom;
+  b.addEventListener("click",function(){render(id)});tabs.appendChild(b);
+});
+var start=(location.hash||"").slice(1);render(PAGES[start]?start:"accueil");
+window.addEventListener("hashchange",function(){var h=(location.hash||"").slice(1);if(PAGES[h])render(h)});
+</script>

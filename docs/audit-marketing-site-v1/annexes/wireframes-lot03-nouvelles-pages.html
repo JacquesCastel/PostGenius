@@ -1,0 +1,79 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wireframes Lot 03 — nouvelles pages (proposition)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#f4efec;color:#2e1f33;margin:0;padding:16px}
+h1{font-size:20px}h2{font-size:16px;margin:28px 0 8px}p.n{color:#6b5a70;max-width:760px}
+.pair{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.fr{background:#fff;border:1px solid #cdbfc6;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.d{width:620px;max-width:100%}.m{width:260px}
+.z{border:1.5px solid #9e3157;border-radius:6px;padding:6px 8px;background:#fcf8f5;font-size:12px}
+.z b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#9e3157}
+.z.f{border-style:dashed;background:repeating-linear-gradient(45deg,#fff,#fff 6px,#f1e8e4 6px,#f1e8e4 12px)}
+.z.k{border-color:#2b5340;background:#dce9df}.z.k b{color:#2b5340}
+.cols{display:flex;gap:6px}.cols .z{flex:1}.m .cols{flex-direction:column}
+.cta{background:#c2456f;color:#fff;border-radius:99px;text-align:center;padding:6px;font-weight:600;font-size:12px}
+.m .cta.sticky{position:sticky;bottom:0}
+.leg{font-size:12px;margin:8px 0}.leg span{display:inline-block;padding:2px 8px;border:1.5px solid #9e3157;border-radius:5px;margin-right:6px}
+</style></head><body>
+<h1>Lot 03 — Wireframes des nouvelles pages (PROPOSITION, rien n'est implémenté)</h1>
+<p class="n">Gabarit commun des pages segment (structure en 9 sections), puis variantes. Les textes sont des rôles, pas du wording final. Vert = élément existant réutilisé ; plein = nouveau ; hachuré = dépend d'un travail futur (preuve ou fonction non disponible).</p>
+<div class="leg"><span>nouveau</span><span style="border-color:#2b5340;background:#dce9df">existant réutilisé</span><span style="border-style:dashed">travail futur</span></div>
+<div id="root"></div>
+<script>
+const SEG=[
+["Consultants et experts — /consultants-experts",[
+ ["1 Problématique","Mon étude ou ma méthode reste dans un PDF",""],
+ ["2 Enjeux","Temps, voix singulière, exactitude des chiffres",""],
+ ["3 Proposition de valeur","Des prises de parole tirées de vos sources",""],
+ ["4 Réponse Vercéa","Sources → posts → contrôle des chiffres","k"],
+ ["5 Situation concrète","Frise : une étude de 40 pages → 6 posts (exemple fictif)",""],
+ ["6 Bénéfices","3 cartes (sans chiffre de gain inventé)",""],
+ ["7 Preuves","Lien /preuves, niveaux A–D ; mention « pas de preuve sur documents réels »","f"],
+ ["8 Objections","« L'IA dilue ma voix ? » « Mes données ? » → /securite","k"],
+ ["9 Conversion","Découverte → démonstration 1 → essai autonome (/app) si ouvert",""]]],
+["Entreprises et directions de la communication — /entreprises",[
+ ["1 Problématique","Expertises internes dispersées, peu de prises de parole",""],
+ ["2 Enjeux","Validation, conformité, image, maîtrise des coûts",""],
+ ["3 Proposition de valeur","Capitaliser et faire parler les expertises, sous contrôle",""],
+ ["4 Réponse Vercéa","Un espace par porte-parole, validation par lien, journal, plafonds","k"],
+ ["5 Situation concrète","Entreprise industrielle fictive, 3 experts",""],
+ ["6 Bénéfices","Cadre de travail ; pas de promesse de ROI",""],
+ ["7 Preuves","Isolation au banc (interne) ; pilote à venir","f"],
+ ["8 Objections","RGPD, sous-traitants, pas de plan Entreprise, pas de SSO → dire la vérité","k"],
+ ["9 Conversion","Qualification → /programme-pilote (invitation nominative)",""]]],
+["Agences (enrichissement) — /agences (URL inchangée)",[
+ ["Existant conservé","Compte par client, validation par lien, équipe, rapport, prix 129 € HT","k"],
+ ["+ 1/2 Problématique, enjeux","10 clients, validation, traçabilité",""],
+ ["+ 5 Situation concrète","Scénario multi-clients fictif",""],
+ ["+ 7 Preuves","Isolation interclients (test au banc, interne) avec son statut","f"],
+ ["+ 8 Objections","Propriété des contenus, cloisonnement",""],
+ ["9 Conversion","Voir l'outil avec vos cas → essai accompagné","k"]]],
+["Démonstrations — /demonstrations",[
+ ["Hero","Trois scénarios préparés ; contenu fictif",""],
+ ["Scénario 1","Un consultant valorise une étude",""],
+ ["Scénario 2","Une agence accompagne plusieurs clients",""],
+ ["Scénario 3","Une entreprise industrielle valorise ses expertises","f"],
+ ["Étiquettes","« Disponible aujourd'hui » / « Illustration prospective » par étape",""],
+ ["CTA","Selon segment : essai / démonstration accompagnée / pilote",""]]],
+["Programme pilote — /programme-pilote",[
+ ["Hero","Un pilote cadré, sur invitation",""],
+ ["Ce que vous testez","Périmètre, durée 14 j, fonctions non disponibles listées","k"],
+ ["Ce que nous mesurons","Activation, délai de première valeur, validations (pilot-metrics)","k"],
+ ["Engagements / limites","Données, sous-traitants, ce qui n'est pas testé en réel","k"],
+ ["Qualification","Formulaire court (segment, taille, besoin)",""],
+ ["CTA","Demander à participer",""]]],
+["Cas d'usage — /cas-d-usage (à ouvrir en dernier)",[
+ ["Index","Cartes de cas, chacune marquée « fictif » ou « réel autorisé »","f"],
+ ["Vide honnête","Tant qu'aucun cas réel : page non ouverte",""]]]];
+const root=document.getElementById('root');
+SEG.forEach(([t,zs])=>{
+ const h=document.createElement('h2');h.textContent=t;root.appendChild(h);
+ const p=document.createElement('div');p.className='pair';
+ const mk=(cls)=>{const f=document.createElement('div');f.className='fr '+cls;
+  const hero=document.createElement('div');hero.className='z';hero.innerHTML='<b>Hero</b>H1 · sous-titre · CTA primaire du segment';f.appendChild(hero);
+  let row=null;
+  zs.forEach(([a,b,k],i)=>{const z=document.createElement('div');z.className='z '+k;z.innerHTML='<b>'+a+'</b>'+b;
+   if(cls==='d'&&i%2===0&&i+1<zs.length&&zs.length>5){row=document.createElement('div');row.className='cols';row.appendChild(z);f.appendChild(row)}
+   else if(cls==='d'&&row&&i%2===1){row.appendChild(z);row=null}else f.appendChild(z)});
+  const c=document.createElement('div');c.className='cta'+(cls==='m'?' sticky':'');c.textContent='CTA du segment'+(cls==='m'?' (collant en bas)':'');f.appendChild(c);return f};
+ const d=mk('d'),m=mk('m');p.appendChild(d);p.appendChild(m);root.appendChild(p)});
+</script></body></html>
