@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin, isAdminUser } from "@/lib/admin";
 import { createSessionToken, sessionCookieOptions, SESSION_COOKIE } from "@/lib/session";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 
 // POST /api/admin/users/:id/view-as — support : voir l'outil comme ce client.
 // Session LECTURE SEULE de 2 h (verrouillée par middleware.js). Pour en sortir,
@@ -26,7 +27,7 @@ export async function POST(req, { params }) {
   const res = NextResponse.json({ ok: true });
   res.cookies.set(
     SESSION_COOKIE,
-    await createSessionToken(admin.id, target.id, { support: true }),
+    await createSessionToken(admin.id, target.id, { support: true, ...(await sessionClaimsFor(admin.id)) }),
     sessionCookieOptions({ support: true })
   );
   return res;

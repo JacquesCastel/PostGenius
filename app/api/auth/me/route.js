@@ -5,6 +5,8 @@ import { isAdminUser } from "@/lib/admin";
 import { effectiveLimits } from "@/lib/quotas";
 import { accessSubject } from "@/lib/agencyAccess";
 import { logActiveOncePerDay } from "@/lib/activity";
+import { needsEmailVerification, sessionClaims } from "@/lib/accountSecurity";
+import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 export async function GET(req) {
   const session = await getSessionData(req);
@@ -14,6 +16,7 @@ export async function GET(req) {
     where: { id: session.userId },
     select: {
       id: true, email: true, name: true, role: true, disabled: true,
+      emailVerificationRequired: true, emailVerifiedAt: true, sessionVersion: true,
       plan: true, trialEndsAt: true, subscriptionStatus: true,
       subscriptionInterval: true, currentPeriodEnd: true, stripeCustomerId: true,
       cancelAtPeriodEnd: true, scheduledPlan: true, scheduledInterval: true, scheduledAt: true,
@@ -80,9 +83,11 @@ export async function GET(req) {
     }
   }
 
-  return NextResponse.json({
+  const unverified = needsEmailVerification(user);
+  const out = NextResponse.json({
     user: {
       id: user.id,
+      emailUnverified: unverified, // adresse à confirmer : l'application affiche l'écran de confirmation
       agencyCollaborator: collaborator, // simple collaborateur : ni abonnement, ni charte de l'agence, ni création de client
       email: user.email,
       name: user.name,
@@ -103,4 +108,9 @@ export async function GET(req) {
     },
     impersonating, // null si pas en mode client
   });
+  // Adresse confirmée depuis un autre navigateur ou onglet : le jeton de cette session porte encore l'indicateur « à confirmer », on le renouvelle.
+  if (session.unverified && !unverified && !session.support && !session.clientId) {
+    out.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
+  }
+  return out;
 }

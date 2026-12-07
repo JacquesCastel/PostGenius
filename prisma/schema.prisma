@@ -45,6 +45,11 @@ model Article {
 }
 
 model User {
+  // Phase 2 — sécurité du compte. emailVerificationRequired est vrai pour les comptes créés par inscription libre (les comptes existants
+  // et ceux créés par invitation, dont l'adresse est prouvée par le lien reçu, ne sont pas concernés : aucune migration de données).
+  emailVerificationRequired Boolean   @default(false)
+  emailVerifiedAt           DateTime?
+  sessionVersion            Int       @default(0) // incrémentée au changement de mot de passe : les anciennes sessions cessent de valoir
   id        String           @id @default(cuid())
   email     String           @unique
   password  String // hash bcrypt
@@ -188,12 +193,16 @@ model User {
   facebookAccount    FacebookAccount?
   remarkAnalysisAt   DateTime? // dernière analyse des modifications de posts (suggestions de remarques)
   editorialRecos     EditorialRecommendation[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 // Agence : l'entreprise cliente de l'offre Agence. Elle a 1 à n utilisateurs et gère des clients (comptes gérés).
 model Agency {
   id        String   @id @default(cuid())
   name      String
+  // Plafond de dépense IA par mois, en euros, propre à cette agence (nul = valeur générale AGENCY_AI_MONTHLY_BUDGET_EUR, ou pas de plafond si elle est absente).
+  // N'affecte aucun quota commercial. Voir lib/aiBudget.js.
+  aiMonthlyBudgetEur Float?
   createdAt DateTime @default(now())
 
   members AgencyMember[]
@@ -454,6 +463,19 @@ model InstagramAccount {
 }
 
 // Jetons de réinitialisation de mot de passe (hash SHA-256, usage unique, 1 h)
+// Lien de confirmation d'adresse e-mail (usage unique, 48 h). Seul l'empreinte (SHA-256) du jeton est stockée.
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model PasswordResetToken {
   id        String   @id @default(cuid())
   userId    String
@@ -1304,4 +1326,42 @@ model NetworkPost {
   @@unique([draftId, network])
   @@index([userId, status])
   @@index([status, publishedAt])
+}
+
+// Registre de consommation IA (phase 2) : un enregistrement par appel aux fournisseurs, écrit par le garde central (lib/aiGuard.js).
+// NE CONTIENT NI TEXTE, NI PROMPT, NI RÉPONSE, NI ADRESSE E-MAIL : seulement des mesures et des identifiants internes pseudonymes
+// (espace = identifiant de compte). Conservation : 400 jours, puis suppression ; à la suppression d'un compte, ses lignes sont anonymisées
+// (userId et agencyId effacés). Accès : administrateurs seulement.
+model AiCall {
+  id           String   @id @default(cuid())
+  at           DateTime @default(now())
+  day          String // jour comptable AAAA-MM-JJ (fuseau de Paris)
+  provider     String // anthropic | openai
+  model        String?
+  operation    String // messages | images | audio | embeddings | autre
+  feature      String // route appelante sans identifiants (/api/generate…) ou « automatique » (tâches planifiées)
+  userId       String? // espace (compte effectif) ; nul pour les tâches sans compte et après anonymisation
+  agencyId     String?
+  status       Int // code HTTP renvoyé (0 = échec réseau, 503 = refusé par un plafond avant l'envoi)
+  blocked      Boolean  @default(false) // refusé localement par un plafond ou le coupe-circuit : aucun coût
+  estimated    Boolean  @default(false) // coût estimé faute d'« usage » dans la réponse (flux, corps non lisible)
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  units        Float    @default(0) // images générées ou appels de transcription
+  costMicroUsd Int      @default(0)
+  durationMs   Int      @default(0)
+
+  @@index([day])
+  @@index([userId, at])
+  @@index([agencyId, day])
+  @@index([feature, day])
+}
+
+// Alertes de budget quotidien déjà envoyées (50, 80, 100 %) : une seule par seuil et par jour, même après un redémarrage.
+model AiBudgetAlert {
+  day       String
+  threshold Int
+  sentAt    DateTime @default(now())
+
+  @@id([day, threshold])
 }

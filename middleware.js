@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSessionData } from "@/lib/sessionToken";
+import { getSessionData, UNVERIFIED_ALLOWED } from "@/lib/sessionToken";
+import { generationGate } from "@/lib/aiLimits";
+import { complianceGate } from "@/lib/compliance";
 
 // Empêche le cache HTTP du navigateur sur les routes API dépendantes de la
 // session (données par utilisateur/client impersonné) — sans ça, après un
@@ -34,6 +36,24 @@ export async function middleware(req) {
     }
     return NextResponse.next();
   }
+  // Adresse e-mail pas encore confirmée (inscription libre) : lecture seule, sauf connexion/déconnexion/confirmation (/api/auth/*).
+  if (!SAFE_METHODS.has(req.method) && !UNVERIFIED_ALLOWED.test(pathname)) {
+    const session = await getSessionData(req);
+    if (session?.unverified) {
+      return NextResponse.json(
+        { error: "Confirmez votre adresse e-mail pour continuer : un lien vous a été envoyé.", code: "email_unverified" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+  // Génération IA : session obligatoire (aucun appel IA anonyme) et limites de débit par espace (lib/aiLimits.js)
+  if (req.method === "POST" && pathname.startsWith("/api/")) {
+    const block = generationGate(pathname, req.method, await getSessionData(req));
+    if (block) return NextResponse.json(block.body, { status: block.status, headers: { "Cache-Control": "no-store", ...block.headers } });
+    // Fonctions LinkedIn à conformité non démontrée : désactivées par défaut (lib/compliance.js)
+    const off = complianceGate(pathname, req.method);
+    if (off) return NextResponse.json(off.body, { status: off.status, headers: { "Cache-Control": "no-store" } });
+  }
   const isExit = SUPPORT_EXIT.test(pathname) && (req.method === "DELETE" || pathname.endsWith("/logout"));
   if (!SAFE_METHODS.has(req.method) && !isExit) {
     const session = await getSessionData(req);
@@ -44,7 +64,11 @@ export async function middleware(req) {
       );
     }
   }
-  const res = NextResponse.next();
+  // La route demandée est transmise à la route appelée (en-tête interne) : le registre de consommation IA en déduit la fonctionnalité
+  // sans modifier les routes. Un en-tête reçu du client est écrasé.
+  const forwarded = new Headers(req.headers);
+  forwarded.set("x-vercea-route", pathname);
+  const res = NextResponse.next({ request: { headers: forwarded } });
   if (!ASSET_ROUTES.test(pathname)) {
     res.headers.set("Cache-Control", "no-store");
   }

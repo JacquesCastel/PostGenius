@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency, ownClient } from "@/lib/agency";
 import { getUserId, createSessionToken, sessionCookieOptions, SESSION_COOKIE } from "@/lib/session";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 
 // POST /api/agency/impersonate — démarre l'impersonation d'un client
 export async function POST(req) {
@@ -19,7 +20,7 @@ export async function POST(req) {
   }
 
   // JWT avec uid=agence + cid=client
-  const token = await createSessionToken(userId, clientId);
+  const token = await createSessionToken(userId, clientId, await sessionClaimsFor(userId));
   const res = NextResponse.json({
     ok: true,
     client: { id: clientId, name: client.name, companyName: client.companyName },
@@ -34,7 +35,7 @@ export async function DELETE(req) {
   if (!userId) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
 
   // JWT sans cid
-  const token = await createSessionToken(userId);
+  const token = await createSessionToken(userId, null, await sessionClaimsFor(userId));
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
   return res;

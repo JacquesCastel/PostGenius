@@ -41,6 +41,7 @@ import { aggregateInsights } from "@/lib/knowledgeText";
 import { overlayProfile } from "@/lib/contextOverlay";
 import SiteHeader from "@/components/SiteHeader";
 import GoodbyeDialog from "@/components/GoodbyeDialog";
+import AccountDataPanel from "@/components/AccountDataPanel";
 // Polices de la charte graphique, chargées comme polices web pour que l'éditeur de
 // modèle de slide (SlideTemplateEditor) affiche vraiment celle choisie — jusqu'ici
 // seul le rendu final (Satori, côté serveur) l'appliquait, jamais le canevas d'édition.
@@ -9904,6 +9905,41 @@ function BillingView({ user, showToast, focus = null }) {
 }
 
 // Écran de blocage affiché quand l'essai est terminé sans abonnement actif
+function VerifyEmailScreen({ user, onLogout, onVerified }) {
+  const [state, setState] = useState("idle"); // idle | sending | sent | error
+  const [msg, setMsg] = useState("");
+  // Vérifie régulièrement si l'adresse a été confirmée (depuis un autre onglet ou appareil) et rafraîchit la session
+  useEffect(() => {
+    const id = setInterval(() => {
+      fetch("/api/auth/me").then((r) => r.json()).then((d) => { if (d.user && !d.user.emailUnverified) onVerified(d.user); }).catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [onVerified]);
+  const resend = async () => {
+    setState("sending");
+    try {
+      const r = await fetch("/api/auth/resend-verification", { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setState("sent"); setMsg(""); } else { setState("error"); setMsg(d.error || "Envoi impossible."); }
+    } catch { setState("error"); setMsg("Erreur réseau."); }
+  };
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6" data-testid="verify-email-screen">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 max-w-md w-full text-center">
+        <div className="flex items-center justify-center gap-2.5 mb-6"><BrandMark size={32} /><span className="font-extrabold text-[#1b2a4a]">Vercéa</span></div>
+        <h1 className="text-xl font-extrabold mb-2">Confirmez votre adresse e-mail</h1>
+        <p className="text-[#5a6b85] mb-5">Nous avons envoyé un lien de confirmation à <strong>{user.email}</strong>. Cliquez dessus pour commencer votre essai gratuit.</p>
+        <button onClick={resend} disabled={state === "sending"} className="bg-[#ff5a5f] text-white font-semibold rounded-xl px-5 py-2.5 disabled:opacity-60">
+          {state === "sending" ? "Envoi…" : "Renvoyer le lien"}
+        </button>
+        {state === "sent" && <p className="text-emerald-600 text-sm mt-3">Lien renvoyé. Pensez à vérifier vos courriers indésirables.</p>}
+        {state === "error" && <p className="text-rose-600 text-sm mt-3">{msg}</p>}
+        <div className="mt-6"><button onClick={onLogout} className="text-sm text-gray-500 hover:text-[#ff5a5f]">Se déconnecter</button></div>
+      </div>
+    </div>
+  );
+}
+
 function PaywallScreen({ user, showToast, onLogout }) {
   return (
     <div className="min-h-screen bg-slate-50">
@@ -18285,6 +18321,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 Supprimer mes données LinkedIn
               </button>
             </div>
+            {!clientName && <AccountDataPanel />}
             {/* Instagram */}
             <div className="p-5 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
@@ -21979,6 +22016,11 @@ export default function Home() {
 
   if (goodbye) return <GoodbyeDialog name={goodbye.name} />;
   if (!user) return <AuthScreen onAuth={(u) => { setGoodbye(null); setUser(u); }} />;
+
+  // Adresse e-mail à confirmer (inscription libre) : écran dédié, avant tout le reste (le middleware refuse aussi les modifications).
+  if (user.emailUnverified && !user.isAdmin) {
+    return <VerifyEmailScreen user={user} onLogout={logout} onVerified={(u) => setUser(u)} />;
+  }
 
   // Essai terminé sans abonnement actif → blocage (paywall), avant même l'onboarding.
   // Bloque uniquement si le paiement est configuré (sinon déploiement non bloquant). Admins exemptés.

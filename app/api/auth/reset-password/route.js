@@ -3,6 +3,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
+import { clearSessionVersionCache } from "@/lib/sessionRevocation";
 
 // Réinitialisation effective : vérifie le token, change le mot de passe,
 // invalide le token et connecte l'utilisateur.
@@ -33,7 +34,8 @@ export async function POST(req) {
   await prisma.$transaction([
     prisma.user.update({
       where: { id: reset.userId },
-      data: { password: await bcrypt.hash(password, 12) },
+      // Le lien reçu par e-mail prouve aussi la propriété de l'adresse ; la version de session augmente : toutes les anciennes sessions sont révoquées
+      data: { password: await bcrypt.hash(password, 12), sessionVersion: { increment: 1 }, ...(reset.user.emailVerifiedAt ? {} : { emailVerifiedAt: new Date() }) },
     }),
     prisma.passwordResetToken.update({
       where: { id: reset.id },
@@ -43,6 +45,8 @@ export async function POST(req) {
 
   // Connexion automatique après réinitialisation
   const res = NextResponse.json({ user: { email: reset.user.email, name: reset.user.name } });
-  res.cookies.set(SESSION_COOKIE, await createSessionToken(reset.userId), sessionCookieOptions());
+  const fresh = await prisma.user.findUnique({ where: { id: reset.userId }, select: { sessionVersion: true } });
+  clearSessionVersionCache(reset.userId);
+  res.cookies.set(SESSION_COOKIE, await createSessionToken(reset.userId, null, { sv: fresh?.sessionVersion ?? 0 }), sessionCookieOptions());
   return res;
 }
