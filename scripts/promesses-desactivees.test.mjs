@@ -9,6 +9,7 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8")
 const PUBLIC = [
   "components/home/LegacyHome.js", "app/fonctionnalites/page.js", "app/comment-ca-marche/page.js",
   "lib/planFeatures.js", "lib/landing.js", "app/api/chat/route.js",
+  "components/home/HomeV3.js", "components/site/CapitalIllustration.js", "components/site/EnConstruction.js",
 ];
 // Formulations qui promettent la fonction. Les interdits explicites de l'assistant (« Ne dis pas que… ») sont retirés avant l'analyse.
 const PROMESSES = [

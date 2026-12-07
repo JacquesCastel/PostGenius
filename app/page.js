@@ -1,6 +1,7 @@
-import { accueilV2Ouvert } from "@/lib/siteAccueil";
+import { accueilV2Ouvert, accueilV3Ouvert } from "@/lib/siteAccueil";
 import LegacyHome, { metadata as legacyMetadata } from "@/components/home/LegacyHome";
 import HomeV2 from "@/components/home/HomeV2";
+import HomeV3, { metadataV3 } from "@/components/home/HomeV3";
 import { BRAND_NAME } from "@/lib/brand";
 import { pick } from "@/lib/access";
 
@@ -9,6 +10,7 @@ import { pick } from "@/lib/access";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
+  if (accueilV3Ouvert()) return metadataV3;
   if (!accueilV2Ouvert()) return legacyMetadata;
   return {
     title: `${BRAND_NAME} — Vos sources, vos consignes, votre voix`,
@@ -18,5 +20,6 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
+  if (accueilV3Ouvert()) return <HomeV3 />;
   return accueilV2Ouvert() ? <HomeV2 /> : <LegacyHome />;
 }
