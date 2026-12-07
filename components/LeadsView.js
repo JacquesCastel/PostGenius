@@ -19,7 +19,7 @@ function csv(leads) {
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\n");
 }
 
-function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main" }) {
+function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main", scoringAvailable = true }) {
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ name: lead.name ?? "", headline: lead.headline ?? "", company: lead.company ?? "", profileUrl: lead.profileUrl ?? "" });
   const [note, setNote] = useState(lead.note ?? "");
@@ -71,7 +71,7 @@ function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main" }) {
             {scopes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
-        <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Rédaction…" : ap?.message ? "Régénérer l'approche" : "Préparer l'approche"}</button>
+        {scoringAvailable && <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Rédaction…" : ap?.message ? "Régénérer l'approche" : "Préparer l'approche"}</button>}
         {!fromLinkedIn && <button type="button" onClick={() => setEdit((v) => !v)} className="text-gray-500 flex items-center gap-1" data-testid="lead-edit"><Pencil size={12} /> {edit ? "Fermer" : "Modifier"}</button>}
         <button type="button" onClick={() => onDelete(lead.id)} className="text-gray-400 hover:text-red-500 flex items-center gap-1 ml-auto" data-testid="lead-delete"><Trash2 size={12} /> Supprimer</button>
       </div>
@@ -147,6 +147,7 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
   };
   useEffect(() => { load(scope).catch(() => setError("Chargement impossible")); }, [scope]);
   const scopes = data?.scopes ?? [];
+  const scoringAvailable = data?.scoringAvailable !== false; // faux : qualification IA et messages d'approche indisponibles (conformité)
   const scopeName = scopes.find((s) => s.id === scope)?.name ?? "";
 
   const saveIcp = async () => {
@@ -245,10 +246,11 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
         {target && <p className="text-[11px] text-gray-400 mt-1" data-testid="leads-target">{scopes.length > 1 ? "La cible de cette thématique" : "Votre cible sur LinkedIn"} est aussi prise en compte : « {target} ». Elle se modifie dans le Profil, étape « Vos leads » (ou dans « Mes thématiques »).</p>}
         <div className="flex flex-wrap gap-2 mt-3">
           <button type="button" onClick={saveIcp} disabled={busy || icpSaved} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 disabled:opacity-40" data-testid="leads-icp-save">Enregistrer</button>
-          <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Qualifier avec l'IA (${unscored})` : "Tout est qualifié"}</button>
+          {scoringAvailable && <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Qualifier avec l'IA (${unscored})` : "Tout est qualifié"}</button>}
           <button type="button" onClick={() => setAdding((v) => !v)} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-add"><Plus size={14} /> Ajouter une personne</button>
           {leads.some((l) => !isLinkedInLead(l)) && <button type="button" onClick={download} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-csv"><Download size={14} /> Exporter mes leads saisis</button>}
         </div>
+        {!scoringAvailable && <p className="text-xs text-gray-500 mt-2" data-testid="leads-scoring-off">La qualification par IA et la rédaction de messages d'approche ne sont pas disponibles pour le moment. Vous pouvez suivre vos contacts à la main : statut, notes, export.</p>}
         {error && <p className="text-xs text-red-600 mt-2" data-testid="leads-error">{error}</p>}
       </div>
 
@@ -286,12 +288,12 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
             {shown.map((l, i) => (
               <div key={l.id}>
                 <LeadRowV2 lead={l} index={i} open={openLead === l.id} onToggle={() => setOpenLead(openLead === l.id ? null : l.id)} />
-                <div className={openLead === l.id ? "pb-4" : "hidden"}><LeadCard lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} /></div>
+                <div className={openLead === l.id ? "pb-4" : "hidden"}><LeadCard lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} scoringAvailable={scoringAvailable} /></div>
               </div>
             ))}
           </section>
         )
-      ) : shown.map((l) => <LeadCard key={l.id} lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} />)}
+      ) : shown.map((l) => <LeadCard key={l.id} lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} scoringAvailable={scoringAvailable} />)}
       {v2 && <p className="text-xs text-gray-500 order-7">Un lead est un signal, pas une promesse de vente. Vercéa ne contacte personne à votre place.</p>}
     </main>
   );

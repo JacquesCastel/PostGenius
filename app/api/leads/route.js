@@ -5,6 +5,7 @@ import { checkAccess } from "@/lib/gating";
 import { cleanLeadFields } from "@/lib/leadsText";
 import { purgeExpiredLeads } from "@/lib/leads";
 import { getContextFor } from "@/lib/contexts";
+import { featureEnabled } from "@/lib/compliance";
 
 // Base de leads de l'utilisateur (ou du client dont l'agence ouvre l'espace).
 const MAX_LEADS = 2000;
@@ -30,6 +31,8 @@ export async function GET(req) {
     icp: (ctx ? ctx.leadIcp : user?.leadIcp) ?? "",
     target: (ctx ? ctx.targetAudience : user?.targetAudience) ?? "",
     pageConnected: Boolean(acc?.orgToken),
+    // Qualification par IA et messages d'approche : coupées tant que lib/compliance.js ne les active pas (l'écran masque alors ces boutons)
+    scoringAvailable: featureEnabled("lead_scoring"),
     scopes: [{ id: "main", name: user?.companyName || "Mon activité", kind: "activity", count: countOf.main ?? 0 }, ...contexts.map((c) => ({ ...c, count: countOf[c.id] ?? 0 }))],
   });
 }

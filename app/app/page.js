@@ -9779,7 +9779,7 @@ function BillingView({ user, showToast, focus = null }) {
                       <p className="text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2">Vous n&apos;auriez plus : {lost.join(", ")}.</p>
                     )}
                     {!gains.length && !lost.length && id === "essentiel" && (
-                      <ul className="space-y-1">{["15 posts par mois", "Profil de rédaction et publication sur profil", "Programmation et interactions LinkedIn"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
+                      <ul className="space-y-1">{["15 posts par mois", "Profil de rédaction et publication sur profil", "Programmation de vos publications"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
                     )}
                   </div>
                 );
