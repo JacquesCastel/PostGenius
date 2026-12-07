@@ -9,6 +9,7 @@ import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
 import { produitOuvert } from "@/lib/siteProduit";
 import { agencesOuvert } from "@/lib/siteAgences";
+import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,18 @@ export default async function TarifsPage() {
           {agencesOuvert() && <p className="mt-4 text-[16px] text-[#4A3A50]" data-testid="tarifs-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Découvrir l&apos;offre pour les agences</Link></p>}
           {produitOuvert() && <p className="mt-2 text-[16px] text-[#4A3A50]">Avant de choisir : <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">comment l&apos;outil fonctionne, étape par étape →</Link></p>}
         </div>
+
+        {siteV2Actif() && (
+          <section className="mt-10 mx-auto max-w-[960px]" data-testid="tarifs-univers">
+            <h2 className="font-display text-[26px] sm:text-[30px] text-center">{liaisons("Quelle offre pour quel univers ?")}</h2>
+            <ul className="mt-5 grid gap-4 md:grid-cols-3">
+              <li className="bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Expert</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Essentiel pour démarrer, Pro pour les campagnes, la veille et le contrôle de forme. <Link href="/consultants-experts" className="font-semibold text-[#9E3157]">Voir l&apos;univers Expert</Link></span></li>
+              <li className="bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Agence</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">L&apos;offre Agence : un espace par client, une équipe, la validation client. <Link href="/agences" className="font-semibold text-[#9E3157]">Voir l&apos;univers Agence</Link></span></li>
+              <li className="bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Entreprise</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Pas d&apos;offre tarifée à ce jour : un programme pilote. <Link href="/entreprises" className="font-semibold text-[#9E3157]">Participer au pilote</Link></span></li>
+            </ul>
+            <p className="text-[13px] text-[#6B5A70] text-center mt-3">Les univers ne sont pas des abonnements : ils décrivent des usages. Les offres et les prix sont ceux ci-dessous.</p>
+          </section>
+        )}
 
         {/* Cartes d'offres avec bascule mensuel / annuel */}
         <PricingCards

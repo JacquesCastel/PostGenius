@@ -77,3 +77,12 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - Aucune promesse SSO, gouvernance, certification ou tarif. Les modalités (durée, nombre de places, gratuité) ne sont pas fixées sur la page : « précisées lors de l'échange ».
 - Captures : `captures/entreprises-*.jpg`.
 - À arbitrer : modalités réelles du pilote à publier (durée, places, conditions financières) ; formulaire de contact dédié au pilote (aujourd'hui `/contact` générique) ; le cadre en quatre temps est une proposition de ma part ; vérification du texte de `/securite` (contenu en base, non relu ici).
+
+## S8 — Tarifs, À propos, Contact
+- Approche : ajouts légers, visibles seulement avec le nouveau site (`siteV2Actif()`) ; prix, offres, comparatif, quotas et textes existants inchangés.
+- `/tarifs` : section « Quelle offre pour quel univers ? » (Expert → Essentiel/Pro, Agence → Agence, Entreprise → programme pilote) + mention « les univers ne sont pas des abonnements ». Aucun prix recopié.
+- `/a-propos` : bloc « Bien communiquer commence par bien comprendre. » avec les quatre principes de la plateforme ; le contenu existant (origine, règles, FAQ, éditeur) est conservé.
+- `/contact` : encart « Programme pilote Entreprise ». Formulaire inchangé.
+- `lib/siteInstitutionnel.js` : `/a-propos` et `/legal` suivent désormais aussi `SITE_V2`/`SITE_PREVIEW` (avec le garde-fou « champs à compléter » conservé) : sans ces interrupteurs, comportement identique à avant.
+- Captures : `captures/{tarifs,apropos,contact}-*.jpg`.
+- À arbitrer : formulations des quatre principes sur À propos ; la phrase « Né d'un constat, pas d'une promesse » et l'origine E4 (garder en tête de page ou après le socle ?) ; formulaire de contact avec sujet « Programme pilote » prérempli ; mention « posts LinkedIn » encore présente dans le méta-titre Tarifs et le pied de page (S9).

@@ -190,3 +190,21 @@ test("S7 Entreprises : page de recrutement du pilote, sans promesse SSO/gouverna
   assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance, certification ou tarif");
   assert.match(e, /précisées lors de l'échange/);
 });
+
+test("S8 Tarifs, À propos, Contact : ajouts seulement avec le nouveau site ; prix et comparatif inchangés", () => {
+  const t = read("app/tarifs/page.js");
+  assert.match(t, /siteV2Actif\(\) && \(\s*<section[^>]*data-testid="tarifs-univers"/);
+  assert.match(t, /Les univers ne sont pas des abonnements/);
+  assert.match(t, /<PricingCards/); assert.match(t, /COMPARE\.map/); // offres et comparatif conservés
+  assert.doesNotMatch(t.slice(t.indexOf("tarifs-univers"), t.indexOf("PricingCards")), /\b\d+ ?€/, "aucun prix recopié dans la section ajoutée");
+  const a = read("app/a-propos/page.js");
+  assert.match(a, /Bien communiquer commence par bien comprendre\./);
+  for (const m of ["La communication est le métier.", "L'intelligence est l'outil.", "La connaissance est la matière première.", "La pertinence est la valeur recherchée."]) assert.ok(a.includes(m), m);
+  assert.match(a, /siteV2Actif\(\) && \(\s*<section[^>]*data-testid="apropos-principes"/);
+  const c = read("app/contact/page.js");
+  assert.match(c, /siteV2Actif\(\) && \(\s*<p[^>]*data-testid="contact-pilote"/);
+  assert.doesNotMatch(c, /force-dynamic/, "dynamique via Shell/connection(), comme avant");
+  // les pages institutionnelles suivent l'interrupteur de la refonte, tout en gardant le garde-fou des champs à compléter
+  const i = read("lib/siteInstitutionnel.js");
+  assert.match(i, /ouvert\(env, "SITE_APROPOS"\) && manquants\.length === 0/);
+});

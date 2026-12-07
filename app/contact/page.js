@@ -5,6 +5,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { pick } from "@/lib/access";
 import { BRAND_NAME } from "@/lib/brand";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
 
 export const metadata = {
   title: `Contact — ${BRAND_NAME}`,
@@ -53,6 +54,13 @@ export default function ContactPage() {
               </li>
             ))}
           </ul>
+
+          {siteV2Actif() && (
+            <p className="mt-8 rounded-2xl bg-[#FCF8F5] border border-[#E8DCD8] px-5 py-4 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="contact-pilote">
+              <strong className="block text-[#2E1F33]">Programme pilote Entreprise</strong>
+              Pour participer, écrivez-nous en indiquant « Programme pilote » dans le sujet, et la connaissance que votre organisation voudrait faire parler.
+            </p>
+          )}
 
           <p className="mt-8 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-[#4A3A50]">
             <Mail size={16} className="text-[#C2456F]" /> ou directement :{" "}

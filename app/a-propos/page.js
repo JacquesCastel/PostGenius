@@ -9,6 +9,7 @@ import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { produitOuvert } from "@/lib/siteProduit";
 import { E4 } from "@/lib/e4Page";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,13 @@ const REGLES = [
   ["Publier nos preuves", "Protocole figé avant la génération, empreinte datée, résultats et textes en accès public. Chaque chiffre renvoie à une source.", "#DCE9DF", "#2B5340", "#2F4A3C"],
   ["Ne rien promettre sur la portée", "Ni vues, ni réactions, ni conformité à LinkedIn. Nos contrôles sont des indicateurs, pas des prévisions.", "#FCE6D6", "#8A3B12", "#6E2E0E"],
   ["Vous gardez la main", "Vous relisez et vous validez. Les assistants IA préparent des brouillons, ils ne publient rien.", "#F6E3E0", "#7A2342", "#4A3A50"],
+];
+// Refonte (lot S8) : socle de pensée de la plateforme, affiché seulement quand le nouveau site est actif (SITE_V2 ou SITE_PREVIEW).
+const PRINCIPES = [
+  ["La communication est le métier.", "Celui de nos utilisateurs : experts, agences, organisations."],
+  ["L'intelligence est l'outil.", "Elle propose et rédige ; elle ne décide pas à votre place."],
+  ["La connaissance est la matière première.", "Ce que vous savez, documenté, est ce dont naissent les prises de parole."],
+  ["La pertinence est la valeur recherchée.", "Dire ce qui compte, à la bonne personne, au bon moment."],
 ];
 const Kick = ({ children }) => <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">{children}</p>;
 
@@ -42,10 +50,21 @@ export default function AProposPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
+        {siteV2Actif() && (
+          <section className="pb-12" data-testid="apropos-principes">
+            <div className="entete-centre">
+              <Kick>Notre conviction</Kick>
+              <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Bien communiquer commence par bien comprendre.")}</h1>
+            </div>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PRINCIPES.map(([t, x]) => <li key={t} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}><strong className="block font-display text-[20px] leading-[1.2]">{t}</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-2">{x}</span></li>)}
+            </ul>
+          </section>
+        )}
         <section className="flex flex-wrap gap-12 items-center pb-12">
           <div className="flex-[1_1_520px] min-w-0 entete-centre">
             <Kick>À propos</Kick>
-            <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
+            {(() => { const H = siteV2Actif() ? "h2" : "h1"; return <H className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></H>; })()}
             <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l&apos;avons mesuré, et c&apos;est de là que vient le produit.</p>
           </div>
         </section>
