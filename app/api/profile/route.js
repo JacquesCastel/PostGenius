@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
+import { RISK_FEATURES, featureEnabled } from "@/lib/compliance";
 
 const STRING_FIELDS = [
   "name",
@@ -37,7 +38,9 @@ export async function GET(req) {
   if (!userId) return NextResponse.json({ error: "Non connecté." }, { status: 401 });
 
   const profile = await prisma.user.findUnique({ where: { id: userId }, select: SELECT });
-  return NextResponse.json({ profile });
+  // Disponibilité réelle des fonctions soumises à la passerelle de conformité : même décision que le middleware (featureEnabled), jamais un second réglage.
+  const features = Object.fromEntries(Object.keys(RISK_FEATURES).map((id) => [id, featureEnabled(id)]));
+  return NextResponse.json({ profile, features });
 }
 
 export async function PUT(req) {
