@@ -17,18 +17,16 @@ Règle : **aucune garantie n'est affirmée tant qu'un justificatif n'existe pas.
 
 ## 2. Procédure de contrôle public et de relevé des configurations non secrètes
 Principe : lecture seule, aucune valeur secrète affichée, résultat consigné dans un fichier daté (non commité).
-**Contrôle public** (depuis n'importe quelle machine) :
+**Contrôle public** : le script `scripts/site-public-check.sh` (et `scripts/prod-survey.sh`) se trouve sur la branche `claude/arbitrages-v1-1796644157` (non fusionnée). Depuis un clone de cette branche, n'importe quelle machine :
 ```bash
 scripts/site-public-check.sh https://vercea.app | tee /tmp/site-public-$(date +%F).txt
 ```
-Contrôle attendu : codes HTTP des 33 URL, redirections actives, présence des titres, absence des phrases retirées (leads notés, alertes de commentaires, etc.).
-**Relevé serveur** (sur le serveur, noms seulement, jamais les valeurs secrètes) :
+Contrôle attendu : codes HTTP des URL du site, redirections actives, titres, absence des phrases retirées.
+**Relevé des drapeaux** (noms vérifiés dans le code : `SITE_ACCUEIL`, `SITE_PRODUIT`, `SITE_PREUVES`, `SITE_APROPOS`, `SITE_LEGAL`, `SITE_AGENCES`, `SITE_REDIRECTIONS`, plus `COMPLIANCE_FEATURES`, `AGENCY_AI_MONTHLY_BUDGET_EUR`). Sur le serveur, lecture seule, valeurs non secrètes uniquement :
 ```bash
-cd /opt/postgenius
-docker compose exec -T app sh -c 'for v in SITE_REDIRECTIONS SITE_PRODUIT COMPLIANCE_FEATURES AGENCY_AI_MONTHLY_BUDGET_EUR NODE_ENV; do printf "%s=" "$v"; printenv "$v" | sed "s/^$/(vide)/"; [ -z "$(printenv $v)" ] && echo "(absent)"; done' | tee /tmp/flags-$(date +%F).txt
-grep -c . /tmp/flags-$(date +%F).txt
+cd /opt/postgenius && for v in SITE_ACCUEIL SITE_PRODUIT SITE_PREUVES SITE_APROPOS SITE_LEGAL SITE_AGENCES SITE_REDIRECTIONS COMPLIANCE_FEATURES AGENCY_AI_MONTHLY_BUDGET_EUR; do printf "%s=%s\n" "$v" "$(docker compose exec -T app printenv $v 2>/dev/null || echo '(absent)')"; done | tee /tmp/flags-$(date +%F).txt
 ```
-(Les noms `SITE_*` exacts sont à confirmer dans `lib/siteFlags*` ou la configuration : le relevé ci-dessus liste ceux que je pense présents ; `scripts/prod-survey.sh` fait déjà un relevé plus large : l'exécuter et me transmettre la sortie.)
+Ne jamais coller de clé, mot de passe ni jeton dans le fichier de relevé.
 **Restauration** : procédure de test sur base temporaire Neon (branche) ; ne jamais restaurer sur la production pour tester.
 
 ## 3. Livrable attendu de votre part
