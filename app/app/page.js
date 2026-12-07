@@ -14173,7 +14173,7 @@ function OnboardingFirstPost({ fields, saving, showToast, onFinish, onBack, forC
 const ONBOARDING_STEPS = [
   { kind: "identity", stageId: "identity", short: "Vous", title: "Bienvenue ! Qui êtes-vous ?" },
   { kind: "company", stageId: "audience", short: "Vos sites", title: "Vos sites internet et votre entreprise" },
-  { kind: "lead", stageId: "leads", short: "Cible et contacts", title: "Qui voulez-vous atteindre ?" },
+  { kind: "lead", stageId: "leads", short: "Votre cible", title: "Qui voulez-vous atteindre ?" },
   { kind: "voice", stageId: "voice", short: "Votre voix", title: "Votre façon d'écrire" },
   { kind: "where", stageId: null, short: "Où publier", title: "Où voulez-vous publier ?" }, // maquette 2 : profil, page entreprise facultative
   { kind: "firstpost", stageId: null, short: "Premier post", title: "Votre premier post" }, // écran final : le copilote écrit sous les yeux du client
@@ -14423,7 +14423,7 @@ function OnboardingRecap({ fields, user, linkedinConnected, pageConnected, onDon
     ["Votre entreprise", [texte(fields.companyName), texte(fields.website)].filter(Boolean).join(" · ")],
     ["Votre activité", texte(fields.businessDescription)],
     ["Votre cible", texte(fields.targetAudience)],
-    ["Un bon lead pour vous", texte(fields.leadIcp)],
+    ["Un bon contact pour vous", texte(fields.leadIcp)],
     ["Vos thématiques", texte(fields.themes)],
     ["Votre voix", [texte(fields.tone), texte(fields.styleNotes, 120)].filter(Boolean).join(" · ")],
     ["LinkedIn", [linkedinConnected ? "Profil connecté" : "Profil à connecter plus tard", pageConnected ? "Page connectée" : null].filter(Boolean).join(" · ")],
@@ -14933,7 +14933,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-1.5">
-                  {me("Qu'est-ce qu'un bon lead pour vous ?", "Qu'est-ce qu'un bon lead pour lui ?")} <span className="text-gray-400 font-normal">(facultatif)</span>
+                  {me("Qu'est-ce qu'un bon contact pour vous ?", "Qu'est-ce qu'un bon contact pour lui ?")} <span className="text-gray-400 font-normal">(facultatif)</span>
                 </label>
                 <textarea
                   rows={3}
@@ -18638,7 +18638,7 @@ function ThemeChooser({ themes, full, showToast, onClose, onStart, onMomentCreat
               <h3 className="text-xl font-extrabold">Une entreprise</h3>
               <p className="text-sm text-gray-700 leading-relaxed">Une société dont vous parlez sur LinkedIn. Vous donnez son site internet, le copilote le lit, vous confirmez.</p>
               <p className="text-[13px] text-gray-500 italic">Ex. : Atelier RH, mon cabinet, une société que je dirige aussi.</p>
-              <p className="text-[13px] text-gray-500">On vous demande : le site, la cible, le « bon lead », vos posts.</p>
+              <p className="text-[13px] text-gray-500">On vous demande : le site, la cible, le « bon contact », vos posts.</p>
               <button type="button" onClick={() => onStart("activity", copy)} data-testid="context-kind-activity" className="mt-auto self-start bg-[#d63b42] hover:bg-[#b3282f] text-white font-bold text-sm px-5 py-2.5 rounded-xl">Saisir le site internet</button>
             </div>
             <div className="border border-gray-200 rounded-2xl p-5 flex flex-col gap-2.5">
@@ -18838,7 +18838,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
           </button>
         );
       })}
-      <p className="mx-2.5 mt-2.5 mb-1 text-xs text-gray-500 leading-snug">{personal ? "Mêmes cinq étapes, questions adaptées : ni entreprise, ni cible commerciale." : "Rien n'est perdu par rapport au parcours actuel : site, cible, bon lead, anciens posts, analyse."}</p>
+      <p className="mx-2.5 mt-2.5 mb-1 text-xs text-gray-500 leading-snug">{personal ? "Mêmes cinq étapes, questions adaptées : ni entreprise, ni cible commerciale." : "Rien n'est perdu par rapport au parcours actuel : site, cible, bon contact, anciens posts, analyse."}</p>
     </div>
   );
   const card = "bg-white border border-gray-100 rounded-2xl p-5";
@@ -18921,7 +18921,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <>
                 <div>
                   <h1 className="text-2xl font-extrabold">{personal ? "Votre audience" : "Cible et leads"}</h1>
-                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon lead ? Cette description vous sert de repère pour suivre vos contacts."}</p>
+                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon contact ? Cette description vous sert de repère pour suivre vos contacts."}</p>
                 </div>
                 <div>
                   <label className={lbl}>{personal ? "Votre audience" : "Cible sur LinkedIn"}</label>
@@ -18930,7 +18930,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
                 </div>
                 {!personal && (
                   <div>
-                    <label className={lbl}>Qu&apos;est-ce qu&apos;un bon lead pour cette entreprise ? <span className="font-normal text-gray-400">(facultatif)</span></label>
+                    <label className={lbl}>Qu&apos;est-ce qu&apos;un bon contact pour cette entreprise ? <span className="font-normal text-gray-400">(facultatif)</span></label>
                     <textarea rows={3} value={f.leadIcp} onChange={(e) => set("leadIcp", e.target.value)} placeholder="DRH ou dirigeant d'une PME de 20 à 200 salariés, qui parle de marque employeur ou pose une question sur l'offre" className={inputCls} data-testid="context-leadicp" />
                     <p className={exCls}>Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Quand quelqu&apos;un commente un post publié pour cette entreprise, l&apos;IA le compare à cette description et à la cible, et le note. Aucun message n&apos;est envoyé.</p>
                   </div>
@@ -19013,7 +19013,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
           {step === "about" && !personal && (
             <>
               <div className={card}><p className={sideTitle}>Ce que le copilote comprend</p><p className="text-[13px] text-gray-700 leading-relaxed">{f.name && f.businessDescription ? `« ${f.name} : ${f.businessDescription.slice(0, 160)}${f.businessDescription.length > 160 ? "…" : ""} »` : "Il se complète en direct à mesure que vous écrivez."}</p></div>
-              <div className={card}><p className={sideTitle}>Étape 3 : cible et contacts</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon lead ? ». Cette description vous sert de repère pour suivre vos contacts.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
+              <div className={card}><p className={sideTitle}>Étape 3 : votre cible</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon contact ? ». Cette description vous sert de repère pour suivre vos contacts.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
             </>
           )}
           {step === "about" && personal && (
@@ -19027,7 +19027,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <div className={card}><p className={sideTitle}>Étape 3 : votre audience</p><p className="text-[13px] text-gray-700 leading-relaxed">Votre réseau, d&apos;autres indépendants, d&apos;anciens collègues ? Une phrase suffit.</p></div>
             </>
           )}
-          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon lead » vous sert de repère pour suivre vos contacts."}</p></div>}
+          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon contact » vous sert de repère pour suivre vos contacts."}</p></div>}
           {step === "voice" && <div className={card}><p className={sideTitle}>À savoir</p><p className="text-[13px] text-gray-700 leading-relaxed">Vos anciens posts valent pour toutes vos thématiques. La ligne éditoriale{!personal ? " et la voix de la marque" : ""} sont propres à celle-ci.</p></div>}
           {step === "data" && (id || isMain) && (
             <div className={card} data-testid="theme-engine">
@@ -19599,7 +19599,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                   <ProfileField id="field-targetAudience" label="Cible sur LinkedIn" why="Un post écrit pour « tout le monde » ne touche personne. Précisez la fonction et le secteur de ceux que vous voulez atteindre." example="DRH et directeurs de la communication d'ETI industrielles">
                     <input type="text" value={fields.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} placeholder="ex : dirigeants de PME, DAF, DSI" className={input} />
                   </ProfileField>
-                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon lead" hint="(facultatif)" why="La personne que vous aimeriez voir devenir cliente : fonction, taille d'entreprise, secteur, signaux d'intérêt. Elle sert de repère pour suivre vos contacts." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
+                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon contact" hint="(facultatif)" why="La personne que vous aimeriez voir devenir cliente : fonction, taille d'entreprise, secteur, signaux d'intérêt. Elle sert de repère pour suivre vos contacts." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
                     <textarea rows={3} value={fields.leadIcp} onChange={(e) => set("leadIcp", e.target.value)} maxLength={800} placeholder="ex : DRH de PME qui cherchent à développer leur marque employeur" className={input} />
                   </ProfileField>
                 </div>
