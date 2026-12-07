@@ -47,7 +47,7 @@ export async function POST(req) {
   const f = cleanLeadFields(raw);
   const ctxId = raw?.contextId && raw.contextId !== "main" ? (await getContextFor(userId, String(raw.contextId)))?.id ?? null : null;
   if (!f.name && !f.commentText) return NextResponse.json({ error: "Indiquez au moins un nom." }, { status: 400 });
-  if ((await prisma.lead.count({ where: { userId } })) >= MAX_LEADS) return NextResponse.json({ error: "Base de leads pleine." }, { status: 409 });
+  if ((await prisma.lead.count({ where: { userId } })) >= MAX_LEADS) return NextResponse.json({ error: "Base de contacts pleine." }, { status: 409 });
   const lead = await prisma.lead.create({ data: { userId, source: "manual", ...f, contextId: ctxId } });
   return NextResponse.json({ lead }, { status: 201 });
 }
