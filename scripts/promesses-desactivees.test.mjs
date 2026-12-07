@@ -10,7 +10,7 @@ const PUBLIC = [
   "components/home/LegacyHome.js", "app/fonctionnalites/page.js", "app/comment-ca-marche/page.js",
   "lib/planFeatures.js", "lib/landing.js", "app/api/chat/route.js",
   "components/home/HomeV3.js", "components/site/CapitalIllustration.js", "components/site/EnConstruction.js",
-  "app/consultants-experts/page.js", "components/site/AgencesV3.js", "components/site/ProduitV3.js", "components/site/MethodeV3.js", "components/site/PreuvesV3.js", "components/site/DemonstrationsV3.js", "components/site/BandeauNiveau.js",
+  "app/consultants-experts/page.js", "components/site/AgencesV3.js", "components/site/ProduitV3.js", "components/site/MethodeV3.js", "components/site/PreuvesV3.js", "components/site/DemonstrationsV3.js", "components/site/EntreprisesV3.js", "components/site/BandeauNiveau.js",
 ];
 // Formulations qui promettent la fonction. Les interdits explicites de l'assistant (« Ne dis pas que… ») sont retirés avant l'analyse.
 const PROMESSES = [

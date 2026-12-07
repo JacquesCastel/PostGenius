@@ -71,3 +71,9 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - Toutes les données sont fictives et le disent (avertissement en tête, pastille « Exemple fictif · scénario préparé ») ; aucune génération sur la page ; étapes fondées sur des fonctions disponibles. Pas de captures produit réelles : à ajouter si vous en fournissez de propres (données de démonstration).
 - Captures : `captures/demonstrations-*.jpg`.
 - À arbitrer : personnages et entreprises fictifs (Camille Roussel, Cap Nord) ; ordre Expert puis Agence ; souhait ou non de vraies captures d'écran du produit.
+
+## S7 — Entreprises (programme pilote)
+- `/entreprises` (`components/site/EntreprisesV3.js`) : problématique, capacités éditoriales disponibles, cadre d'expérimentation, objectifs, conditions de participation, engagements vérifiés (OAuth LinkedIn sans mot de passe, dictée non conservée, validation avant envoi, ni SOC 2 ni ISO 27001), « ce que nous ne proposons pas » (SSO, droits fins, offre tarifée). CTA « Participer au programme pilote » → `/contact`.
+- Aucune promesse SSO, gouvernance, certification ou tarif. Les modalités (durée, nombre de places, gratuité) ne sont pas fixées sur la page : « précisées lors de l'échange ».
+- Captures : `captures/entreprises-*.jpg`.
+- À arbitrer : modalités réelles du pilote à publier (durée, places, conditions financières) ; formulaire de contact dédié au pilote (aujourd'hui `/contact` générique) ; le cadre en quatre temps est une proposition de ma part ; vérification du texte de `/securite` (contenu en base, non relu ici).

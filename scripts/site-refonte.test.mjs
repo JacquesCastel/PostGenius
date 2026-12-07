@@ -177,3 +177,16 @@ test("S6 Démonstrations : deux scénarios (Expert puis Agence), données fictiv
   assert.doesNotMatch(d, /fetch\(|generate|openai|anthropic/i, "aucun appel IA public");
   assert.doesNotMatch(d, /\b\d+ ?€|gagnez|économis|viral|x ?\d\b/i);
 });
+
+test("S7 Entreprises : page de recrutement du pilote, sans promesse SSO/gouvernance/tarif", () => {
+  const p = read("app/entreprises/page.js");
+  assert.match(p, /if \(!entreprisesOuvert\(\)\) notFound\(\);\s*return <EntreprisesV3 \/>;/);
+  const e = read("components/site/EntreprisesV3.js");
+  const ids = ["entreprises-probleme", "entreprises-capacites", "entreprises-cadre", "entreprises-objectifs", "entreprises-conditions", "entreprises-securite"].map((i) => e.indexOf(i));
+  assert.ok(ids.every((x, i) => x > 0 && (i === 0 || x > ids[i - 1])), "ordre : problématique, capacités, cadre, objectifs, conditions, sécurité");
+  assert.match(e, /Participer au programme pilote/);
+  assert.match(e, /Pas de connexion unique \(SSO\)/);
+  assert.match(e, /ni ISO 27001/);
+  assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance, certification ou tarif");
+  assert.match(e, /précisées lors de l'échange/);
+});
