@@ -9,7 +9,7 @@ import { colonnesPied, TOUT_OUVERT } from "@/lib/siteNav";
 // Sans colonnes fournies : l'ancien pied de page garde les pages historiques ; le pied « v2 » (écran de connexion de l'application, qui ne peut
 // pas lire les interrupteurs du serveur) affiche le nouveau site complet, dont toutes les pages sont ouvertes en production.
 const COLONNES_V2 = colonnesPied(TOUT_OUVERT);
-export default function SiteFooter({ variant = "classic", colonnes = variant === "v2" ? COLONNES_V2 : colonnesPied({}) } = {}) {
+export default function SiteFooter({ variant = "classic", colonnes = variant === "v2" ? COLONNES_V2 : colonnesPied({}), refonte = false } = {}) {
   if (variant === "v2") {
     const link = "text-[#6B5A70] hover:text-[#9E3157] transition-colors";
     return (
@@ -18,7 +18,7 @@ export default function SiteFooter({ variant = "classic", colonnes = variant ===
           <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-12 flex flex-wrap gap-12 justify-between">
             <div className="flex-1 min-w-[240px]">
               <div className="flex items-center gap-2.5"><BrandMark size={32} /><BrandName className="font-display text-2xl font-medium text-[#2E1F33]" /></div>
-              <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#6B5A70]">Votre expertise, vos mots, vos posts : des publications LinkedIn écrites à partir de ce que vous savez.</p>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#6B5A70]">{refonte ? "Bien communiquer commence par bien comprendre." : "Votre expertise, vos mots, vos posts : des publications LinkedIn écrites à partir de ce que vous savez."}</p>
             </div>
             {[["Produit", "Produit", colonnes.produit], ["Ressources", "Ressources", colonnes.ressources], ["Société", "Société", colonnes.societe], ["Informations légales", "Informations légales", colonnes.legal]]
               .filter(([, , liens]) => liens.length > 0)

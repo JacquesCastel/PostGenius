@@ -16,7 +16,7 @@ export default async function Shell({ children, mainClassName = "" }) {
     <div className="min-h-screen flex flex-col bg-[#FCF8F5] text-[#2E1F33] font-body-v2 antialiased">
       <SiteHeader variant="v2" nav={navEntete(ouvertures)} />
       <main className={`flex-1 w-full page-v2 ${mainClassName}`}>{children}</main>
-      <SiteFooter variant="v2" colonnes={colonnesPied(ouvertures)} />
+      <SiteFooter variant="v2" colonnes={colonnesPied(ouvertures)} refonte={Boolean(ouvertures.v2)} />
     </div>
   );
 }

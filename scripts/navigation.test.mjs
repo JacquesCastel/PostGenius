@@ -71,7 +71,7 @@ test("câblage : l'ancien style est inchangé ; le gabarit v2 lit les ouvertures
 test("le lien « À propos » vérifie les champs, pas seulement l'interrupteur ; /legal lit les textes seulement si SITE_LEGAL=1", () => {
   assert.match(read("lib/siteNav.js"), /aProposOuvert\(env, champsManquants\(aPropos\)\)/);
   const srv = read("lib/siteNavServer.js");
-  assert.match(srv, /if \(process\.env\.SITE_LEGAL === "1"\)/);
+  assert.match(srv, /if \(ouvert\(process\.env, "SITE_LEGAL"\)\)/); // SITE_LEGAL=1, ou nouveau site actif
   assert.match(srv, /catch \{[\s\S]*À COMPLÉTER/, "en cas d'erreur de lecture, pas de lien");
 });
 
