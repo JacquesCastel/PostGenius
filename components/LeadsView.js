@@ -216,7 +216,9 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
             return [
               ["Nouveaux", String(leads.filter((l) => l.status === "new").length), "à traiter", "#9e3157"],
               ["Contactés", String(leads.filter((l) => l.status === "contacted").length), "par vos soins", "#2b5340"],
-              ["Niveau le plus fréquent", top ? LEVEL_LABEL[top[0]] : "–", top ? `${top[1]} lead${top[1] > 1 ? "s" : ""} noté${top[1] > 1 ? "s" : ""}` : "pas encore de lead noté", "#8a3b12"],
+              scoringAvailable
+                ? ["Niveau le plus fréquent", top ? LEVEL_LABEL[top[0]] : "–", top ? `${top[1]} lead${top[1] > 1 ? "s" : ""} noté${top[1] > 1 ? "s" : ""}` : "pas encore de lead noté", "#8a3b12"]
+                : ["Contacts suivis", String(leads.length), "dans votre base", "#8a3b12"],
             ].map(([label, value, sub, color]) => (
               <section key={label} className="app-card px-5 py-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
@@ -227,13 +229,15 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
           })()}
         </div>
       )}
-      <div className={`bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 ${v2 ? "order-6" : ""}`} data-testid="leads-retention-notice">
+      {leads.some(isLinkedInLead) && <div className={`bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 ${v2 ? "order-6" : ""}`} data-testid="leads-retention-notice">
         <p className="font-semibold mb-1">Données reçues de LinkedIn : conservation limitée</p>
         <p>Les règles de LinkedIn n&apos;autorisent à garder le profil d&apos;un commentateur que <strong>24 heures</strong> et son commentaire que <strong>48 heures</strong>. Passé ce délai, Vercéa les efface automatiquement, avec la note de l&apos;IA, et ne permet pas de les exporter. Les leads que vous saisissez vous-même sont conservés tant que vous le souhaitez.</p>
-      </div>
+      </div>}
       <div className={`${card} ${v2 ? "order-5" : ""}`}>
         <p className="text-sm font-semibold flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /> {v2 ? "Suivre vos contacts" : "Base de contacts"}</p>
-        <p className="text-xs text-gray-400 mt-1">Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. L&apos;IA les note selon votre client idéal. Vercéa n&apos;envoie aucun message : le contact reste entre vos mains.</p>
+        <p className="text-xs text-gray-400 mt-1">{scoringAvailable
+          ? "Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. L'IA les note selon votre client idéal. Vercéa n'envoie aucun message : le contact reste entre vos mains."
+          : "Ajoutez à la main les personnes qui comptent pour vous, avec un statut et des notes, et exportez-les quand vous voulez. Vercéa n'envoie aucun message : le contact reste entre vos mains."}</p>
         {scopes.length > 1 && (
           <div className="flex flex-wrap gap-1.5 mt-4" data-testid="leads-scopes" role="tablist" aria-label="Thématique">
             {scopes.map((s) => (
@@ -279,7 +283,9 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
 
       {data && !leads.length && (
         <div className={`${card} text-sm text-gray-500 ${v2 ? "order-3" : ""}`} data-testid="leads-empty">
-          Aucun lead pour l&apos;instant. {data.pageConnected ? "Dès qu'une personne commente votre page, elle apparaît ici (lecture toutes les 30 minutes environ)." : "Connectez votre page entreprise (écran Connexions) pour récupérer automatiquement les commentaires, ou ajoutez une personne à la main."}
+          {scoringAvailable
+            ? <>Aucun lead pour l&apos;instant. {data.pageConnected ? "Dès qu'une personne commente votre page, elle apparaît ici (lecture toutes les 30 minutes environ)." : "Connectez votre page entreprise (écran Connexions) pour récupérer automatiquement les commentaires, ou ajoutez une personne à la main."}</>
+            : <>Aucun contact pour l&apos;instant. Ajoutez à la main les personnes que vous voulez suivre : statut, notes, export.</>}
         </div>
       )}
       {v2 ? (
