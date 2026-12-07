@@ -1121,6 +1121,8 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
   const [sending, setSending] = useState(false);
   // Suggestions de réponse par l'IA : proposées pour un commentaire, jamais envoyées sans clic
   const [suggest, setSuggest] = useState(null); // { id, loading, replies, error }
+  const { features = {} } = useContext(EntreprisesCtx);
+  const canSuggest = features.comment_reply_ai === true; // suggestion de réponse par l'IA : fonction soumise à la passerelle de conformité
   const [replyTo, setReplyTo] = useState(null); // commentaire auquel la réponse en cours répond (fil de discussion)
   // Profil personnel : LinkedIn ne permet pas de lire les commentaires. On répond depuis le lien du commentaire (copié sur LinkedIn)
   // et, si on colle aussi son texte, l'IA propose des réponses.
@@ -1253,8 +1255,8 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
                 {link.trim() && (linkUrn
                   ? <p className="text-[11px] text-green-700 flex items-center gap-1" data-testid="comment-link-ok"><Check size={12} /> Commentaire reconnu : votre réponse partira juste en dessous.</p>
                   : <p className="text-[11px] text-red-600" data-testid="comment-link-bad">Lien non reconnu : copiez le lien du <em>commentaire</em> (« … » à côté de lui), pas celui du post.</p>)}
-                <textarea value={pasted} onChange={(e) => setPasted(e.target.value.slice(0, 1250))} rows={2} placeholder="Texte du commentaire (pour proposer des réponses)" data-testid="comment-pasted" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] resize-y" />
-                <button type="button" onClick={() => suggestReplies({ id: "manual", text: pasted })} disabled={!pasted.trim() || suggest?.loading} data-testid="comment-suggest-manual" className="text-xs font-semibold text-[#ff5a5f] hover:underline disabled:opacity-40">Proposer des réponses</button>
+                {canSuggest && <textarea value={pasted} onChange={(e) => setPasted(e.target.value.slice(0, 1250))} rows={2} placeholder="Texte du commentaire (pour proposer des réponses)" data-testid="comment-pasted" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] resize-y" />}
+                {canSuggest && <button type="button" onClick={() => suggestReplies({ id: "manual", text: pasted })} disabled={!pasted.trim() || suggest?.loading} data-testid="comment-suggest-manual" className="text-xs font-semibold text-[#ff5a5f] hover:underline disabled:opacity-40">Proposer des réponses</button>}
                 {suggest?.id === "manual" && (
                   <div className="space-y-1.5" data-testid="comment-suggestions">
                     {suggest.loading && <p className="text-[11px] text-gray-400 flex items-center gap-1.5"><RefreshCw size={11} className="animate-spin" /> Rédaction des réponses…</p>}
@@ -1282,7 +1284,7 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
               )}
               <div className="flex gap-3 flex-wrap">
                 {onIntegrate && <button type="button" onClick={() => onIntegrate(c.text)} data-testid="comment-integrate" className="mt-1.5 text-[11px] text-[#0a66c2] hover:underline">Intégrer dans le post →</button>}
-                <button type="button" onClick={() => suggestReplies(c)} disabled={suggest?.loading} data-testid="comment-suggest" className="mt-1.5 text-[11px] text-[#ff5a5f] hover:underline disabled:opacity-50">Proposer une réponse</button>
+                {canSuggest && <button type="button" onClick={() => suggestReplies(c)} disabled={suggest?.loading} data-testid="comment-suggest" className="mt-1.5 text-[11px] text-[#ff5a5f] hover:underline disabled:opacity-50">Proposer une réponse</button>}
               </div>
               {suggest?.id === c.id && (
                 <div className="mt-2 space-y-1.5" data-testid="comment-suggestions">
@@ -13344,6 +13346,7 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
   const [pLoading, setPLoading] = useState(false);
   const [inter, setInter] = useState(null); // résumé des commentaires/réactions envoyés
   const [showEngage, setShowEngage] = useState(false);
+  const { features = {} } = useContext(EntreprisesCtx);
   const [commentsFor, setCommentsFor] = useState(null); // post dont on ouvre les commentaires
   const [social, setSocial] = useState(null); // compteurs réactions/commentaires du profil perso, via l'API v2
 
@@ -13783,15 +13786,15 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
           <h3 className="font-semibold text-base flex items-center gap-2">
             <MessageSquare size={16} className="text-[#ff5a5f]" /> Commentaires et réactions
           </h3>
-          <button
+          {features.auto_engagement === true && <button
             onClick={() => setShowEngage((v) => !v)}
             className="text-xs bg-[#ff5a5f] hover:bg-[#f63d44] text-white font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
           >
             <ThumbsUp size={12} /> {showEngage ? "Masquer" : "Réagir ou commenter un post"}
-          </button>
+          </button>}
         </div>
 
-        {showEngage && (
+        {showEngage && features.auto_engagement === true && (
           <div className="mb-4">
             <EngageView embedded linkedin={linkedin} showToast={showToast} onConnect={onConnect} onSent={loadInter} />
           </div>
@@ -14170,7 +14173,7 @@ function OnboardingFirstPost({ fields, saving, showToast, onFinish, onBack, forC
 const ONBOARDING_STEPS = [
   { kind: "identity", stageId: "identity", short: "Vous", title: "Bienvenue ! Qui êtes-vous ?" },
   { kind: "company", stageId: "audience", short: "Vos sites", title: "Vos sites internet et votre entreprise" },
-  { kind: "lead", stageId: "leads", short: "Cible et leads", title: "Qui voulez-vous atteindre ?" },
+  { kind: "lead", stageId: "leads", short: "Cible et contacts", title: "Qui voulez-vous atteindre ?" },
   { kind: "voice", stageId: "voice", short: "Votre voix", title: "Votre façon d'écrire" },
   { kind: "where", stageId: null, short: "Où publier", title: "Où voulez-vous publier ?" }, // maquette 2 : profil, page entreprise facultative
   { kind: "firstpost", stageId: null, short: "Premier post", title: "Votre premier post" }, // écran final : le copilote écrit sous les yeux du client
@@ -14179,7 +14182,7 @@ const ONBOARDING_STEPS = [
 // Agence : un client est d'abord une entreprise (sa page LinkedIn) ; la personne éventuelle vient en dernier.
 const ONBOARDING_CLIENT_STEPS = [
   { kind: "company", stageId: "audience", short: "Entreprise", title: "Son entreprise" },
-  { kind: "lead", stageId: "leads", short: "Leads", title: "Qui veut-il atteindre ?" },
+  { kind: "lead", stageId: "leads", short: "Contacts", title: "Qui veut-il atteindre ?" },
   { kind: "voice", stageId: "voice", short: "Sa voix", title: "Sa façon d'écrire" },
   { kind: "page", stageId: null, short: "Page LinkedIn", title: "Sa page LinkedIn" },
   { kind: "firstpost", stageId: null, short: "Premier post", title: "Son premier post" },
@@ -19590,13 +19593,13 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                 </div>
               )}
 
-              {/* Leads : la cible et ce qui fait un bon lead (la note des leads de la page s'appuie dessus) */}
+              {/* Contacts : la cible et ce qui fait un bon contact (repère pour le suivi manuel) */}
               {stage.id === "leads" && (
                 <div className="space-y-4">
                   <ProfileField id="field-targetAudience" label="Cible sur LinkedIn" why="Un post écrit pour « tout le monde » ne touche personne. Précisez la fonction et le secteur de ceux que vous voulez atteindre." example="DRH et directeurs de la communication d'ETI industrielles">
                     <input type="text" value={fields.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} placeholder="ex : dirigeants de PME, DAF, DSI" className={input} />
                   </ProfileField>
-                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon lead" hint="(facultatif)" why="Quand quelqu'un commente votre page, l'IA compare la personne à cette description et la note dans votre base de leads : fonction, taille d'entreprise, secteur, signaux d'intérêt." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
+                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon lead" hint="(facultatif)" why="La personne que vous aimeriez voir devenir cliente : fonction, taille d'entreprise, secteur, signaux d'intérêt. Elle sert de repère pour suivre vos contacts." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
                     <textarea rows={3} value={fields.leadIcp} onChange={(e) => set("leadIcp", e.target.value)} maxLength={800} placeholder="ex : DRH de PME qui cherchent à développer leur marque employeur" className={input} />
                   </ProfileField>
                 </div>
@@ -20656,6 +20659,8 @@ export default function Home() {
   const [pair, setPair] = useState(null); // [{ target, result, history }] une fois générées
   const [pairTab, setPairTab] = useState(0);
   const [profile, setProfile] = useState(null);
+  // Disponibilité réelle des fonctions soumises à la passerelle de conformité (calculée côté serveur par featureEnabled) ; absent = indisponible.
+  const [features, setFeatures] = useState({});
   // Plusieurs thématiques : « Mon activité » est celle du profil, les autres viennent de /api/contexts
   const [contexts, setContexts] = useState([]);
   const [activeContextId, setActiveContextId] = useState(null); // null = mon activité
@@ -20855,6 +20860,7 @@ export default function Home() {
     fetch("/api/profile")
       .then((r) => r.json())
       .then((d) => {
+        setFeatures(d.features ?? {});
         if (!d.profile) return;
         setProfile(d.profile);
         // Pré-remplissage du générateur depuis le profil
@@ -22132,8 +22138,8 @@ export default function Home() {
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
         { id: "history", label: "Posts", icon: History, badge: drafts.length || null, group: "Piloter" },
-        { id: "engage", label: "Interagir", icon: ThumbsUp, group: "Piloter" },
-        { id: "leads", label: "Leads", icon: Users, group: "Piloter" },
+        { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
+        { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
         { id: "profile", label: "Profil du client", icon: UserRound, group: "Client" },
@@ -22148,8 +22154,8 @@ export default function Home() {
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
         { id: "history", label: "Mes posts", icon: History, badge: drafts.length || null, group: "Piloter" },
-        { id: "engage", label: "Interagir", icon: ThumbsUp, group: "Piloter" },
-        { id: "leads", label: "Leads", icon: Users, group: "Piloter" },
+        { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
+        { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
         ...(user.plan === "agence"
@@ -22192,13 +22198,13 @@ export default function Home() {
     repurpose: "Seconde vie d'un contenu",
     create: "Créer un post",
     history: "Mes posts",
-    engage: v2Shell ? "Réponses à traiter" : "Interagir sur LinkedIn",
+    engage: v2Shell ? "Réponses à traiter" : (features.auto_engagement === true ? "Interagir sur LinkedIn" : "Commentaires"),
     campaigns: "Campagnes",
     datalake: v2Shell ? "Mes sources" : "Datalake éditorial",
     interview: "Interview guidée",
     events: "Événements",
     stats: v2Shell ? "Mes résultats" : "Statistiques",
-    ...(v2Shell ? { copilot: "Mon copilote", leads: "Leads" } : {}),
+    ...(v2Shell ? { copilot: "Mon copilote", leads: "Contacts" } : { leads: "Contacts" }),
     billing: "Abonnement",
     profile: "Mon profil",
     themes: "Mes thématiques",
@@ -22347,7 +22353,7 @@ export default function Home() {
   // overflow-x-clip et non -hidden : hidden ferait de la racine un conteneur de défilement et
   // casserait position: sticky (barre latérale, barres d'actions).
   return (
-    <EntreprisesCtx.Provider value={{ contexts, moments, activeContextId, activeContext, chooseContext }}>
+    <EntreprisesCtx.Provider value={{ contexts, moments, activeContextId, activeContext, chooseContext, features }}>
     <div className={`min-h-screen flex overflow-x-clip ${v2Shell ? "app-v2" : ""}`}>
       <MaintenanceBanner />
       {/* Tutoriel de première connexion */}
@@ -24691,7 +24697,7 @@ export default function Home() {
           payload={sharePayload}
           activeContextId={activeContextId}
           showToast={showToast}
-          onEngage={(u) => { setEngagePost(u); setEngageComment(""); closeShare("engage"); }}
+          canEngage={features.auto_engagement === true} onEngage={(u) => { setEngagePost(u); setEngageComment(""); closeShare("engage"); }}
           onWrite={(data) => { setSource(data); setSourceMode("link"); setGenMode("single"); closeShare("create"); showToast("Matière chargée ✓"); }}
           onGoDatalake={() => closeShare("datalake")}
           onDone={() => closeShare("dashboard")}
@@ -24699,7 +24705,11 @@ export default function Home() {
       ) : view === "engage" ? (
         <>
         {v2Shell && <CommentsToHandleV2 drafts={drafts} linkedin={linkedin} orgs={orgs} userKey={user?.id ?? user?.email} onReply={(d) => setCommentsDraft(d)} onGoConnections={() => setView("connections")} />}
+        {features.auto_engagement === true ? (
         <EngageView linkedin={linkedin} showToast={showToast} onConnect={() => setView("connections")} initialPost={engagePost} initialComment={engageComment} initialQuote={engageQuote} onPostUsed={() => { setEngagePost(""); setEngageComment(""); setEngageQuote(""); }} />
+        ) : (
+        <p className="max-w-5xl mx-auto px-6 pt-4 text-sm text-gray-600" data-testid="engage-off">Réagir ou commenter les publications d&apos;autres personnes n&apos;est pas disponible pour le moment. Pour répondre à un commentaire reçu sous l&apos;un de vos posts, ouvrez ce post dans « Mes posts ».</p>
+        )}
         </>
       ) : view === "stats" ? (
         <StatsView v2={v2Shell} linkedin={linkedin} orgs={orgs} profile={profile} drafts={drafts} showToast={showToast} onConnect={() => setView("connections")} />
