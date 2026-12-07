@@ -59,6 +59,28 @@ ol,ul{margin:6px 0 0;padding-left:20px}
   <p class="note">Maturité affichée honnêtement par pôle. Aucune capacité désactivée (leads notés, alertes de page, suggestions de réponse, engagement). « Assistance à la construction de la stratégie » : absente du site (horizon futur).</p>
 </div>
 
+<h2>2 bis. Agences <span class="url">/agences</span> <span class="tag ok">existe (fermée par SITE_AGENCES)</span> <span class="tag">priorité S1</span></h2>
+<p class="lead">Évolution de la page existante (<code>app/agences/page.js</code>, 4 blocs « espace client / validation / équipe / rapport » + offre). Les textes ci-dessous sont <b>PROVISOIRES</b> : la hiérarchie des messages et la signature relèvent de ChatGPT (D7). Charte, composants (<code>Shell</code>, cartes arrondies, <code>font-display</code>) et URL conservés.</p>
+<div class="page">
+  <div class="blk hero"><h3>Premier écran <span class="tag fut">texte provisoire</span></h3><b>[Provisoire] Ce que vous savez d'un client ne doit plus se perdre d'une publication à l'autre.</b><br>Sous-texte : la mémoire de chaque client, sa voix, ses règles, au service de chaque post. CTA : essai gratuit · parler de votre agence.</div>
+  <div class="blk"><h3>1. Le problème d'abord</h3>Trois situations d'agence, sans fonctionnalité : le brief qui s'évapore entre le rendez-vous et la rédaction ; des posts interchangeables d'un client à l'autre ; la validation qui s'étire par e-mail.</div>
+  <div class="row">
+    <div class="blk"><h3>2. Capitaliser la connaissance client</h3>Une base par client (sources, faits, documents, dictées) qui s'enrichit et sert chaque publication.</div>
+    <div class="blk"><h3>3. Singularité éditoriale</h3>La voix et les positions de chaque client, distinctes ; l'agence garde son savoir-faire.</div>
+    <div class="blk"><h3>4. Du brief à la production</h3>Continuité : ce qui est dit dans le brief se retrouve dans le post, avec les sources visibles.</div>
+  </div>
+  <div class="row">
+    <div class="blk"><h3>5. Organisation multiclient</h3>Un espace par client, quotas par client, affectation et cloisonnement de l'équipe.</div>
+    <div class="blk"><h3>6. Collaboration et validation</h3>Relecture interne, lien privé de validation client sans compte, relances, retours tracés.</div>
+    <div class="blk"><h3>7. Pilotage des prestations</h3>Récapitulatif quotidien, alertes d'échec, rapport mensuel par client partageable.</div>
+  </div>
+  <div class="blk"><h3>8. Démonstration</h3>Scénario agence fictif (/demonstrations#agence) : un client, une mémoire, la validation par lien, le cloisonnement.</div>
+  <div class="blk"><h3>9. Preuves disponibles</h3>Ce qui existe seulement : méthode, vérification des chiffres, contrôle de forme, test E4 (avec ses limites). Les essais E5/E7/P restent « travail futur » (lien /preuves). Aucun chiffre sans source.</div>
+  <div class="blk sec"><h3>10. Offre et conditions</h3>Offre Agence inchangée (prix, clients, utilisateurs, quotas par client : valeurs lues dans <code>lib/plans.js</code>, jamais recopiées). Programme pilote agences : lien vers /entreprises seulement quand le protocole P est validé.</div>
+  <div class="blk sec"><h3>11. Limites honnêtes</h3>Textes générés = propositions ; l'agence reste responsable de ce qui est publié ; la publication autonome est une option désactivée par défaut et neutralisée sur les comptes clients.</div>
+  <p class="note">À ne pas faire : réduire la page à « gestion de comptes et liste de fonctions ». Les blocs 1 à 4 passent avant l'organisation et l'offre. À conserver du code actuel : l'offre, les valeurs lues dans les constantes, le lien /produit/methode. Contrôles à garder : aucune promesse de fonction désactivée (test <code>promesses-desactivees</code>).</p>
+</div>
+
 <h2>3. Preuves <span class="url">/preuves</span></h2>
 <div class="page">
   <div class="blk hero"><h3>Ce qui existe</h3>
