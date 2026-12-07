@@ -1,3 +1,4 @@
+import { cleanImageRef } from "@/lib/imageRef";
 import { NextResponse } from "next/server";
 import { normalizeMood } from "@/lib/moods";
 import { prisma } from "@/lib/db";
@@ -75,6 +76,8 @@ export async function POST(req) {
   const { type, theme, expertise, tone, maxChars, text, generatedText, extra, inspirationUrl, imageUrl, imagePrompt, videoUrl, youtubeUrl, pillarId, recoId, target, contextId, momentId, mood, mentions, poll, documentSlides, firstComment } =
     await req.json();
   if (!text?.trim()) return NextResponse.json({ error: "Texte requis." }, { status: 400 });
+  const imageRef = cleanImageRef(imageUrl);
+  if (imageRef === false) return NextResponse.json({ error: "Image invalide : utilisez une image de votre médiathèque." }, { status: 400 });
 
   if (videoUrl) {
     try {
@@ -136,7 +139,7 @@ export async function POST(req) {
       generatedText: typeof generatedText === "string" && generatedText.trim() ? generatedText : text,
       extra: extra ? JSON.stringify(extra) : null,
       inspirationUrl: inspirationUrl || null,
-      imageUrl: imageUrl || null,
+      imageUrl: imageRef || null,
       imagePrompt: imagePrompt || null,
       videoUrl: videoUrl || null,
       youtubeUrl: youtubeUrl ? youtubeWatchUrl(parseYouTubeId(youtubeUrl)) : null,

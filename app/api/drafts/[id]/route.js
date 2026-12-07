@@ -1,3 +1,4 @@
+import { cleanImageRef } from "@/lib/imageRef";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
@@ -19,6 +20,8 @@ export async function PATCH(req, { params }) {
 
   const { id } = await params;
   const { text, status, postId, scheduledAt, target, imageUrl, imagePrompt, videoUrl, youtubeUrl, mentions, poll, documentSlides, firstComment, firstCommentSent } = await req.json();
+  const imageRef = cleanImageRef(imageUrl);
+  if (imageRef === false) return NextResponse.json({ error: "Image invalide : utilisez une image de votre médiathèque." }, { status: 400 });
 
   if (videoUrl) {
     try {
@@ -61,7 +64,7 @@ export async function PATCH(req, { params }) {
       ...(documentSlides !== undefined && { documentSlides: (() => { const c = cleanSlides(documentSlides); return c.length ? JSON.stringify(c) : null; })() }),
       ...(firstComment !== undefined && { firstComment: typeof firstComment === "string" && firstComment.trim() ? firstComment.trim().slice(0, 1250) : null, ...(firstComment === null || !String(firstComment).trim() ? { firstCommentAt: null } : {}) }),
       ...(firstCommentSent === true && { firstCommentAt: new Date() }),
-      ...(imageUrl !== undefined && { imageUrl }),
+      ...(imageRef !== undefined && { imageUrl: imageRef }),
       ...(imagePrompt !== undefined && { imagePrompt }),
       ...(videoUrl !== undefined && { videoUrl }),
       ...(youtubeUrl !== undefined && { youtubeUrl: youtubeUrl ? youtubeWatchUrl(parseYouTubeId(youtubeUrl)) : null }),
