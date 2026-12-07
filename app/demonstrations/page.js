@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
-import EnConstruction from "@/components/site/EnConstruction";
 import { demosOuvert } from "@/lib/siteNouvellesPages";
-import { BRAND_NAME } from "@/lib/brand";
+import DemonstrationsV3, { metadataDemosV3 } from "@/components/site/DemonstrationsV3";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: `Démonstrations — ${BRAND_NAME}`, alternates: { canonical: "/demonstrations" } };
+export const metadata = metadataDemosV3;
 
 export default function Page() {
   if (!demosOuvert()) notFound();
-  return <EnConstruction kicker="Démonstrations" titre="Voir une connaissance devenir une prise de parole." lot="lot S6" />;
+  return <DemonstrationsV3 />;
 }

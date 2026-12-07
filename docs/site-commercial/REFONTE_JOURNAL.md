@@ -65,3 +65,9 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - `/produit/verification` et `/scoring` : bandeau « Un mécanisme de contrôle, pas un résultat mesuré » (`BandeauNiveau`) ; le contrôle de forme est dit explicitement non-mesure de la pertinence stratégique et non-prédiction de performance. Contenus existants inchangés.
 - Pages d'avant inchangées sans `SITE_V2`/`SITE_PREVIEW`. Captures : `captures/{preuves,verification,scoring}-*.jpg`.
 - À arbitrer : (1) « Corrections publiées » : aucune correction datée n'existe aujourd'hui, la section décrit la règle et cite la seconde façon de compter d'E4 — à confirmer ; (2) « Expériences à venir » volontairement sans contenu précis (aucune expérience figée) ; (3) place de la relecture indépendante parmi les contrôles (statut « en test »).
+
+## S6 — Démonstrations
+- `/demonstrations` (`components/site/DemonstrationsV3.js`) : deux scénarios préparés, Expert (note de mission → angle → brouillon → contrôles → décision) et Agence (deux clients, orientations, campagne, validation client par lien privé). Ancres `#expert` et `#agence`.
+- Toutes les données sont fictives et le disent (avertissement en tête, pastille « Exemple fictif · scénario préparé ») ; aucune génération sur la page ; étapes fondées sur des fonctions disponibles. Pas de captures produit réelles : à ajouter si vous en fournissez de propres (données de démonstration).
+- Captures : `captures/demonstrations-*.jpg`.
+- À arbitrer : personnages et entreprises fictifs (Camille Roussel, Cap Nord) ; ordre Expert puis Agence ; souhait ou non de vraies captures d'écran du produit.

@@ -165,3 +165,15 @@ test("S5 Preuves, Vérification, Scoring : pages d'avant servies sans SITE_V2 ; 
   assert.match(read("app/scoring/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="forme"/);
   assert.match(read("app/produit/verification/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="fond"/);
 });
+
+test("S6 Démonstrations : deux scénarios (Expert puis Agence), données fictives signalées, aucune génération", () => {
+  const p = read("app/demonstrations/page.js");
+  assert.match(p, /if \(!demosOuvert\(\)\) notFound\(\);\s*return <DemonstrationsV3 \/>;/);
+  const d = read("components/site/DemonstrationsV3.js");
+  assert.ok(d.indexOf('id: "expert"') > 0 && d.indexOf('id: "agence"') > d.indexOf('id: "expert"'));
+  assert.match(d, /Des scénarios préparés, avec des données fictives/);
+  assert.match(d, /aucune génération n&apos;a lieu sur cette page/);
+  assert.match(d, /Exemple fictif · scénario préparé/);
+  assert.doesNotMatch(d, /fetch\(|generate|openai|anthropic/i, "aucun appel IA public");
+  assert.doesNotMatch(d, /\b\d+ ?€|gagnez|économis|viral|x ?\d\b/i);
+});
