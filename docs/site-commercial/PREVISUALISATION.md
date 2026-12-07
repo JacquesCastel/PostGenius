@@ -17,7 +17,11 @@ Branche : `feature/vercea-commercial-website-v2`. Rien de ce document ne s'appli
    git clone --branch feature/vercea-commercial-website-v2 https://github.com/JacquesCastel/PostGenius.git /opt/postgenius-preview
    cd /opt/postgenius-preview
    ```
-4. **Fichier d'environnement** `/opt/postgenius-preview/.env.preview` : copier `.env` de production, puis remplacer au minimum `DATABASE_URL` (branche Neon), `APP_URL=https://preview.vercea.app` et `SESSION_SECRET` (valeur différente) ; **retirer** les clés Stripe, d'envoi d'e-mails, d'OAuth LinkedIn/Instagram et d'IA si l'on ne veut aucun effet de bord.
+4. **Fichier d'environnement** `/opt/postgenius-preview/.env.preview` : copier `.env` de production, puis :
+   - remplacer `DATABASE_URL` (branche Neon `preview`, jamais la base de production), `APP_URL=https://preview.vercea.app`, `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` (valeur différente : les jetons LinkedIn copiés deviennent illisibles) et `CRON_SECRET` ;
+   - **sécurité** : poser `DISABLE_LOCAL_SCHEDULER=1` (sinon des posts programmés copiés de la production pourraient être publiés) ;
+   - **retirer** `LINKEDIN_*`, `SMTP_*`, `VAPID_*`, `UMAMI_*`, les clés d'IA (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) et Stripe : aucun effet de bord (publication, e-mails, notifications, statistiques, coûts d'IA) ;
+   - ne pas poser `SITE_PREVIEW` dans ce fichier (le fichier compose le fixe) ; `chmod 600 .env.preview` et vérifier `git check-ignore .env.preview`.
 5. **Construction** (comme en production, le build se fait sur l'hôte, voir `Dockerfile`) : `SITE_PREVIEW=1 bash -c 'npm ci && npx prisma generate && npx next build'`.
 6. **Démarrage** : `docker compose -f docker-compose.preview.yml up -d --build`.
 7. **Caddy** : ajouter le bloc de `Caddyfile.preview.exemple` au Caddyfile du serveur (avec le hachage du mot de passe), valider puis recharger comme indiqué en tête de `Caddyfile`.
