@@ -62,3 +62,15 @@ test("contrôles serveur inchangés : la passerelle et le middleware ne sont pas
   assert.equal(complianceGate("/api/linkedin/comments", "POST", {}, []), null);
   assert.equal(complianceGate("/api/leads", "POST", {}, []), null);
 });
+
+test("profil : plus de « Vos leads » ni de promesse de note des commentateurs", () => {
+  assert.doesNotMatch(page, /notées dans votre base de leads|base de leads|l.IA compare la personne|title: "Vos leads"/);
+  assert.match(page, /title: "Vos contacts"/);
+  assert.doesNotMatch(read("components/LeadsView.js"), /étape « Vos leads »/);
+  assert.doesNotMatch(read("app/api/admin/emails/automation/route.js"), /alimentent aussi la base de leads/);
+});
+
+test("onboarding et compagnon : plus de note des commentateurs", () => {
+  assert.doesNotMatch(page, /notés par rapport à lui|sert à noter les personnes qui commentent|Étape 3 : cible et leads/);
+  assert.doesNotMatch(read("lib/profileCompanion.js"), /sert à noter les personnes qui commentent/);
+});
