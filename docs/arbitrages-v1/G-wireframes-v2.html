@@ -1,0 +1,96 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wireframes V2 — parcours par cible (proposition)</title>
+<style>
+:root{--bg:#f4efec;--fg:#2e1f33;--line:#9e3157;--ok:#2b5340;--okbg:#dce9df;--card:#fff;--mut:#6b5a70}
+body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px max(16px,env(safe-area-inset-left))}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:30px 0 4px}p.n{color:var(--mut);max-width:820px;margin:4px 0}
+.leg{margin:10px 0;font-size:12px}.leg span{display:inline-block;padding:2px 8px;margin:0 6px 4px 0;border:1.5px solid var(--line);border-radius:5px;background:#fcf8f5}
+.pair{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+.fr{background:var(--card);border:1px solid #cdbfc6;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.d{width:640px;max-width:100%}.m{width:270px;max-width:100%}
+.z{border:1.5px solid var(--line);border-radius:6px;padding:6px 8px;background:#fcf8f5;font-size:12px;min-width:0}
+.z b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--line)}
+.z .no{display:inline-block;background:var(--line);color:#fff;border-radius:99px;width:17px;height:17px;text-align:center;font-size:11px;margin-right:5px}
+.z.k{border-color:var(--ok);background:var(--okbg)}.z.k b{color:var(--ok)}
+.z.f{border-style:dashed;background:repeating-linear-gradient(45deg,#fff,#fff 6px,#f1e8e4 6px,#f1e8e4 12px)}
+.z.p{box-shadow:inset 4px 0 0 #c2456f}
+.tag{display:inline-block;font-size:10px;border-radius:99px;padding:0 7px;margin-left:6px;background:#f6e3e0;color:#7a2342;font-weight:600}
+.cols{display:flex;gap:6px}.cols .z{flex:1}.m .cols{flex-direction:column}
+.cta{background:#c2456f;color:#fff;border-radius:99px;text-align:center;padding:6px;font-weight:600;font-size:12px}
+.cta.s{background:#fff;color:#9e3157;border:1.5px solid #c2456f}
+.m .cta.sticky{position:sticky;bottom:0}
+.flow{font-size:12px;background:#fff;border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;max-width:820px}
+</style></head><body>
+<h1>Wireframes V2 — progression propre à chaque cible (PROPOSITION)</h1>
+<p class="n">Les numéros indiquent l'ordre argumentatif, différent pour chaque page. Les marques <span class="tag">preuve</span> et <span class="tag">démo</span> repèrent les blocs placés tôt. Textes = rôles, pas wording final. Charte et composants existants conservés. Rien n'est implémenté.</p>
+<div class="leg"><span>nouveau bloc</span><span style="border-color:#2b5340;background:#dce9df">existant réutilisé</span><span style="border-style:dashed">travail futur / illustration prospective</span><span style="box-shadow:inset 4px 0 0 #c2456f">preuve ou démonstration</span></div>
+<div id="root"></div>
+<script>
+// [titre, parcours, CTA1, CTA2, zones]  zone = [rôle, contenu, type('' nouveau|k existant|f futur), marque('' |'preuve'|'démo'), colonne(true = à côté du précédent)]
+const P=[
+["Accueil — /","Douleur → exemple → trois portes → fonctionnement → preuves → offres","Essayer sur vos sources","Voir une démonstration",[
+ ["Hero","Douleur + promesse (territoire communication) ; signature provisoire en constante unique","",""],
+ ["Exemple fictif « 37 % » (conservé)","Visible dès le premier écran","k","démo",true],
+ ["Trois portes","Agences · Consultants et experts · Entreprises (cartes, une douleur chacune)","",""],
+ ["Comment ça marche","4 pôles : connaissance, production vérifiée, pilotage, conception ; maturité affichée","",""],
+ ["Preuve E4 + limites","Carte conservée, périmètre rappelé","k","preuve"],
+ ["Offres","Encart vers /tarifs (prix inchangés)","k",""],
+ ["FAQ","5 questions existantes + « seulement LinkedIn ? » + « remplace un conseil en stratégie ? »","k",""]]],
+["Produit — /produit","Chaîne des pôles → pôle par pôle (douleur, capacité, maturité, limite, preuve)","Essayer","Comparer les offres",[
+ ["Hero","Problème → promesse + chaîne des pôles","",""],
+ ["Connaissance","Douleur · puces actuelles · maturité « opérationnelle »","k","preuve"],
+ ["Production vérifiée","Voix, chiffres signalés, forme · lien Vérification/Scoring","k","preuve"],
+ ["Conception","Campagnes, plan validé","k",""],
+ ["Pilotage","Calendrier, validation, équipe · lien Agences","k",""],
+ ["Intelligence éditoriale","Pistes argumentées · maturité « partielle » · ce qui n'est pas fait","","preuve"],
+ ["Sécurité et méthode","Blocs conservés","k",""]]],
+["Agences — /agences (enrichie)","Douleur d'agence → démonstration → fonctionnement → prouvé / à prouver → offre → essai accompagné","Voir l'outil avec vos cas","Démarrer l'essai",[
+ ["1 Douleurs d'agence","Connaissance client dispersée · rupture conseil/production · validation lourde · rentabilité floue (hypothèses)","",""],
+ ["2 Démonstration agence","Brief → plan validé → production → validation client (fictif)","","démo"],
+ ["3 Ce que fait Vercéa","Contenu actuel conservé (compte par client, lien privé, équipe, rapport)","k",""],
+ ["4 Prouvé / à prouver","Isolation (banc interne) · rentabilité : à mesurer en pilote","f","preuve"],
+ ["5 Offre","129 € HT, 25 clients, 5 utilisateurs","k",""],
+ ["6 Expérimentation accompagnée","Parcours démo → essai ; formulaire avec segment","",""]]],
+["Consultants et experts — /consultants-experts","Douleur → démonstration → fiabilité tôt → singularité → essai","Essayer sur vos propres sources","Lire la méthode",[
+ ["1 Douleur","Expertise dans des documents non publiés / contenus génériques","",""],
+ ["2 Démonstration","Une étude → des prises de parole (1 minute, fictif)","","démo"],
+ ["3 Fiabilité","Chiffres absents signalés · E4 avec périmètre · limites","k","preuve"],
+ ["4 Singularité","Voix, exemples, consignes · « mesure non publiée » dite","f","preuve"],
+ ["5 Essai autonome","Essentiel/Pro, 14 jours","k",""],
+ ["6 Objections","Données (/securite), voix diluée ?","k",""]]],
+["Entreprises — /entreprises (recrutement de pilotes)","Constat → ce que nous cherchons → ce que nous mesurons et ne promettons pas → sécurité → candidature","Candidater au pilote","Parler à l'équipe",[
+ ["1 Constat","Savoir-faire interne peu visible (hypothèse)","",""],
+ ["2 Ce que nous cherchons","Profil de pilote, durée, ce que vous testez","",""],
+ ["3 Ce que nous mesurons","Activation, délai de première valeur, validations ; entretiens","k","preuve"],
+ ["4 Ce que nous ne promettons pas","Pas de gouvernance collective, pas de plan Entreprise, pas de SSO","","preuve"],
+ ["5 Sécurité et données","Renvois /securite, /privacy-policy","k",""],
+ ["6 Candidature","Formulaire court (segment business)","",""]]],
+["Démonstrations — /demonstrations","Choix du scénario → déroulé étiqueté → limites → CTA par cible","Selon le scénario","—",[
+ ["1 Choix","3 cartes : consultant · agence · entreprise","",""],
+ ["2 Scénario consultant","Étapes étiquetées « Disponible aujourd'hui »","","démo"],
+ ["3 Scénario agence","idem","","démo"],
+ ["4 Scénario entreprise","Gouvernance = « Illustration prospective »","f","démo"],
+ ["5 Ce que ça ne prouve pas","Contenu fictif préparé ; aucune génération publique","","preuve"],
+ ["6 CTA","Essai · démo accompagnée · pilote","",""]]],
+["Preuves — /preuves (4 familles)","Légende des niveaux → expériences → mécanismes → travaux futurs → corrections","Lire le test E4","Essayer",[
+ ["1 Légende A–D","Ce que chaque niveau autorise à dire","",""],
+ ["2 Résultats expérimentaux","E4 (inchangé) + sensibilité · périmètre","k","preuve"],
+ ["3 Mécanismes déterministes","Chiffres, forme, consignes · code et tests","k","preuve"],
+ ["4 Travaux futurs","E5 réplication, E6 documents réels, E7–E9, pilote : « non réalisé »","f","preuve"],
+ ["5 Corrections","Correction publiée","k",""]]]];
+const root=document.getElementById('root');
+P.forEach(([t,flow,c1,c2,zs])=>{
+ const h=document.createElement('h2');h.textContent=t;root.appendChild(h);
+ const f=document.createElement('div');f.className='flow';f.innerHTML='<b>Parcours :</b> '+flow;root.appendChild(f);
+ const pair=document.createElement('div');pair.className='pair';
+ const mk=(cls)=>{const fr=document.createElement('div');fr.className='fr '+cls;
+  let row=null;
+  zs.forEach((z,i)=>{const [a,b,k,mk2,side]=z;const e=document.createElement('div');e.className='z '+k+(mk2?' p':'');
+   e.innerHTML='<b>'+a+(mk2?'<span class="tag">'+mk2+'</span>':'')+'</b>'+b;
+   if(cls==='d'&&side&&row){row.appendChild(e);row=null}
+   else if(cls==='d'&&zs[i+1]&&zs[i+1][4]){row=document.createElement('div');row.className='cols';row.appendChild(e);fr.appendChild(row)}
+   else fr.appendChild(e)});
+  const a=document.createElement('div');a.className='cta'+(cls==='m'?' sticky':'');a.textContent=c1;fr.appendChild(a);
+  if(c2&&c2!=='—'){const s=document.createElement('div');s.className='cta s';s.textContent=c2;fr.appendChild(s)}
+  return fr};
+ pair.appendChild(mk('d'));pair.appendChild(mk('m'));root.appendChild(pair)});
+</script></body></html>
