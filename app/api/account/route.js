@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { getUserId, getSessionData, SESSION_COOKIE } from "@/lib/session";
 import { anonymizeAiCalls } from "@/lib/aiLedger";
-import { collectAccountData, fileRefs, deleteFiles } from "@/lib/accountData";
+import { collectAccountData, exclusiveFiles, deleteFiles } from "@/lib/accountData";
 import { stripe, stripeConfigured } from "@/lib/stripe";
 import { rateLimit } from "@/lib/ratelimit";
 import { deleteJob } from "@/lib/mediaJobs";
@@ -57,7 +57,7 @@ export async function DELETE(req) {
     }
   }
 
-  const files = fileRefs(await collectAccountData(userId));
+  const files = await exclusiveFiles(userId, await collectAccountData(userId)); // jamais un fichier référencé par un autre compte
   const jobs = await prisma.mediaJob.findMany({ where: { userId }, select: { id: true } }).catch(() => []);
   for (const j of jobs) await deleteJob(userId, j.id).catch(() => {}); // fichiers temporaires des transcriptions
   await anonymizeAiCalls(userId).catch(() => {});

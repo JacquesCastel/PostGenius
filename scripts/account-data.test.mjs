@@ -16,7 +16,7 @@ test("export : secrets exclus, périmètre dérivé du schéma, réservé à la 
 
 test("suppression : mot de passe, mot SUPPRIMER, refus admin / propriétaire d'agence / client géré, Stripe d'abord, IA anonymisée", () => {
   const r = read("app/api/account/route.js");
-  for (const needle of ['CONFIRM_WORD = "SUPPRIMER"', "bcrypt.compare", 'user.role === "admin"', 'agencyMembership?.role === "owner"', "agency_client", "subscriptions.cancel", "anonymizeAiCalls(userId)", "deleteJob(userId", "deleteFiles(files)", "res.cookies.delete(SESSION_COOKIE)", "session?.support", "getUserId(req)"]) assert.ok(r.includes(needle), needle);
+  for (const needle of ['CONFIRM_WORD = "SUPPRIMER"', "bcrypt.compare", 'user.role === "admin"', 'agencyMembership?.role === "owner"', "agency_client", "subscriptions.cancel", "anonymizeAiCalls(userId)", "deleteJob(userId", "deleteFiles(files)", "exclusiveFiles(userId", "res.cookies.delete(SESSION_COOKIE)", "session?.support", "getUserId(req)"]) assert.ok(r.includes(needle), needle);
   assert.ok(!r.includes("getEffectiveUserId"), "jamais l'utilisateur effectif");
   assert.ok(r.indexOf("subscriptions.cancel") < r.indexOf("prisma.user.delete"), "résiliation avant suppression");
   assert.ok(r.indexOf("anonymizeAiCalls") < r.indexOf("prisma.user.delete"), "anonymisation avant suppression");
@@ -26,4 +26,11 @@ test("l'écran propose l'export et la suppression avec confirmation, hors vue cl
   const c = read("components/AccountDataPanel.js");
   assert.ok(c.includes('href="/api/account/export"') && c.includes('confirm.trim() !== "SUPPRIMER"'));
   assert.ok(read("app/app/page.js").includes("{!clientName && <AccountDataPanel />}"));
+});
+
+test("suppression : seuls les fichiers non référencés par un autre compte sont effacés", () => {
+  const lib = read("lib/accountData.js");
+  assert.ok(lib.includes("export async function exclusiveFiles") && lib.includes("userId: { not: userId }"));
+  assert.ok(lib.includes("prisma.mediaAsset.findMany({ where: { userId }"), "propriété de la médiathèque");
+  assert.ok(!read("app/api/account/route.js").includes("fileRefs("), "plus de suppression sur simple lecture des adresses");
 });

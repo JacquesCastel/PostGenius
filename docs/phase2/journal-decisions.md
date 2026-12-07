@@ -58,3 +58,9 @@ Non testé en conditions réelles : voir §4 du rapport (LinkedIn/Meta/Stripe r�
 
 Documents : `docs/phase2/G-preparation-pilote.md`, `docs/phase2/H-matrice-pilote-et-go-no-go.md`.
 Livré : indicateurs d'entonnoir du pilote pseudonymisés, sans nouveau suivi (`lib/pilotMetrics.js`, `GET /api/admin/pilot-metrics`, 5 tests) ; liste de contrôle d'ouverture ; matrice de préparation ; critères Go/No-Go pour un pilote restreint et pour l'ouverture commerciale (plafond d'agence obligatoire). Le pilote n'est pas lancé ; la décision de déployer est la vôtre.
+
+## Retours de relecture automatique sur la PR #491
+
+- **Suppression de compte, fichiers d'autrui (P1, réel, corrigé)** : `fileRefs()` effaçait toute adresse trouvée dans les données du compte, or l'adresse d'image d'un brouillon est librement saisissable. Désormais seuls sont effacés les fichiers de la médiathèque du compte et ceux qu'il référence **si aucun autre compte ne les référence** (`exclusiveFiles`). Vérifié sur le banc : l'image référencée par un autre compte est conservée, l'image exclusive est effacée. Limites : un fichier d'autrui référencé par aucune donnée n'est pas distinguable ; les champs JSON ne sont pas parcourus. Le fait que le champ d'adresse d'image accepte une valeur arbitraire est antérieur à la phase 2 et reste à durcir (route des brouillons).
+- **Initialisation des compteurs de budget (P2, réel, corrigé)** : une promesse d'initialisation partagée, attendue par tous les appels simultanés, au lieu d'un marquage avant la fin de la lecture.
+- **Copilote automatique sans espace (P2, limite connue C2)** : la boucle par utilisateur est dans `lib/editorial/autopilot.js`, fichier gelé (décision du 23 novembre 2026). Ses appels comptent bien dans le plafond global mais pas dans les coûts par espace ni dans le plafond d'agence. Lever cette limite exige de dégeler ce fichier : décision à vous.

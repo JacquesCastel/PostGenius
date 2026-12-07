@@ -127,3 +127,10 @@ test("câblage : le garde central consulte le registre, avant et après chaque a
   assert.match(ledger, /AI_CALL_RETENTION_DAYS = 400/);
   assert.match(read("app/api/admin/ai-costs/route.js"), /requireAdmin/);
 });
+
+test("initialisation des compteurs : une promesse partagée, attendue par les appels simultanés", () => {
+  const src = fs.readFileSync(new URL("../lib/aiLedger.js", import.meta.url), "utf8");
+  assert.ok(src.includes("seeded.set(key, load()") && src.includes("await once(`d:${day}`"), "journalier attendu");
+  assert.ok(src.includes("await once(`a:${agencyId}:${month}`"), "mensuel d'agence attendu");
+  assert.ok(!/seeded\.add\(/.test(src), "plus de marquage avant la fin de la lecture");
+});
