@@ -87,7 +87,7 @@ export default function PreuvesV3() {
               <span className="text-sm font-semibold">Protocole figé</span>
               <span className="text-[13px] text-[#6B5A70]">{E4.gel}</span>
             </div>
-            <div className="font-mono text-[13px] leading-normal text-[#4A3A50] break-all bg-white border border-[#EFE4E0] rounded-xl px-3.5 py-3">SHA-256 : {E4.empreinte}</div>
+            <div style={{ overflowWrap: "anywhere", wordBreak: "break-all", minWidth: 0 }} className="font-mono text-[13px] leading-normal text-[#4A3A50] break-all bg-white border border-[#EFE4E0] rounded-xl px-3.5 py-3">SHA-256 : {E4.empreinte}</div>
             <a href={E4.gists.gel} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir la publication datée (gist public) →</a>
           </div>
           <div className="flex flex-wrap gap-4 mt-7">

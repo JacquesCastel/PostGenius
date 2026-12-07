@@ -2,6 +2,7 @@
 //   node scripts/recette-site.mjs http://localhost:3300 preview   → toutes les pages ouvertes, noindex, qualité (h1, titre, canonical, alt, liens, débordement mobile)
 //   node scripts/recette-site.mjs http://localhost:3300 prod      → serveur SANS SITE_V2/SITE_PREVIEW : les pages nouvelles répondent 404
 // Nécessite Playwright (déjà installé dans l'environnement de développement). Ce n'est pas un test unitaire : il demande un serveur lancé.
+// Les articles de blog vivent en base : sans base (préproduction vide, recette locale), lancer avec RECETTE_SANS_BASE=1 pour ne pas compter leurs liens comme cassés.
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 const require = createRequire(import.meta.url);
@@ -57,7 +58,7 @@ for (const chemin of PAGES) {
   if (erreurs.length) ko(chemin, `erreur JS : ${erreurs[0]}`);
   // liens internes : aucun ne doit mener à une erreur
   const hrefs = await p.evaluate(() => [...new Set([...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => h.startsWith("/") && !h.startsWith("//")).map((h) => h.split("#")[0] || "/"))]);
-  for (const h of hrefs) { if (h.startsWith("/api") || h.startsWith("/app") || h === "/beta") continue; const rr = await ctx.request.get(base + h); if (rr.status() >= 400) ko(chemin, `lien interne ${h} → ${rr.status()}`); }
+  for (const h of hrefs) { if (h.startsWith("/api") || (h.startsWith("/blog/") && process.env.RECETTE_SANS_BASE) || h.startsWith("/app") || h === "/beta") continue; const rr = await ctx.request.get(base + h); if (rr.status() >= 400) ko(chemin, `lien interne ${h} → ${rr.status()}`); }
   await ctx.close();
 }
 await b.close();
