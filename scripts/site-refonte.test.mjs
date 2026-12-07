@@ -95,3 +95,35 @@ test("accueil : l'exemple « 37 % » reste dans la section des contrôles, pas d
   assert.doesNotMatch(read("components/site/CapitalIllustration.js"), /37/);
   assert.match(read("components/home/HomeV3.js"), /data-testid="accueil-exemple"/);
 });
+
+test("S2 Expert : accroche, cinq axes, démonstration signalée fictive, offre lue dans lib/plans.js", () => {
+  const e = read("app/consultants-experts/page.js");
+  assert.match(e, /if \(!consultantsOuvert\(\)\) notFound\(\);/);
+  assert.match(e, /Votre expertise mérite d'être entendue\./);
+  assert.match(e, /Valoriser mon expertise/);
+  for (const t of ["première matière éditoriale", "documents et vos expériences", "singularité mérite d'être préservée", "mobilisent progressivement", "maîtrise de vos contenus"]) assert.ok(e.includes(t), t);
+  assert.match(e, /données entièrement fictives/);
+  assert.match(e, /ce n&apos;est pas un résultat de test/);
+  assert.match(e, /PLANS\.essentiel/);
+  assert.doesNotMatch(e, /\b(19|49) ?€/, "aucun prix recopié");
+});
+
+test("S3 Agences : la page d'avant reste servie sans SITE_V2 ; la refonte porte les quatre dimensions et l'offre lue dans le code", () => {
+  const p = read("app/agences/page.js");
+  assert.match(p, /if \(!agencesOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <AgencesV3 \/>;/);
+  assert.match(p, /const metadataAvant = \{/);
+  const a = read("components/site/AgencesV3.js");
+  assert.match(a, /Faites de votre connaissance client le socle de chaque prise de parole\./);
+  assert.match(a, /D'une mission à l'autre, ne repartez pas de zéro\./);
+  assert.match(a, /Plusieurs clients\. Plusieurs identités\. Un environnement de travail\./);
+  assert.match(a, /La fiabilité fait aussi partie de votre métier\./);
+  assert.match(a, /Et si nous partions de votre manière de travailler \?/);
+  const dims = ["Capitalisez", "Concevez", "Produisez", "Pilotez"].map((n) => a.indexOf(`nom: "${n}"`));
+  assert.ok(dims[0] > 0 && dims.every((x, i) => i === 0 || x > dims[i - 1]));
+  assert.match(a, /PLANS\.agence/);
+  assert.match(a, /MAX_AGENCY_CLIENTS/);
+  assert.doesNotMatch(a, /\b129 ?€/, "aucun prix recopié");
+  assert.doesNotMatch(a, /rentabilit|gagnez|économis|viral/i, "aucune promesse de gain");
+  // les problèmes d'abord : constat avant dimensions, dimensions avant organisation et offre
+  assert.ok(a.indexOf("agences-probleme") < a.indexOf("agences-dimensions") && a.indexOf("agences-dimensions") < a.indexOf("agences-multiclient") && a.indexOf("agences-multiclient") < a.indexOf("agences-offre"));
+});

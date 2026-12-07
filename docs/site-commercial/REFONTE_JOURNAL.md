@@ -24,6 +24,24 @@ Sans aucun de ces interrupteurs, le rendu public est celui d'avant la refonte (v
 - Progression : promesse, constat, capital éditorial et cadre de marque, trois univers (Expert, Agence, Entreprise en programme pilote), fonctionnement en quatre temps, singularité et contrôles (exemple « 37 % » conservé ici, fictif et signalé), méthode et preuves (test E4 et ses limites, « ce que nous ne promettons pas »), conversion « Et si nous commencions par ce que vous savez ? ».
 - Captures : `captures/accueil-desktop.jpg` (1440 px), `captures/accueil-mobile.jpg` (390 px), prises en prévisualisation locale sans base ; sans données réelles.
 
+## S2 — Expert (première version)
+- `app/consultants-experts/page.js` : accroche « Votre expertise mérite d'être entendue. », cinq axes argumentaires, démonstration préparée (source → connaissance mobilisée → identité éditoriale → angle proposé avec sa raison → brouillon et contrôle), offres Essentiel et Pro lues dans `lib/plans.js`, conversion « Et si nous commencions par ce que vous savez ? », CTA « Valoriser mon expertise ».
+- La démonstration est signalée « scénario préparé, données entièrement fictives, pas un résultat de test » ; elle n'emploie que des capacités disponibles (recommandation avec angle et justification, signalement des chiffres absents).
+- Captures : `captures/expert-desktop.jpg`, `captures/expert-mobile.jpg`.
+
+## S3 — Agences (première version)
+- `components/site/AgencesV3.js`, servi par `/agences` seulement avec SITE_V2 ou SITE_PREVIEW ; la page d'avant reste servie sinon (même interrupteur `SITE_AGENCES`, inchangé).
+- Ordre : hero, constat « D'une mission à l'autre, ne repartez pas de zéro. », quatre dimensions (Capitalisez, Concevez, Produisez, Pilotez), organisation multiclient, fiabilité (existant et limites), offre (valeurs lues dans `lib/plans.js` et `lib/agency.js`), conversion « Et si nous partions de votre manière de travailler ? », CTA principal « Demander une démonstration personnalisée » (vers `/contact`).
+- Le wireframe « 2 bis. Agences » (branche `claude/arbitrages-v1-1796644157`) est repris : problème d'abord, puis capitalisation, singularité, continuité, organisation, validation, pilotage, preuves, offre, limites. Les liens vers `/demonstrations#agence` et les preuves n'apparaissent que si ces pages sont ouvertes.
+- Captures : `captures/agences-desktop.jpg`, `captures/agences-mobile.jpg`.
+
+## Points d'arbitrage marketing (S2 et S3)
+1. Expert : le scénario fictif (conduite du changement, 14 missions) est un exemple de travail ; ChatGPT peut le remplacer par un cas plus représentatif sans toucher au code.
+2. Expert : l'offre est présentée comme « point de départ, pas un abonnement » ; formulation à valider.
+3. Agences : « Votre agence définit les orientations. Vercéa vous accompagne dans leur mise en œuvre. » est reprise telle quelle du brief ; aucune promesse de gain de rentabilité ou de temps.
+4. Agences : les quatre dimensions s'appuient sur l'existant (bases par client, piliers et recommandations, campagnes, validation par lien privé, planning, rapport mensuel) ; aucune capacité de diagnostic stratégique n'est évoquée.
+5. Les deux pages renvoient à `/demonstrations` (lot S6) ; sans cette page, ces liens sont absents.
+
 ## Points d'arbitrage marketing (S1)
 1. Signature « L'intelligence de communiquer » : affichée en kicker au-dessus du titre, à titre provisoire.
 2. Entreprise : mention « Programme pilote en cours de constitution » ; à valider (pas de promesse organisationnelle).
@@ -34,4 +52,4 @@ Sans aucun de ces interrupteurs, le rendu public est celui d'avant la refonte (v
 7. Pied de page v2 : sa phrase de présentation cite encore les « publications LinkedIn » (lot S8).
 
 ## À venir
-S2 Expert, S3 Agences, S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, S7 Entreprises, S8 Tarifs, À propos, Contact, S9 SEO, accessibilité, recette globale.
+S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, S7 Entreprises, S8 Tarifs, À propos, Contact, S9 SEO, accessibilité, recette globale.

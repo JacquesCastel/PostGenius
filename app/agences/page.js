@@ -7,14 +7,21 @@ import { PLANS, TRIAL_DAYS, ANNUAL_MONTHS, yearlyPrice } from "@/lib/plans";
 import { MAX_AGENCY_CLIENTS, MAX_AGENCY_MEMBERS } from "@/lib/agency";
 import { JOIN_HREF } from "@/lib/access";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
+import AgencesV3, { metadataAgencesV3 } from "@/components/site/AgencesV3";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: `Pour les agences — ${BRAND_NAME}`,
   description: `Gérez les publications LinkedIn de vos clients depuis un seul espace : validation par lien privé, équipe, rapport mensuel. ${TRIAL_DAYS} jours d'essai gratuit.`,
   alternates: { canonical: "/agences" },
 };
+
+// Refonte : avec SITE_V2 ou SITE_PREVIEW, la page de la refonte (components/site/AgencesV3.js) ; sinon la page d'avant, inchangée.
+export async function generateMetadata() {
+  return siteV2Actif() ? metadataAgencesV3 : metadataAvant;
+}
 
 const KICK = "text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F]";
 const H2 = "font-display text-[30px] sm:text-[40px] leading-[1.12] tracking-[-0.015em]";
@@ -44,6 +51,7 @@ const BLOCS = [
 
 export default function AgencesPage() {
   if (!agencesOuvert()) notFound();
+  if (siteV2Actif()) return <AgencesV3 />;
   const p = PLANS.agence;
   const titre = liaisonsEm("Les posts LinkedIn de vos clients,", "sans y passer vos soirées.");
   return (
