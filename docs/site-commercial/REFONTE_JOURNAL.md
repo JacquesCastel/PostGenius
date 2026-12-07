@@ -86,3 +86,13 @@ S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, 
 - `lib/siteInstitutionnel.js` : `/a-propos` et `/legal` suivent désormais aussi `SITE_V2`/`SITE_PREVIEW` (avec le garde-fou « champs à compléter » conservé) : sans ces interrupteurs, comportement identique à avant.
 - Captures : `captures/{tarifs,apropos,contact}-*.jpg`.
 - À arbitrer : formulations des quatre principes sur À propos ; la phrase « Né d'un constat, pas d'une promesse » et l'origine E4 (garder en tête de page ou après le socle ?) ; formulaire de contact avec sujet « Programme pilote » prérempli ; mention « posts LinkedIn » encore présente dans le méta-titre Tarifs et le pied de page (S9).
+
+## S9 — SEO, accessibilité, recette globale
+- `scripts/recette-site.mjs` (manuel, demande un serveur lancé) :
+  - `preview` : 16 pages en 200, un seul h1, titre unique, canonical, noindex, `lang=fr`, un `main`, images avec alt, liens et boutons nommés, pas de saut de niveau de titre, pas de débordement mobile (390 px), pas d'erreur JS, liens internes sans erreur.
+  - `prod` (serveur sans `SITE_V2`/`SITE_PREVIEW`) : `/consultants-experts`, `/entreprises`, `/demonstrations` en 404, anciennes pages inchangées. Résultat du 7 décembre : les deux modes conformes.
+- Défaut trouvé par la recette et corrigé : en préproduction le pied de page affichait le lien `/legal` alors que la page répondait 404 (textes légaux non lus sans `SITE_LEGAL`). `chargerOuvertures()` lit maintenant les textes légaux aussi quand le nouveau site est actif ; le garde-fou « À COMPLÉTER » est conservé.
+- JSON-LD de l'accueil et signature du pied de page : texte de la refonte seulement avec le nouveau site ; sinon identique.
+- SEO conservé : 18 articles du blog, URLs existantes, canonical, redirections, sitemap (vide en préproduction, complet en production), données structurées. Aucune URL supprimée ni renommée.
+- Restent hors périmètre de la refonte (à arbitrer) : textes légaux « posts LinkedIn » (en base, validés par le dossier juridique), méta-titre de `/tarifs` et `LegacyHome`, e-mails transactionnels.
+- Non vérifié ici : contraste automatisé (pas d'axe-core disponible hors ligne), lecteur d'écran, Core Web Vitals, préproduction réelle sur `preview.vercea.app` (à monter).
