@@ -130,7 +130,7 @@ function render(id){
   var frame='<div class="frame">'+p.zones.map(zone).join("")+'</div>';
   document.getElementById("out").innerHTML=
     '<div class="sheet"><div class="pane desktop"><h2>Bureau · '+esc(p.route)+'</h2>'+frame+'</div>'+
-    '<div class="pane mobile"><h2>Mobile (≈ 390 px) · une colonne</h2>'+frame+'<p class="note">En mobile, les colonnes passent en pile ; l'ordre des zones et leur statut (nouvelle, conservée, travail futur) ne changent pas.</p></div></div>'+
+    '<div class="pane mobile"><h2>Mobile (≈ 390 px) · une colonne</h2>'+frame+'<p class="note">En mobile, les colonnes passent en pile ; l\'ordre des zones et leur statut (nouvelle, conservée, travail futur) ne changent pas.</p></div></div>'+
     '<div class="info"><div><b>Zones « travail futur »</b>'+p.zones.filter(function(z){return z.k==="f"}).length+' (aucun chiffre, aucune jauge)</div>'+
     '<div><b>Zones nouvelles</b>'+p.zones.filter(function(z){return z.k==="n"}).length+' sur '+p.zones.length+'</div>'+
     '<div><b>Résultats modifiés</b>Aucun : les résultats et leurs limites restent mot pour mot</div></div>';
