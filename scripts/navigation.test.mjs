@@ -12,7 +12,7 @@ const tousLiens = (c) => Object.values(c).flat().map(([h]) => h);
 
 test("rien n'est ouvert par défaut : la navigation est celle d'avant (pages existantes seulement)", () => {
   const o = pagesOuvertes({ env: {} });
-  assert.deepEqual(o, { produit: false, preuves: false, apropos: false, legal: false, agences: false });
+  assert.deepEqual(o, { produit: false, preuves: false, apropos: false, legal: false, agences: false, consultants: false, demos: false, entreprises: false, v2: false });
   assert.deepEqual(liens(navEntete(o)), ["/fonctionnalites", "/tarifs", "/blog", "/contact"]);
   const c = colonnesPied(o);
   assert.deepEqual(c.produit.map(([h]) => h), ["/fonctionnalites", "/comment-ca-marche", "/scoring", "/tarifs"]);
@@ -37,7 +37,7 @@ test("aucun lien vers une page fermée, quel que soit l'interrupteur isolé", ()
 
 test("tout ouvert : Produit remplace Fonctionnalités, Preuves et À propos apparaissent, /legal remplace les trois pages légales", () => {
   const o = pagesOuvertes({ env: { SITE_PRODUIT: "1", SITE_PREUVES: "1", SITE_APROPOS: "1", SITE_LEGAL: "1" }, legalTextes: ["X SAS"], aPropos: A_PROPOS_COMPLET });
-  assert.deepEqual(o, { produit: true, preuves: true, apropos: true, legal: true, agences: false });
+  assert.deepEqual(o, { produit: true, preuves: true, apropos: true, legal: true, agences: false, consultants: false, demos: false, entreprises: false, v2: false });
   assert.deepEqual(liens(navEntete(o)), ["/produit", "/preuves", "/tarifs", "/blog", "/a-propos", "/contact"]);
   const c = colonnesPied(o);
   assert.ok(c.produit.some(([h]) => h === "/produit/verification"));

@@ -1,0 +1,28 @@
+# Prévisualisation de la refonte du site commercial (branche feature/vercea-commercial-website-v2). NE JAMAIS lancer ce fichier sur la production.
+# Instance isolée : autre dossier (/opt/postgenius-preview), autre projet Docker, autre fichier d'environnement (.env.preview), autre base
+# (une branche Neon dédiée, jamais la base de production), accès protégé par mot de passe dans Caddy. Mode d'emploi : docs/site-commercial/PREVISUALISATION.md.
+name: postgenius-preview
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env.preview
+    environment:
+      NODE_ENV: production
+      SITE_PREVIEW: "1"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      default:
+      proxy: # réseau du Caddy de production (postgenius_default), pour y être joint sous le nom « app-preview »
+        aliases: ["app-preview"]
+    expose:
+      - "3000"
+
+networks:
+  proxy:
+    external: true
+    name: postgenius_default

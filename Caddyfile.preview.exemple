@@ -1,0 +1,10 @@
+# À AJOUTER (à la main, une seule fois) au Caddyfile du serveur pour exposer la prévisualisation. Ce fichier n'est lu par personne : c'est un modèle.
+# 1. Mot de passe : docker compose exec caddy caddy hash-password   (copier le hachage obtenu ci-dessous)
+# 2. DNS : enregistrement A de preview.vercea.app vers l'adresse du serveur (avant le rechargement de Caddy, pour le certificat).
+preview.vercea.app {
+	basic_auth {
+		revue REMPLACER_PAR_LE_HACHAGE_BCRYPT
+	}
+	header X-Robots-Tag "noindex, nofollow, noarchive"
+	reverse_proxy app-preview:3000
+}

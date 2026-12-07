@@ -1,0 +1,33 @@
+# Prévisualisation de la refonte du site commercial
+
+Branche : `feature/vercea-commercial-website-v2`. Rien de ce document ne s'applique à la production. Aucun déploiement de la branche en production.
+
+## Principe d'isolation (trois verrous indépendants)
+
+1. **Code** : sans `SITE_PREVIEW=1` ni `SITE_V2=1`, le rendu public est strictement celui d'avant la refonte (nouvelles pages en 404, accueil et navigation d'avant). Si la branche était fusionnée par erreur, rien ne changerait tant que `SITE_V2` n'est pas posée. `SITE_V2=1` est le geste unique de mise en production, soumis à autorisation explicite.
+2. **Instance** : la prévisualisation tourne dans un dossier, un projet Docker, un fichier d'environnement et une base séparés de la production.
+3. **Accès** : mot de passe (basic auth) dans Caddy, plus `X-Robots-Tag: noindex`, plus, côté application, `robots.txt` en `Disallow: /`, balise `robots` en `noindex` (lue au build : construire avec `SITE_PREVIEW=1`), plan du site vide.
+
+## Mise en place (à faire par vous, une fois)
+
+1. **DNS** : enregistrement A `preview.vercea.app` vers le serveur.
+2. **Base** : créer une **branche Neon** dédiée (`preview`) à partir de la base de production, ou une base vide. Ne jamais mettre la `DATABASE_URL` de production dans `.env.preview`.
+3. **Dossier** :
+   ```bash
+   git clone --branch feature/vercea-commercial-website-v2 https://github.com/JacquesCastel/PostGenius.git /opt/postgenius-preview
+   cd /opt/postgenius-preview
+   ```
+4. **Fichier d'environnement** `/opt/postgenius-preview/.env.preview` : copier `.env` de production, puis remplacer au minimum `DATABASE_URL` (branche Neon), `APP_URL=https://preview.vercea.app` et `SESSION_SECRET` (valeur différente) ; **retirer** les clés Stripe, d'envoi d'e-mails, d'OAuth LinkedIn/Instagram et d'IA si l'on ne veut aucun effet de bord.
+5. **Construction** (comme en production, le build se fait sur l'hôte, voir `Dockerfile`) : `SITE_PREVIEW=1 bash -c 'npm ci && npx prisma generate && npx next build'`.
+6. **Démarrage** : `docker compose -f docker-compose.preview.yml up -d --build`.
+7. **Caddy** : ajouter le bloc de `Caddyfile.preview.exemple` au Caddyfile du serveur (avec le hachage du mot de passe), valider puis recharger comme indiqué en tête de `Caddyfile`.
+
+## Mise à jour de la prévisualisation
+
+```bash
+cd /opt/postgenius-preview && git pull && SITE_PREVIEW=1 bash -c 'npx next build' && docker compose -f docker-compose.preview.yml up -d --build
+```
+
+## Mise en production (plus tard, sur autorisation explicite uniquement)
+
+Fusion de la branche dans `main` après validation globale, déploiement habituel, puis `SITE_V2=1` dans le `.env` de production. Retour arrière : retirer `SITE_V2` et redémarrer l'application.
