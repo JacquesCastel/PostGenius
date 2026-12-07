@@ -1,0 +1,147 @@
+<title>Wireframes Lot 02</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Concept : planches de wireframes par page, bureau et mobile côte à côte. Gris neutre teinté vers l'accent de la charte, rien de décoratif. */
+:root{
+  --bg:#FBF7F5; --panel:#FFFFFF; --ink:#2E1F33; --muted:#6B5A70; --line:#E4D8D6;
+  --accent:#C2456F; --accent-soft:#F6E3E0; --block:#EFE7E5; --bar:#D9CDCB; --ok:#DCE9DF; --warn:#FCE6D6;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1D1620; --panel:#271E2B; --ink:#F3EAF0; --muted:#B7A6BC; --line:#4A3B50;
+  --accent:#E0789C; --accent-soft:#3A2230; --block:#33283A; --bar:#52445A; --ok:#22382C; --warn:#3F2A1E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1D1620; --panel:#271E2B; --ink:#F3EAF0; --muted:#B7A6BC; --line:#4A3B50;
+  --accent:#E0789C; --accent-soft:#3A2230; --block:#33283A; --bar:#52445A; --ok:#22382C; --warn:#3F2A1E; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;
+  padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:600 28px/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:0 0 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.tabs button{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:900px){.sheet{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.pane h2{font:600 12px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.frame{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.mobile .frame{max-width:330px;margin:0 auto}
+.z{border:1px dashed var(--bar);border-radius:8px;padding:8px;background:var(--panel);min-width:0}
+.z.new{border-color:var(--accent)}
+.z.keep{background:var(--panel)}
+.zt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600;font-size:12px;margin-bottom:6px}
+.tag{font:600 10px/1 Inter,sans-serif;padding:3px 6px;border-radius:999px;background:var(--block);color:var(--muted)}
+.tag.n{background:var(--accent-soft);color:var(--accent)}
+.row{display:grid;gap:6px;grid-template-columns:repeat(var(--c),minmax(0,1fr))}
+.mobile .row{grid-template-columns:minmax(0,1fr)}
+.row.chain{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mobile .row.chain{grid-template-columns:minmax(0,1fr)}
+.b{background:var(--block);border-radius:6px;padding:6px 8px;font-size:11.5px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.b.h{background:var(--accent-soft)}
+.b.ok{background:var(--ok)}.b.warn{background:var(--warn)}
+.bar{height:6px;border-radius:3px;background:var(--bar);margin:3px 0}
+.cta{display:inline-block;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--accent);color:#fff;margin:4px 6px 0 0}
+.cta.s{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:0 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px dashed var(--bar);vertical-align:-2px;margin-right:5px}
+.legend i.n{border-color:var(--accent)}
+.legend i.f{border-color:var(--muted);background:repeating-linear-gradient(45deg,var(--block),var(--block) 3px,transparent 3px,transparent 6px)}
+.z.fut{border:1.5px dashed var(--muted);background:repeating-linear-gradient(45deg,var(--panel),var(--panel) 6px,var(--block) 6px,var(--block) 7px)}
+.info{display:grid;gap:10px;margin-top:20px}
+@media(min-width:900px){.info{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.info div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
+.info b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+</style>
+
+<div class="wrap">
+  <h1>Lot 02 : wireframes méthode, vérification et preuves</h1>
+  <p class="lede">Les cinq pages du lot, en version bureau et mobile. Les zones « nouvelles » sont des ajouts ; les zones « conservées » gardent leur contenu mot pour mot. Les zones « travail futur » ne portent ni chiffre ni jauge. Rien n'est implémenté ni déployé.</p>
+  <div class="legend"><span><i class="n"></i>Zone nouvelle</span><span><i></i>Contenu actuel conservé</span><span><i class="f"></i>Travail futur : pas un résultat</span><span>CTA primaire plein, secondaire en contour</span></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="out"></div>
+</div>
+
+<script>
+// Une zone : t = titre, k = "n" nouvelle ou "k" conservée, c = colonnes (bureau), b = blocs [texte, style]
+var PAGES = {
+  preuves: { nom:"Preuves", route:"/preuves", zones:[
+    {t:"Z1 Hero", k:"k", c:1, b:[["Titre « Ce que nous prouvons, et comment » et chapeau conservés","h"]]},
+    {t:"Z2 Notre manière de prouver", k:"k", c:4, b:[["Figé avant",""],["Publié en entier",""],["Limites écrites",""],["Le défavorable aussi",""]]},
+    {t:"Z3 Ce que nous prouvons : les quatre familles", k:"n", c:4, b:[["Factuelles · 1 preuve publiée (E4)","ok"],["Intellectuelles · aucune preuve publiée",""],["Éditoriales · aucune preuve publiée",""],["Économiques · aucune preuve publiée",""]], note:"Cartes d'entrée de même poids : titre, question, état. Aucune jauge."},
+    {t:"Z4 Famille factuelle : preuves publiées", k:"k", c:2, b:[["Carte E4 conservée à l'identique (empreinte, gist, boutons)","ok"],["Correction sur le contrôle des chiffres → article",""]], note:"Chaque carte : fiche preuve P1, P3…"},
+    {t:"Z5 Famille factuelle : travaux futurs", k:"f", c:3, b:[["Mesure de « Chiffres à vérifier »",""],["Test sur documents réels",""],["Second classeur indépendant",""]]},
+    {t:"Z6 Familles intellectuelles et éditoriales", k:"f", c:2, b:[["Démonstration éditoriale authentique ; évaluation par lecteurs humains",""],["Contrôle des consignes ; fidélité à la voix",""]]},
+    {t:"Z7 Famille économique", k:"f", c:1, b:[["Pilote : temps de relecture, coût par client. Rien n'est publié avant des clients réels et leur accord écrit",""]]},
+    {t:"Z8 Ce qu'on publie / ce qu'on n'y met pas", k:"k", c:2, b:[["Ce qu'on publie ici","ok"],["Ce qu'on n'y met pas","h"]]},
+    {t:"Z9 Note de bas de page", k:"k", c:1, b:[["« Une empreinte prouve qu'un texte n'a pas changé… » conservé",""]]}
+  ]},
+  e4: { nom:"Test E4", route:"/preuves/test-e4", zones:[
+    {t:"Z0 Identification", k:"n", c:1, b:[["Preuve P1 · famille factuelle · périmètre : 10 sujets fictifs, un classeur","h"]], note:"Une ligne, au-dessus du titre. Aucun résultat touché."},
+    {t:"Z1 Titre, avertissement de nom, chapeau", k:"k", c:1, b:[["Conservés mot pour mot (dont « alors LinkeePost »)",""]]},
+    {t:"Z2 Graphique par dispositif + autre façon de compter", k:"k", c:2, b:[["Moyennes A, B, D, C",""],["Encart sensibilité : 5,9 · 1,6 · 1,9 · 0,1","warn"]]},
+    {t:"Z3 Types de faits ; ce que cela dit", k:"k", c:2, b:[["Tableau 287 / 126",""],["« Ce que cela dit, et ne dit pas »","warn"]]},
+    {t:"Z4 Ce que les résultats autorisent ; ce qui ne nous avantage pas", k:"k", c:2, b:[["Formulations autorisées",""],["Ce qui ne nous avantage pas","warn"]]},
+    {t:"Z5 Méthode datée ; dispositifs testés", k:"k", c:2, b:[["Gel, génération, anonymisation, publication",""],["gpt-5.5, claude-sonnet-4-6, moteur alors LinkeePost",""]]},
+    {t:"Z6 Ce que ce test ne dit pas", k:"k", c:1, b:[["Liste conservée","h"]]},
+    {t:"Z6b Ce que ce test ne couvre pas", k:"n", c:1, b:[["Une phrase de périmètre : fiches complètes ; briefs incomplets ou contradictoires non testés. Sans chiffre.","warn"]]},
+    {t:"Z7 Vérifier par vous-même", k:"k", c:3, b:[["Protocoles figés",""],["Grilles de classement",""],["Annexe de textes",""]]},
+    {t:"Z8 À lire ensuite", k:"n", c:3, b:[["→ /produit/verification",""],["→ Article « Correction »",""],["→ /preuves",""]]}
+  ]},
+  methode: { nom:"Méthode", route:"/produit/methode", zones:[
+    {t:"Z0 En-tête", k:"n", c:1, b:[["« Ce que cette page est : la méthode, pas une mesure » + lien vers /preuves","h"]]},
+    {t:"Z1 Sous-nav, titre, légende IA / Code / Vous", k:"k", c:1, b:[["Conservés",""]]},
+    {t:"Z2 Matière, écriture, contrôles", k:"k", c:3, b:[["1 · Votre matière",""],["2 · L'écriture",""],["3 · Les contrôles",""]], note:"Chaque contrôle gagne un lien « page du registre » et « preuve »."},
+    {t:"Z3 Registres liés", k:"n", c:3, b:[["Vérification → /produit/verification","warn"],["Scoring → /scoring","ok"],["Preuves → /preuves","h"]]},
+    {t:"Z4 Doute, accompagnement, gestion", k:"k", c:3, b:[["4 · Quand il y a un doute",""],["5 · L'accompagnement",""],["6 · La gestion éditoriale",""]]},
+    {t:"Z5 Distinction avec l'intelligence éditoriale", k:"n", c:1, b:[["Une phrase : un post peut être bien construit, sans chiffre douteux, et mal orienté","warn"]]}
+  ]},
+  verification: { nom:"Vérification", route:"/produit/verification", zones:[
+    {t:"Z1 Hero, exemple fictif", k:"k", c:2, b:[["Titre, « Contrôle interne · indicatif »",""],["Exemple fictif « 12 clients / 37 % »","warn"]]},
+    {t:"Z2 Ce que le contrôle fait / ne fait pas", k:"k", c:2, b:[["Fait : compare, tient compte de l'unité, ignore ce qui n'est pas un chiffre",""],["Ne fait pas : ne dit pas qu'un nombre est faux, ne garantit rien, ne contrôle ni noms ni citations","warn"]]},
+    {t:"Z3 Combien en trouve-t-il ?", k:"n", c:1, b:[["Phrase optionnelle (A3) : « Cette efficacité n'a pas encore fait l'objet d'une mesure publiée. » Aucun chiffre.","warn"]]},
+    {t:"Z4 Empreinte : prouve / ne prouve pas", k:"k", c:2, b:[["Elle prouve","ok"],["Elle ne prouve pas","h"]]},
+    {t:"Z5 À lire ensuite", k:"n", c:3, b:[["→ Test E4",""],["→ Article « Correction »",""],["→ /scoring (la forme, pas le fond)",""]]}
+  ]},
+  scoring: { nom:"Scoring", route:"/scoring", zones:[
+    {t:"Z1 Hero + exemple de note fictif", k:"k", c:2, b:[["Titre « Une note de mise en forme, pas une prédiction »",""],["Note 85/100, exemple fictif","ok"]]},
+    {t:"Z2 Les sept critères", k:"k", c:3, b:[["Accroche 25 · Longueur 25",""],["Question 10 · Hashtags 10 · Format 10",""],["Émojis 10 · Appel à l'action 10",""]]},
+    {t:"Z3 Ce que la note ne dit pas", k:"k", c:1, b:[["Liste conservée + renvoi vers « Chiffres à vérifier »","warn"]]},
+    {t:"Z3b Ni le fond, ni la pertinence", k:"n", c:1, b:[["Phrase de distinction avec l'intelligence éditoriale (angle, voix, pertinence) : non couverte par la note","warn"]]},
+    {t:"Z4 À lire ensuite", k:"n", c:2, b:[["→ Article « note du post »",""],["→ /produit/verification",""]]},
+    {t:"Z5 Offre et CTA", k:"k", c:1, b:[["Bandeau Pro conservé",""]]}
+  ]}
+};
+
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function bl(b){return '<div class="b '+(b[1]||"")+'">'+esc(b[0])+'</div>'}
+function zone(z){
+  var h='<div class="z '+(z.k==="n"?"new":z.k==="f"?"fut":"keep")+'"><div class="zt">'+esc(z.t)+'<span class="tag '+(z.k==="n"?"n":"")+'">'+(z.k==="n"?"nouvelle":z.k==="f"?"travail futur":"conservée")+'</span></div>';
+  if(z.chain){h+='<div class="row chain">'+z.chain.map(bl).join("")+'</div>'; if(z.link)h+='<div class="note">'+esc(z.link)+'</div>';}
+  else h+='<div class="row" style="--c:'+z.c+'">'+z.b.map(bl).join("")+'</div>';
+  if(z.cta)h+=z.cta.map(function(c,i){return '<span class="cta'+(i?" s":"")+'">'+esc(c)+'</span>'}).join("");
+  if(z.note)h+='<div class="note">'+esc(z.note)+'</div>';
+  return h+'</div>';
+}
+function render(id){
+  var p=PAGES[id];
+  var frame='<div class="frame">'+p.zones.map(zone).join("")+'</div>';
+  document.getElementById("out").innerHTML=
+    '<div class="sheet"><div class="pane desktop"><h2>Bureau · '+esc(p.route)+'</h2>'+frame+'</div>'+
+    '<div class="pane mobile"><h2>Mobile (≈ 390 px) · une colonne</h2>'+frame+'<p class="note">En mobile, les colonnes passent en pile ; l'ordre des zones et leur statut (nouvelle, conservée, travail futur) ne changent pas.</p></div></div>'+
+    '<div class="info"><div><b>Zones « travail futur »</b>'+p.zones.filter(function(z){return z.k==="f"}).length+' (aucun chiffre, aucune jauge)</div>'+
+    '<div><b>Zones nouvelles</b>'+p.zones.filter(function(z){return z.k==="n"}).length+' sur '+p.zones.length+'</div>'+
+    '<div><b>Résultats modifiés</b>Aucun : les résultats et leurs limites restent mot pour mot</div></div>';
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.id===id)});
+  try{history.replaceState(null,"","#"+id)}catch(e){}
+}
+var tabs=document.getElementById("tabs");
+Object.keys(PAGES).forEach(function(id){
+  var b=document.createElement("button");b.type="button";b.dataset.id=id;b.setAttribute("role","tab");b.textContent=PAGES[id].nom;
+  b.addEventListener("click",function(){render(id)});tabs.appendChild(b);
+});
+var start=(location.hash||"").slice(1);render(PAGES[start]?start:"preuves");
+window.addEventListener("hashchange",function(){var h=(location.hash||"").slice(1);if(PAGES[h])render(h)});
+</script>
