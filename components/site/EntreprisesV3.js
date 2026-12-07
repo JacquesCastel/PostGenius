@@ -70,7 +70,7 @@ export default function EntreprisesV3() {
           <p className={KICK}>03 · Entreprise · programme pilote</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites parler les savoir-faire de votre organisation.")}</h1>
           <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px]">{BRAND_NAME} recrute des organisations pour un programme pilote : éprouver, avec elles, comment un capital de connaissances devient des prises de parole singulières et pertinentes.</p>
-          <div className="mt-8 flex flex-wrap gap-3"><Link href="/contact" className={cta}>Participer au programme pilote</Link></div>
+          <div className="mt-8 flex flex-wrap gap-3"><Link href="/contact?sujet=pilote" className={cta}>Participer au programme pilote</Link></div>
         </header>
 
         <section className="mt-16" data-testid="entreprises-probleme">
@@ -83,7 +83,7 @@ export default function EntreprisesV3() {
 
         <section className="mt-16" data-testid="entreprises-capacites">
           <p className={KICK}>Ce qui est disponible aujourd&apos;hui</p>
-          <h2 className={`${H2} mt-3`}>{liaisons("Des capacités éditoriales, pas une plateforme d'entreprise.")}</h2>
+          <h2 className={`${H2} mt-3`}>{liaisons("Expérimentons de nouvelles façons de valoriser les connaissances de votre organisation.")}</h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             {CAPACITES.map(([t, x], i) => (
               <li key={t} className="border-t border-[#E8DCD8] pt-4 min-w-0">
@@ -134,7 +134,7 @@ export default function EntreprisesV3() {
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-5 bg-white border border-[#EFE4E0] rounded-[28px] px-7 py-8">
           <p className="font-display text-[24px] leading-snug max-w-[560px]">{liaisons("Et si nous commencions par ce que votre organisation sait ?")}</p>
-          <Link href="/contact" className={cta}>Participer au programme pilote</Link>
+          <Link href="/contact?sujet=pilote" className={cta}>Participer au programme pilote</Link>
         </div>
       </div>
     </Shell>

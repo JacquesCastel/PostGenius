@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { BROUILLON_EXPERT, CONTROLE_EXPERT, NOTE_EXPERT } from "@/components/site/demoExpert";
 import Shell from "@/components/v2/Shell";
 import { consultantsOuvert } from "@/lib/siteNouvellesPages";
 import { chargerOuvertures } from "@/lib/siteNavServer";
@@ -25,13 +26,15 @@ const AXES = [
   ["Vos documents et vos expériences nourrissent vos prises de parole.", "Études de cas, notes de mission, articles, liens, notes, ou quelques minutes de dictée : vous les déposez, et la rédaction s'appuie dessus. Vous voyez d'où vient ce qui est écrit."],
   ["Votre singularité mérite d'être préservée.", "Votre identité d'écriture, vos mots à privilégier ou à éviter, vos publications passées et vos consignes guident chaque texte, pour qu'il vous ressemble d'une fois sur l'autre."],
   ["Vos connaissances s'enrichissent et se mobilisent progressivement.", "Rien n'oblige à tout dire dès le départ : vous commencez par ce que vous savez, puis vous ajoutez des sources au fil du temps, et vos corrections récurrentes peuvent devenir des consignes que vous validez."],
+  ["Votre expertise gagne à être transmise.", "Ce que vous avez compris en pratiquant votre métier peut éclairer d'autres professionnels. Vercéa vous aide à le formuler, pour que votre savoir-faire soit reconnu pour ce qu'il est."],
+  ["Une présence professionnelle se construit dans la durée.", "Un sujet, puis une série, puis une ligne éditoriale : en donnant de la continuité à vos prises de parole, vous construisez progressivement votre autorité professionnelle. Aucun résultat de notoriété n'est promis : c'est un travail régulier, que Vercéa vous aide à organiser."],
   ["Vous gardez la maîtrise de vos contenus.", "Les textes sont des propositions. Vous retouchez, vous décidez, et avec la validation activée, rien n'est envoyé sans votre accord."],
 ];
 
 // Scénario préparé, entièrement fictif : il montre le parcours d'une connaissance à un contenu avec des capacités disponibles
 // (sources, recommandation avec angle et justification, brouillon, signalement des chiffres absents). Ce n'est pas un résultat de test.
 const ETAPES = [
-  ["La source", "Une note de mission que vous avez déposée : « Sur 14 missions de conduite du changement, 9 ont retenu trois indicateurs avant le lancement. Les 5 autres en ont choisi après coup. »"],
+  ["La source", `Une note de mission que vous avez déposée : ${NOTE_EXPERT}`],
   ["La connaissance mobilisée", "Le passage retrouvé dans votre base : le choix des indicateurs avant le lancement, et la comparaison des 9 et des 5 missions."],
   ["Votre identité éditoriale", "Vos consignes : ton posé, pas d'émojis, deux hashtags au plus, vos mots « accompagner » et « arbitrer »."],
   ["L'angle proposé", "Sujet : mesurer avant de lancer. Angle : une conviction de terrain, appuyée sur votre propre retour d'expérience. Pourquoi cet angle : il part d'un constat que vous êtes seul à pouvoir faire."],
@@ -53,7 +56,8 @@ export default async function ConsultantsExpertsPage() {
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.04] tracking-[-0.025em] mt-5 max-w-[960px]">{liaisons("Votre expertise mérite d'être entendue.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
             <p className="text-[19px] sm:text-[22px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
-              Vous avez accumulé des connaissances, développé des convictions et construit votre propre regard sur votre métier. Faites de ce <em className="font-display not-italic text-[#9E3157]">capital intellectuel</em> une véritable ressource de communication.
+              Au fil de vos expériences, vous avez développé bien plus qu&apos;un savoir-faire : des convictions, une manière de comprendre votre métier et un regard singulier sur ses enjeux.
+              <span className="block mt-4">{BRAND_NAME} vous aide à donner une expression à cette expertise, à nourrir votre réflexion éditoriale et à construire une présence professionnelle qui vous ressemble.</span>
             </p>
             <div>
               <p className="text-[15px] text-[#6B5A70] mb-4">Pour les consultants, les indépendants, les experts et les professionnels qui ont quelque chose à transmettre.</p>
@@ -100,8 +104,8 @@ export default async function ConsultantsExpertsPage() {
               <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>
               <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif</span>
             </div>
-            <p className="text-base leading-[1.65]">Sur 14 missions de conduite du changement, 9 ont retenu leurs indicateurs avant le lancement. Les 5 autres les ont choisis après coup, et ont passé les semaines suivantes à arbitrer sur des impressions. Mesurer avant de lancer n&apos;est pas une précaution : c&apos;est ce qui permet d&apos;accompagner la suite.</p>
-            <div className="mt-4 bg-[#DCE9DF] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1F4030]">« 14 », « 9 » et « 5 » retrouvés dans votre note de mission.</div>
+            {BROUILLON_EXPERT.map((p) => <p key={p} className="text-base leading-[1.65] mb-3 last:mb-0" style={{ maxWidth: "none" }}>{p}</p>)}
+            <div className="mt-4 bg-[#DCE9DF] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1F4030]">{CONTROLE_EXPERT}</div>
           </div>
         </div>
       </section>
@@ -110,7 +114,7 @@ export default async function ConsultantsExpertsPage() {
         {/* Offre */}
         <section className="py-20 sm:py-28" data-testid="expert-offre">
           <p className={KICK}>Pour commencer</p>
-          <h2 className={`${H2} mt-3 max-w-[760px]`}>{liaisons("Expert n'est pas un abonnement : c'est un point de départ.")}</h2>
+          <h2 className={`${H2} mt-3 max-w-[760px]`}>{liaisons("Choisissez l'offre adaptée à votre pratique.")}</h2>
           <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-5 max-w-[640px]">Vous choisissez l&apos;offre qui convient à votre usage, Essentiel ou Pro. Le détail et les tarifs sont sur la page des <Link href="/tarifs" className="font-semibold text-[#9E3157] hover:underline">tarifs</Link>.</p>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {[ess, pro].map((p) => (

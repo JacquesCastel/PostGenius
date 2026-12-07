@@ -21,6 +21,12 @@ const H2 = "font-display text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.0
 
 const DISPERSE = ["Des briefs", "Des études", "Des entretiens", "Des éléments de langage", "Des orientations éditoriales"];
 
+const VALEUR = [
+  ["Votre connaissance devient un patrimoine.", "Réunissez la matière acquise au fil des collaborations dans les espaces de vos clients."],
+  ["Votre équipe travaille à partir d'un socle commun.", "Retrouvez les sources, les consignes et les contenus propres à chaque client."],
+  ["Chaque client conserve sa singularité.", "Ses connaissances, son identité éditoriale et ses orientations nourrissent ses prises de parole."],
+];
+
 const DIMENSIONS = [
   { nom: "Capitalisez", texte: "Réunissez ce que vous savez de chaque client.", points: [
     "Une base de connaissances par client : documents PDF et Word, liens, notes, dictée.",
@@ -124,6 +130,21 @@ export default async function AgencesV3() {
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
+        {/* Valeur de l'agence */}
+        <section className="pt-20 sm:pt-28" data-testid="agences-valeur">
+          <p className={KICK}>Ce qui fait votre valeur</p>
+          <h2 className={`${H2} mt-3 max-w-[820px]`}>{liaisons("Préservez ce qui fait la valeur de votre agence.")}</h2>
+          <p className="text-[18px] leading-[1.7] text-[#4A3A50] mt-6 max-w-[760px]">Votre valeur ne réside pas uniquement dans les contenus que vous produisez. Elle réside dans votre connaissance des clients, votre discernement et votre capacité à construire des réponses singulières.</p>
+          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+            {VALEUR.map(([titre, texte]) => (
+              <li key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
+                <h3 className="font-display text-[22px] leading-[1.2]">{liaisons(titre)}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* Organisation multiclient */}
         <section className="py-20 sm:py-28" data-testid="agences-multiclient">
           <p className={KICK}>Organisation multiclient</p>
