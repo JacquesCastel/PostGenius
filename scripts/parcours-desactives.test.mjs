@@ -81,3 +81,13 @@ test("écran Contacts et profil : plus de « Qualifier vos leads » ni de « Bas
   assert.match(lv, /Suivre vos contacts/);
   assert.doesNotMatch(page, /repérer vos leads|repérer ses leads/);
 });
+
+test("écran Contacts sans qualification : plus de promesse de note, de capture automatique ni de niveau", () => {
+  const lv = read("components/LeadsView.js");
+  assert.match(lv, /scoringAvailable\s*\n?\s*\?\s*\["Niveau le plus fréquent"/);
+  assert.match(lv, /\["Contacts suivis"/);
+  assert.match(lv, /leads\.some\(isLinkedInLead\) && <div[^>]*leads-retention-notice/);
+  assert.match(lv, /Aucun contact pour l&apos;instant/);
+  assert.match(lv, /Ajoutez à la main les personnes qui comptent pour vous/);
+  assert.match(read("components/app/ShellV2.js"), /\["leads", "Contacts"\]/);
+});
