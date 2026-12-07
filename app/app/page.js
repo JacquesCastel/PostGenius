@@ -14257,7 +14257,7 @@ function PublishWhereStep({ onBack, onNext, planAllowsOrg = true }) {
               <div className="min-w-0"><p className="text-lg font-extrabold">La page de mon entreprise</p><p className="text-[13px] text-[#6B5A70]">Facultatif · 1 page incluse en offre Pro</p></div>
               {state.orgConnected && <span className="ml-auto text-xs font-bold bg-[#e5f6ea] text-[#14602b] px-2.5 py-1.5 rounded-full">Connectée</span>}
             </div>
-            <p className="text-sm text-[#33415c] leading-relaxed">C&apos;est <strong>la marque</strong> qui parle : actualités, cas clients validés. Les commentaires de la page alimentent aussi votre base de leads.</p>
+            <p className="text-sm text-[#33415c] leading-relaxed">C&apos;est <strong>la marque</strong> qui parle : actualités, cas clients validés. Vous pouvez y répondre et suivre à la main les contacts qui comptent.</p>
             {state.orgConnected
               ? <p className="text-[13px] text-green-700 font-semibold mt-auto">{state.pages.length ? state.pages.map((x) => x.name).join(", ") : "Page connectée"}</p>
               : planAllowsOrg
@@ -14943,7 +14943,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                   className={inputCls}
                   data-testid="wizard-leadicp"
                 />
-                <p className="text-[11px] text-gray-400 mt-1">Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Quand quelqu&apos;un commente votre page, l&apos;IA compare la personne à cette description et la note (excellent, bon, moyen, faible) dans votre base de leads. Aucun message n&apos;est envoyé.</p>
+                <p className="text-[11px] text-gray-400 mt-1">Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Elle sert de repère pour suivre vos contacts à la main. Aucun message n&apos;est envoyé.</p>
               </div>
             </div>
           )}
@@ -17705,13 +17705,13 @@ const PROFILE_STAGES = [
   },
   {
     id: "leads",
-    title: "Vos leads",
+    title: "Vos contacts",
     time: "1 min",
     icon: Users,
-    why: "Dites à qui vous voulez parler et ce qu'est un bon lead pour vous : vos posts visent la bonne cible, et les personnes qui commentent votre page sont comparées à cette description pour être notées dans votre base de leads.",
+    why: "Dites à qui vous voulez parler et ce qu'est un bon contact pour vous : vos posts visent la bonne cible, et cette description vous sert de repère pour suivre vos contacts.",
     items: [
       { label: "Sa cible sur LinkedIn", done: (f) => hasText(f.targetAudience) },
-      { label: "Ce qu'est un bon lead", bonus: true, done: (f) => hasText(f.leadIcp) },
+      { label: "Ce qu'est un bon contact", bonus: true, done: (f) => hasText(f.leadIcp) },
     ],
   },
   {
@@ -18921,7 +18921,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <>
                 <div>
                   <h1 className="text-2xl font-extrabold">{personal ? "Votre audience" : "Cible et leads"}</h1>
-                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon lead ? Les commentaires de vos posts sont notés par rapport à lui."}</p>
+                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon lead ? Cette description vous sert de repère pour suivre vos contacts."}</p>
                 </div>
                 <div>
                   <label className={lbl}>{personal ? "Votre audience" : "Cible sur LinkedIn"}</label>
@@ -19013,7 +19013,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
           {step === "about" && !personal && (
             <>
               <div className={card}><p className={sideTitle}>Ce que le copilote comprend</p><p className="text-[13px] text-gray-700 leading-relaxed">{f.name && f.businessDescription ? `« ${f.name} : ${f.businessDescription.slice(0, 160)}${f.businessDescription.length > 160 ? "…" : ""} »` : "Il se complète en direct à mesure que vous écrivez."}</p></div>
-              <div className={card}><p className={sideTitle}>Étape 3 : cible et leads</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon lead ? ». Les commentaires de vos posts sont notés par rapport à lui.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
+              <div className={card}><p className={sideTitle}>Étape 3 : cible et contacts</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon lead ? ». Cette description vous sert de repère pour suivre vos contacts.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
             </>
           )}
           {step === "about" && personal && (
@@ -19027,7 +19027,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <div className={card}><p className={sideTitle}>Étape 3 : votre audience</p><p className="text-[13px] text-gray-700 leading-relaxed">Votre réseau, d&apos;autres indépendants, d&apos;anciens collègues ? Une phrase suffit.</p></div>
             </>
           )}
-          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon lead » sert à noter les personnes qui commentent."}</p></div>}
+          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon lead » vous sert de repère pour suivre vos contacts."}</p></div>}
           {step === "voice" && <div className={card}><p className={sideTitle}>À savoir</p><p className="text-[13px] text-gray-700 leading-relaxed">Vos anciens posts valent pour toutes vos thématiques. La ligne éditoriale{!personal ? " et la voix de la marque" : ""} sont propres à celle-ci.</p></div>}
           {step === "data" && (id || isMain) && (
             <div className={card} data-testid="theme-engine">
