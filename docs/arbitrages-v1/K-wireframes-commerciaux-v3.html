@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes commerciaux V3 — Vercéa</title>
+<style>
+:root{--bg:#f7f5f2;--fg:#1b2a4a;--mut:#5a6b85;--card:#fff;--line:#d9dde5;--accent:#ff5a5f;--soft:#fff1f1;--dash:#9aa5b8;--ok:#16a34a;--sec:#eef1f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--fg:#e8ecf4;--mut:#9fb0c8;--card:#171e2b;--line:#2c3547;--accent:#ff7a7e;--soft:#2a1d22;--dash:#56627a;--ok:#4ade80;--sec:#1b2433}}
+:root[data-theme="dark"]{--bg:#10151f;--fg:#e8ecf4;--mut:#9fb0c8;--card:#171e2b;--line:#2c3547;--accent:#ff7a7e;--soft:#2a1d22;--dash:#56627a;--ok:#4ade80;--sec:#1b2433}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:980px;margin:auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:36px 0 4px}h3{font-size:14px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.lead{color:var(--mut);max-width:70ch}
+.page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:12px}
+.url{font:12px ui-monospace,monospace;color:var(--mut)}
+.blk{border:1.5px dashed var(--dash);border-radius:10px;padding:12px;margin-top:10px;min-width:0}
+.blk.hero{background:var(--soft);border-style:solid;border-color:var(--accent)}
+.blk.sec{background:var(--sec);opacity:.85}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 200px;min-width:0}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px;color:var(--mut)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.fut{border-style:dashed}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--accent);padding-left:10px;margin-top:10px}
+ol,ul{margin:6px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Wireframes commerciaux — version ajustée aux arbitrages V2</h1>
+<p class="lead">Schémas de structure, pas de maquettes graphiques. La charte et les composants existants sont réutilisés. Aucune URL existante n'est supprimée ; le menu « Pour qui » est conservé. La signature provisoire n'apparaît dans aucune métadonnée (title, description, Open Graph). Rien ici n'est implémenté.</p>
+
+<h2>1. Accueil <span class="url">/</span></h2>
+<div class="page">
+  <div class="blk hero"><h3>Premier écran</h3><b>Promesse : la communication éditoriale, de la connaissance à la publication</b>
+    <p>Visuel principal : <u>la transformation</u> — vos documents, votre vocabulaire, vos positions → thèmes et piliers → propositions de sujets argumentées → post relu. Exemple fictif étiqueté « Exemple fictif ».</p>
+    <span class="tag">Essayer</span><span class="tag">Voir une démonstration</span></div>
+  <div class="row">
+    <div class="blk"><h3>Porte 1</h3>Agences et studios → /agences</div>
+    <div class="blk"><h3>Porte 2</h3>Consultants et experts → /consultants-experts</div>
+    <div class="blk"><h3>Porte 3</h3>Directions communication → /produit</div>
+  </div>
+  <div class="blk"><h3>Du problème à la méthode</h3>Douleur du communicant (matière dispersée, voix qui se dilue, relecture) → cinq pôles du produit, en lien vers /produit.</div>
+  <div class="blk sec"><h3>Vérifiabilité (secondaire)</h3>Le contrôle des chiffres, présenté comme un axe parmi d'autres. L'exemple « 37 % » est ici, plus bas, jamais en illustration principale.</div>
+  <div class="blk sec"><h3>Preuves</h3>Lien vers /preuves : résultats existants d'abord.</div>
+  <p class="note">Retiré : l'animation « En 40 secondes » (fonction de leads désactivée) tant que son scénario n'est pas refait. Cartes fonctionnelles : « Suivi de vos contacts » à la place de « Leads et matching ».</p>
+</div>
+
+<h2>2. Produit <span class="url">/produit</span></h2>
+<div class="page">
+  <div class="blk hero"><h3>Intro</h3>Le logiciel métier de la communication éditoriale. Exploitation d'une stratégie que <i>vous</i> fournissez.</div>
+  <ol>
+    <li><b>Connaissance</b> <span class="tag ok">Disponible</span> — sources (notes, liens, fichiers, anciens posts), faits vérifiés, vocabulaire, voix, mots à privilégier et à éviter.</li>
+    <li><b>Orientation éditoriale</b> <span class="tag">Partielle</span> — limitée à l'existant : thématiques, piliers éditoriaux, recommandations « Que publier ? » avec raisonnement affiché, rythme de publication. Aucune mention de construction de la stratégie.</li>
+    <li><b>Conception</b> <span class="tag ok">Disponible</span> — post, série, campagne guidée, carrousel (plan et PDF), kit vidéo.</li>
+    <li><b>Production et contrôle</b> <span class="tag ok">Disponible</span> — rédaction dans votre voix, sources indiquées, contrôle de forme, contrôle indicatif des chiffres, validation.</li>
+    <li><b>Pilotage</b> <span class="tag ok">Disponible</span> — programmation, publication, résultats, coach, suivi de contacts manuel, équipe et clients (Agence).</li>
+  </ol>
+  <p class="note">Maturité affichée honnêtement par pôle. Aucune capacité désactivée (leads notés, alertes de page, suggestions de réponse, engagement). « Assistance à la construction de la stratégie » : absente du site (horizon futur).</p>
+</div>
+
+<h2>3. Preuves <span class="url">/preuves</span></h2>
+<div class="page">
+  <div class="blk hero"><h3>Ce qui existe</h3>
+    <div class="row"><div class="blk">Test E4 : 70 textes, protocole figé, limites (inchangé, intégral)</div><div class="blk">Mécanismes documentés : contrôle des chiffres, contrôle de forme, sources indiquées, cloisonnement</div></div></div>
+  <div class="blk sec"><h3>Travaux futurs (visuellement secondaires)</h3><span class="tag fut">Pas de résultat</span> E5 réplication · E6 documents réels · E7 raisonnement éditorial · E8 identité · E9 continuité · P pilotes. Chaque ligne dit « travail futur » tant qu'il n'est ni exécuté ni relu.</div>
+  <p class="note">Les niveaux A–D restent un outil interne de qualification ; ils ne sont pas affichés comme tels au public.</p>
+</div>
+
+<h2>4. Consultants et experts <span class="url">/consultants-experts</span> <span class="tag">nouvelle</span></h2>
+<div class="page">
+  <div class="blk hero"><h3>Douleur</h3>« Vous avez l'expertise, pas le temps de l'écrire. »</div>
+  <div class="blk"><h3>Démonstration</h3>Scénario consultant (lien /demonstrations#consultant) dans le premier tiers.</div>
+  <div class="blk"><h3>Comment ça marche</h3>Dictée → sources → posts dans votre voix → relecture → programmation.</div>
+  <div class="blk"><h3>Prouvé / à prouver</h3>Deux colonnes honnêtes, liées à /preuves.</div>
+  <div class="blk"><h3>Offre</h3>Essentiel / Pro (tarifs inchangés) · CTA essai.</div>
+</div>
+
+<h2>5. Démonstrations <span class="url">/demonstrations</span> <span class="tag">nouvelle</span></h2>
+<div class="page">
+  <div class="row">
+    <div class="blk hero"><h3 id="consultant">Scénario consultant</h3><span class="tag ok">Disponible</span>Données entièrement fictives : sources → recommandation argumentée → post → contrôles → programmation.</div>
+    <div class="blk hero"><h3 id="agence">Scénario agence</h3><span class="tag ok">Disponible</span>Un client, une mémoire ; validation par lien ; cloisonnement. Données fictives.</div>
+  </div>
+  <p class="note">Aucune génération publique en direct. Chaque démonstration est étiquetée « Exemple fictif ». Le scénario entreprise est différé : il n'apparaît pas.</p>
+</div>
+
+<h2>6. Entreprises <span class="url">/entreprises</span> <span class="tag">nouvelle</span></h2>
+<div class="page">
+  <div class="blk hero"><h3>Objet unique</h3>Recruter des organisations pilotes (direction communication PME-ETI B2B).</div>
+  <div class="blk"><h3>Ce que le pilote implique</h3>Durée, mesure des temps de travail avant et pendant, entretiens, documents réels sous accord écrit, droit de retrait.</div>
+  <div class="blk"><h3>Ce que nous ne promettons pas</h3>Gain de temps, qualité stratégique, résultats LinkedIn.</div>
+  <div class="blk"><h3>Candidature</h3>Formulaire de contact avec champ « segment ».</div>
+  <p class="note">Aucun tarif « Business » ni abonnement entreprise : les univers ne sont pas des abonnements.</p>
+</div>
+
+<h2>Navigation</h2>
+<div class="page"><p>« Pour qui » conservé : Agences · Consultants et experts · Entreprises (pilotes). Pas de lien vers une page fermée (<code>lib/siteNav.js</code>). Trois nouvelles pages derrière drapeaux, sitemap tenu par <code>app/sitemap.js</code>.</p></div>
+</main>
+</body>
+</html>
