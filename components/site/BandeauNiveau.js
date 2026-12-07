@@ -6,7 +6,7 @@ import { liaisons } from "@/lib/typo";
 export default function BandeauNiveau({ type, avecLienPreuves = false }) {
   const forme = type === "forme";
   return (
-    <aside data-testid="bandeau-niveau" className="mt-8 mx-auto max-w-[860px] rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]">
+    <aside data-testid="bandeau-niveau" className="mt-8 max-w-[860px] rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]">
       <strong className="block text-[#2E1F33]">{liaisons("Un mécanisme de contrôle, pas un résultat mesuré")}</strong>
       <span className="block mt-1">
         {forme

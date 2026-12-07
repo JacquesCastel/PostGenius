@@ -159,7 +159,7 @@ test("S5 Preuves, Vérification, Scoring : pages d'avant servies sans SITE_V2 ; 
   assert.match(v, /Rien ici n&apos;est un résultat/);
   assert.match(v, /C\.ETAT_TEST/);
   // le test E4 lui-même n'est pas touché
-  assert.doesNotMatch(read("app/preuves/test-e4/page.js"), /siteV2Actif/);
+  assert.doesNotMatch(read("app/preuves/test-e4/page.js"), /siteV2Actif\(\) &&|<BandeauNiveau/); // contenu intact : seul l'alignement de l'en-tête suit le nouveau site
   const b = read("components/site/BandeauNiveau.js");
   assert.match(b, /Il ne mesure pas la pertinence stratégique d'une prise de parole et ne prédit pas sa performance/);
   assert.match(read("app/scoring/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="forme"/);

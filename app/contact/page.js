@@ -26,7 +26,7 @@ export default function ContactPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className="entete-centre">
+        <div className={siteV2Actif() ? "" : "entete-centre"}>
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F]">Contact</p>
           <h1 className="font-display text-[40px] sm:text-[50px] leading-[1.08] tracking-[-0.02em] mt-3">
             {titre[0]}<em className="text-[#C2456F]">{titre[1]}</em>

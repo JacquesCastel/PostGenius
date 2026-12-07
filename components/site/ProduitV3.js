@@ -80,7 +80,7 @@ export default async function ProduitV3() {
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="produit-v3">
         <SousNavProduit courante="/produit" />
-        <header className="entete-centre mt-6">
+        <header className="mt-6">
           <p className={KICK}>Produit</p>
           <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">
             {liaisons("Un environnement de travail pour la communication éditoriale.")}

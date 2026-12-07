@@ -76,18 +76,18 @@ export default async function DemonstrationsV3() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="demos-v3">
-        <header className="entete-centre">
+        <header>
           <p className={KICK}>Démonstrations</p>
           <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">{liaisons("Voir une connaissance devenir une prise de parole.")}</h1>
           <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]">Deux scénarios, un pour l&apos;expert, un pour l&apos;agence, qui suivent le chemin de l&apos;outil : de la matière au texte relu.</p>
         </header>
 
-        <div className="mt-8 mx-auto max-w-[860px] rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="demos-avertissement">
+        <div className="mt-8 max-w-[860px] rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="demos-avertissement">
           <strong className="block text-[#2E1F33]">Des scénarios préparés, avec des données fictives</strong>
           Les personnes, les entreprises et les chiffres sont inventés. Les étapes décrivent des fonctions disponibles ; aucune génération n&apos;a lieu sur cette page, et ces exemples ne sont pas des résultats mesurés.
         </div>
 
-        <nav aria-label="Scénarios" className="mt-8 flex flex-wrap justify-center gap-3 text-[14px] font-semibold">
+        <nav aria-label="Scénarios" className="mt-8 flex flex-wrap gap-3 text-[14px] font-semibold">
           <a href="#expert" className="px-5 py-2 rounded-full bg-[#F6E3E0] text-[#7A2342] no-underline">01 · Expert</a>
           <a href="#agence" className="px-5 py-2 rounded-full bg-[#F6E3E0] text-[#7A2342] no-underline">02 · Agence</a>
         </nav>

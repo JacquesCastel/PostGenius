@@ -5,6 +5,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { getFooterPage } from "@/lib/footer-pages";
 import { legalOuvert } from "@/lib/siteInstitutionnel";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function LegalPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className="entete-centre">
+        <div className={siteV2Actif() ? "" : "entete-centre"}>
 <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">Informations légales</p>
         <h1 className="font-display text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.02em] max-w-[860px]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
 </div>

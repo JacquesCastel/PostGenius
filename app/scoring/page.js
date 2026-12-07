@@ -46,10 +46,10 @@ export default function ScoringPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className="text-center"><span className="inline-block text-xs font-semibold uppercase tracking-[0.06em] bg-[#DCE9DF] text-[#2B5340] px-3.5 py-1.5 rounded-full">Contrôle de forme · offres Pro et Agence</span></div>
+        <div className={siteV2Actif() ? "" : "text-center"}><span className="inline-block text-xs font-semibold uppercase tracking-[0.06em] bg-[#DCE9DF] text-[#2B5340] px-3.5 py-1.5 rounded-full">Contrôle de forme · offres Pro et Agence</span></div>
 
-        <div className="mt-8 flex flex-col items-center gap-10">
-          <div className="min-w-0 entete-centre">
+        <div className={`mt-8 flex flex-col gap-10 ${siteV2Actif() ? "" : "items-center"}`}>
+          <div className={`min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
             <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Sept critères à règles fixes : le même texte obtient toujours la même note. Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura.</p>
           </div>
