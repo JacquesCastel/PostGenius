@@ -127,3 +127,22 @@ test("S3 Agences : la page d'avant reste servie sans SITE_V2 ; la refonte porte 
   // les problèmes d'abord : constat avant dimensions, dimensions avant organisation et offre
   assert.ok(a.indexOf("agences-probleme") < a.indexOf("agences-dimensions") && a.indexOf("agences-dimensions") < a.indexOf("agences-multiclient") && a.indexOf("agences-multiclient") < a.indexOf("agences-offre"));
 });
+
+test("S4 Produit et Méthode : pages d'avant servies sans SITE_V2 ; la refonte suit les cinq pôles dans l'ordre", () => {
+  const p = read("app/produit/page.js");
+  assert.match(p, /if \(!produitOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <ProduitV3 \/>;/);
+  assert.match(p, /const metadataAvant = \{/);
+  const m = read("app/produit/methode/page.js");
+  assert.match(m, /if \(!produitOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <MethodeV3 \/>;/);
+  const a = read("components/site/ProduitV3.js");
+  const ids = ["Connaissance", "Orientation éditoriale", "Conception", "Production et contrôle", "Pilotage"].map((n) => a.indexOf(`nom: "${n}"`));
+  assert.ok(ids[0] > 0 && ids.every((x, i) => i === 0 || x > ids[i - 1]), "cinq pôles, dans l'ordre");
+  assert.match(a, /Ce que Vercéa ne fait pas \(ou pas encore\)/);
+  assert.match(a, /Il note la mise en forme, pas la pertinence/);
+  assert.doesNotMatch(a, /gagnez|viral|\bdeux fois\b|\bx ?\d\b/i);
+  const v = read("components/site/MethodeV3.js");
+  const k = ["Pôle 1", "Pôle 2", "Pôle 3", "Pôle 4 · Production", "Pôle 4 · Contrôle", "Pôle 5"].map((n) => v.indexOf(n));
+  assert.ok(k.every((x, i) => x > 0 && (i === 0 || x > k[i - 1])), "méthode par pôle, dans l'ordre");
+  assert.match(v, /lib\/produitMethode/);
+  assert.match(v, /Ce que l'outil ne fait pas/);
+});

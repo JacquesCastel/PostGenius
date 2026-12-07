@@ -7,14 +7,21 @@ import { produitOuvert } from "@/lib/siteProduit";
 import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 import * as C from "@/lib/produitMethode";
+import { siteV2Actif } from "@/lib/sitePreview";
+import MethodeV3, { metadataMethodeV3 } from "@/components/site/MethodeV3";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: `Comment l'outil fonctionne — ${BRAND_NAME}`,
   description: "Pour chaque étape, ce que fait l'IA, ce que vérifie un code que l'on peut lire, et ce que vous décidez.",
   alternates: { canonical: "/produit/methode" },
 };
+
+// Refonte : avec SITE_V2 ou SITE_PREVIEW, la page de la refonte (components/site/MethodeV3.js) ; sinon la page d'avant, inchangée.
+export async function generateMetadata() {
+  return siteV2Actif() ? metadataMethodeV3 : metadataAvant;
+}
 
 const H2 = "font-display text-[30px] sm:text-[36px] leading-[1.12] tracking-[-0.015em]";
 const KICK = "text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F]";
@@ -30,6 +37,7 @@ const Lien = ({ href, children }) => <Link href={href} className="font-semibold 
 
 export default function MethodePage() {
   if (!produitOuvert()) notFound();
+  if (siteV2Actif()) return <MethodeV3 />;
   const titre = liaisonsEm("Qui fait quoi,", "à chaque étape.");
   return (
     <Shell>

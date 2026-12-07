@@ -53,3 +53,9 @@ Sans aucun de ces interrupteurs, le rendu public est celui d'avant la refonte (v
 
 ## À venir
 S4 Produit et Méthode, S5 Preuves, Vérification, Scoring, S6 Démonstrations, S7 Entreprises, S8 Tarifs, À propos, Contact, S9 SEO, accessibilité, recette globale.
+
+## S4 — Produit et Méthode (cinq pôles)
+- `/produit` (`components/site/ProduitV3.js`) : Connaissance, Orientation éditoriale, Conception, Production et contrôle, Pilotage ; valeur de travail d'abord, fonctions disponibles ensuite ; encart « Ce que Vercéa ne fait pas (ou pas encore) » (diagnostic, stratégie clé en main, prévision, publication sans vous).
+- `/produit/methode` (`components/site/MethodeV3.js`) : mêmes contenus (`lib/produitMethode.js`), réorganisés par pôle ; IA / Code / Vous conservés.
+- Pages d'avant inchangées sans `SITE_V2`/`SITE_PREVIEW`. Captures : `captures/produit-*.jpg`, `captures/methode-*.jpg`.
+- À arbitrer (ChatGPT) : intitulés des pôles et phrases de valeur ; présence de « Orientation » sans « diagnostic » ; la place des assistants IA (retirée du Produit v3, à rouvrir si souhaité).

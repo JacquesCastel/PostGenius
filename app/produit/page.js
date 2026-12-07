@@ -6,14 +6,21 @@ import { BRAND_NAME } from "@/lib/brand";
 import { produitOuvert } from "@/lib/siteProduit";
 import { MOTS } from "@/lib/produitPages";
 import { liaisons, liaisonsEm } from "@/lib/typo";
+import { siteV2Actif } from "@/lib/sitePreview";
+import ProduitV3, { metadataProduitV3 } from "@/components/site/ProduitV3";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: `Produit — ${BRAND_NAME}`,
   description: "De vos sources à un post relu, étape par étape : rédaction à votre voix, deux contrôles, programmation, mesure.",
   alternates: { canonical: "/produit" },
 };
+
+// Refonte : avec SITE_V2 ou SITE_PREVIEW, la page de la refonte (components/site/ProduitV3.js) ; sinon la page d'avant, inchangée.
+export async function generateMetadata() {
+  return siteV2Actif() ? metadataProduitV3 : metadataAvant;
+}
 
 const ETAPES = [
   ["Sources", "Documents, liens, notes, dictée."],
@@ -60,6 +67,7 @@ function Pastille({ children }) {
 
 export default function ProduitPage() {
   if (!produitOuvert()) notFound();
+  if (siteV2Actif()) return <ProduitV3 />;
   const titre = liaisonsEm("De vos sources à un post relu,", "étape par étape.");
   return (
     <Shell>
