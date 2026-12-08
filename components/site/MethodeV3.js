@@ -1,4 +1,5 @@
 // Page Méthode de la refonte (lot S4) : les mêmes contenus (lib/produitMethode.js), organisés par pôle. Servie par /produit/methode quand le nouveau site est actif ; sinon la page d'avant reste servie.
+import Acc from "@/components/site/Accroche";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import SousNavProduit from "@/components/v2/SousNavProduit";
@@ -32,7 +33,7 @@ export default function MethodeV3() {
         <div>
 <SousNavProduit courante="/produit/methode" />
         <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Qui fait quoi, pôle après pôle.")}</h1>
-        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6">Pour chaque pôle, nous disons ce que fait l&apos;IA, ce que vérifie un code que l&apos;on peut lire, et ce que vous décidez.</p>
+        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6"><Acc>Pour chaque pôle, nous disons ce que fait l&apos;IA, ce que vérifie un code que l&apos;on peut lire, et ce que vous décidez.</Acc></p>
         <div className="mt-6 flex flex-wrap gap-2.5 text-[13px] font-semibold">
           <span className="px-3.5 py-1.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">L&apos;intelligence explore, propose et rédige</span>
           <span className="px-3.5 py-1.5 rounded-full bg-[#DCE9DF] text-[#2B5340]">Les contrôles appliquent des règles explicites et signalent des écarts</span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
@@ -63,9 +64,9 @@ export default async function AgencesV3() {
           <p className={KICK}>02 · Agence</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[660px]">
+            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[660px]"><Acc>
               Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.
-            </p>
+            </Acc></p>
             <div>
               <p className="text-[15px] text-[#6B5A70] mb-4">Un environnement de travail éditorial pensé pour les agences de communication.</p>
               <div className="flex flex-wrap gap-3.5">
@@ -137,7 +138,7 @@ export default async function AgencesV3() {
           <p className="text-[18px] leading-[1.7] text-[#4A3A50] mt-6 max-w-[760px]">Votre valeur ne réside pas uniquement dans les contenus que vous produisez. Elle réside dans votre connaissance des clients, votre discernement et votre capacité à construire des réponses singulières.</p>
           <ul className="mt-10 grid gap-5 md:grid-cols-3">
             {VALEUR.map(([titre, texte]) => (
-              <li key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
+              <li key={titre} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
                 <h3 className="font-display text-[22px] leading-[1.2]">{liaisons(titre)}</h3>
                 <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
               </li>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { liaisons } from "@/lib/typo";
@@ -69,7 +70,7 @@ export default function EntreprisesV3() {
         <header className="pt-6 sm:pt-10 pb-6" data-testid="entreprises-hero">
           <p className={KICK}>03 · Entreprise · programme pilote</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites parler les savoir-faire de votre organisation.")}</h1>
-          <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px]">{BRAND_NAME} recrute des organisations pour un programme pilote : éprouver, avec elles, comment un capital de connaissances devient des prises de parole singulières et pertinentes.</p>
+          <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px]"><Acc>{BRAND_NAME} recrute des organisations pour un programme pilote : éprouver, avec elles, comment un capital de connaissances devient des prises de parole singulières et pertinentes.</Acc></p>
           <div className="mt-8 flex flex-wrap gap-3"><Link href="/contact?sujet=pilote" className={cta}>Participer au programme pilote</Link></div>
         </header>
 
@@ -77,7 +78,7 @@ export default function EntreprisesV3() {
           <p className={KICK}>La problématique</p>
           <h2 className={`${H2} mt-3 max-w-[780px]`}>{liaisons("Une organisation sait plus qu'elle ne dit.")}</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {PROBLEMES.map((p) => <li key={p} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 text-[16px] leading-relaxed text-[#4A3A50] list-none" style={LI}>{p}</li>)}
+            {PROBLEMES.map((p) => <li key={p} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6 text-[16px] leading-relaxed text-[#4A3A50] list-none" style={LI}>{p}</li>)}
           </ul>
         </section>
 

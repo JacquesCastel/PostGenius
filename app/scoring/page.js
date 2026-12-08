@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { produitOuvert } from "@/lib/siteProduit";
@@ -64,7 +65,7 @@ export default function ScoringPage() {
         <div className={`mt-8 flex flex-col gap-10 ${siteV2Actif() ? "" : "items-center"}`}>
           <div className={`min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
-            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Sept critères à règles fixes : le même texte obtient toujours la même note. Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura.</p>
+            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]"><Acc actif={siteV2Actif()}>Sept critères à règles fixes : le même texte obtient toujours la même note. Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura.</Acc></p>
           </div>
           <div className="w-full max-w-[640px] min-w-0 bg-white border border-[#EFE4E0] rounded-[28px] p-6 sm:p-8 shadow-[0_18px_40px_rgba(46,31,51,0.08)]" data-testid="scoring-exemple">
             <div className="flex justify-between items-center gap-3">
@@ -90,8 +91,8 @@ export default function ScoringPage() {
         <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-3 max-w-[720px]">Chaque critère rapporte des points selon des seuils écrits. Les deux premiers pèsent la moitié de la note.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {criteres.map((c) => (
-            <div key={c.label} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
-              <div className="flex justify-between items-baseline gap-3">
+            <div key={c.label} className={`${siteV2Actif() ? "carte-centree " : ""}bg-white border border-[#EFE4E0] rounded-3xl p-6`}>
+              <div className={siteV2Actif() ? "flex flex-col items-center gap-1" : "flex justify-between items-baseline gap-3"}>
                 <h3 className="font-semibold text-[18px]">{liaisons(c.label)}</h3>
                 <span className="text-sm font-bold text-[#9E3157] whitespace-nowrap">{c.points} points</span>
               </div>

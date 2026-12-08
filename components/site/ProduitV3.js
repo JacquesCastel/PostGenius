@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import SousNavProduit from "@/components/v2/SousNavProduit";
 import { BRAND_NAME } from "@/lib/brand";
@@ -91,9 +92,9 @@ export default async function ProduitV3() {
           <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">
             {liaisons("Un environnement de travail pour la communication éditoriale.")}
           </h1>
-          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]">
+          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]"><Acc>
             De la connaissance à la prise de parole, {BRAND_NAME} réunit dans un même environnement les ressources et les outils nécessaires à votre travail éditorial. Vous apportez votre expertise, votre regard et vos intentions. {BRAND_NAME} vous accompagne dans leur expression.
-          </p>
+          </Acc></p>
         </header>
 
         <nav aria-label="Les cinq pôles" className="mt-10">

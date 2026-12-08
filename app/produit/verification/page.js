@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Acc from "@/components/site/Accroche";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import SousNavProduit from "@/components/v2/SousNavProduit";
@@ -33,9 +34,9 @@ export default function VerificationPage() {
 <SousNavProduit courante="/produit/verification" />
         <p className="inline-block bg-[#FCE6D6] text-[#8A3B12] text-[13px] font-semibold px-3.5 py-1.5 rounded-full mb-3.5">{v2 ? "Un contrôle complémentaire à votre relecture" : "Contrôle interne · indicatif"}</p>
         <h1 className="font-display text-[36px] sm:text-[50px] leading-[1.08] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
-        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6">
+        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6"><Acc actif={siteV2Actif()}>
           Le contrôle repère un nombre qui ne figure dans aucune des informations données à la rédaction. Il ne dit pas si ce nombre est faux : il vous demande de le regarder.
-        </p>
+        </Acc></p>
 </div>
 
         {siteV2Actif() && <BandeauNiveau type="fond" avecLienPreuves={preuvesOuvertes()} />}

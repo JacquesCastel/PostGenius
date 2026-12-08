@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
@@ -67,7 +68,7 @@ function Scenario({ s, fond }) {
       {s.identites && (
         <div className="mt-10 grid gap-4 sm:grid-cols-2 max-w-[820px]" data-testid="demo-identites">
           {s.identites.map(([nom, voix]) => (
-            <div key={nom} className="rounded-2xl p-5 bg-white/60">
+            <div key={nom} className="carte-centree rounded-2xl p-5 bg-white/60">
               <p className="font-display text-[18px]">{nom}</p>
               <p className="text-[15px] leading-relaxed mt-1.5" style={{ maxWidth: "none" }}>{voix}</p>
             </div>
@@ -96,7 +97,7 @@ export default async function DemonstrationsV3() {
         <header>
           <p className={KICK}>Démonstrations</p>
           <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">{liaisons("Voir une connaissance devenir une prise de parole.")}</h1>
-          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]">Deux scénarios, un pour l&apos;expert, un pour l&apos;agence, qui suivent le chemin de l&apos;outil : de la matière au texte relu.</p>
+          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]"><Acc>Deux scénarios, un pour l&apos;expert, un pour l&apos;agence, qui suivent le chemin de l&apos;outil : de la matière au texte relu.</Acc></p>
         </header>
 
         <div className="mt-8 max-w-[860px] rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="demos-avertissement">

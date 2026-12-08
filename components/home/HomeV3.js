@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import JsonLd from "@/components/home/JsonLd";
 import CapitalIllustration from "@/components/site/CapitalIllustration";
@@ -74,10 +75,10 @@ export default async function HomeV3() {
           <p className={KICK}>L&apos;intelligence de communiquer</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{liaisons("Vous avez beaucoup plus à transmettre que vous ne l'imaginez.")}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]">
+            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]"><Acc>
               Vos connaissances, vos expertises, vos expériences et vos convictions sont autant de raisons de prendre la parole.
-              <span className="block mt-4">{BRAND_NAME} vous aide à révéler leur potentiel éditorial, à trouver les sujets qui font sens et à construire des prises de parole qui vous ressemblent.</span>
-            </p>
+              <span className="block mt-4"><Acc>{BRAND_NAME} vous aide à révéler leur potentiel éditorial, à trouver les sujets qui font sens et à construire des prises de parole qui vous ressemblent.</Acc></span>
+            </Acc></p>
             <div>
               <p className="text-[15px] text-[#6B5A70] mb-4">Votre environnement de travail pour penser, concevoir et piloter votre communication éditoriale.</p>
               <div className="flex flex-wrap gap-3.5">
@@ -127,7 +128,7 @@ export default async function HomeV3() {
           <h2 className={`${H2} mt-3 max-w-[820px]`}>{liaisons("Ne cherchez plus seulement quoi publier. Découvrez ce que vous avez à dire.")}</h2>
           <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {BENEFICES.map(([titre, texte]) => (
-              <li key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
+              <li key={titre} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
                 <h3 className="font-display text-[22px] leading-[1.2]">{liaisons(titre)}</h3>
                 <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
               </li>
@@ -167,7 +168,7 @@ export default async function HomeV3() {
           <h2 className={`${H2} mt-3 max-w-[760px]`}>{liaisons("Vous gardez la main, de la connaissance à la publication.")}</h2>
           <ol className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
             {TEMPS.map(([nom, texte], i) => (
-              <li key={nom} className="border-t-2 border-[#2E1F33] pt-5">
+              <li key={nom} className="carte-centree border-t-2 border-[#2E1F33] pt-5">
                 <p className="font-display text-[15px] text-[#C2456F]">0{i + 1}</p>
                 <h3 className="font-display text-[26px] leading-[1.1] mt-2">{nom}</h3>
                 <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>

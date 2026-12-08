@@ -1,4 +1,5 @@
 // Page Preuves de la refonte (lot S5) : les mêmes preuves (test E4 intégral, empreintes, limites), rangées en quatre niveaux distincts. Servie par /preuves quand le nouveau site est actif ; sinon la page d'avant reste servie.
+import Acc from "@/components/site/Accroche";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
@@ -43,16 +44,16 @@ export default function PreuvesV3() {
         <h1 className="font-display text-[40px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3">
           {titre[0]}<em className="text-[#C2456F]">{titre[1]}</em>
         </h1>
-        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[760px]">
+        <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[760px]"><Acc>
           Une preuve, ici, c'est un protocole publié avant le test, des textes complets et des limites écrites. Vous pouvez la vérifier sans nous croire sur parole. Elle porte sur ce que fait l'outil de vos informations.
-        </p>
+        </Acc></p>
 </div>
 
         <section className="mt-12" data-testid="preuves-niveaux">
           <h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mb-3">{liaisons("Quatre niveaux, qu'il ne faut pas confondre")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {NIVEAUX.map(([nom, texte, ancre, ton]) => (
-              <a key={nom} href={`#${ancre}`} className="block rounded-3xl p-5 no-underline text-[#2E1F33] hover:shadow-md transition-shadow" style={{ background: ton[0], border: ton[2] }}>
+              <a key={nom} href={`#${ancre}`} className="carte-centree rounded-3xl p-5 no-underline text-[#2E1F33] hover:shadow-md transition-shadow" style={{ background: ton[0], border: ton[2] }}>
                 <strong className="block text-[16px]" style={{ color: ton[1] }}>{nom}</strong>
                 <span className="block text-[14px] leading-relaxed mt-2">{texte}</span>
               </a>
@@ -63,7 +64,7 @@ export default function PreuvesV3() {
         <h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mt-14 mb-5">{liaisons("Notre manière de prouver")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {MANIERES.map(([titre, texte], i) => (
-            <div key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
+            <div key={titre} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6">
               <div className="w-10 h-10 rounded-full flex items-center justify-center font-display text-xl" style={{ background: i === 3 ? "#FCE6D6" : "#F6E3E0", color: i === 3 ? "#8A3B12" : "#7A2342" }}>{i + 1}</div>
               <h3 className="text-[17px] font-semibold mt-3.5 mb-1.5">{liaisons(titre)}</h3>
               <p className="text-sm leading-relaxed text-[#4A3A50]">{texte}</p>
@@ -102,7 +103,7 @@ export default function PreuvesV3() {
           <p className="text-[16px] leading-relaxed text-[#4A3A50] mb-5 max-w-[760px]">Des contrôles intégrés à l&apos;outil. Ils vous montrent quelque chose avant publication ; ce ne sont pas des résultats mesurés, et chacun dit ce qu&apos;il ne fait pas.</p>
           <div className="grid gap-4 md:grid-cols-3">
             {CONTROLES.map(([titre, texte, href, lien, etat]) => (
-              <div key={titre} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
+              <div key={titre} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6">
                 <h3 className="font-display text-[20px] leading-[1.2] mb-2">{liaisons(titre)}</h3>
                 <p className="text-[15px] leading-relaxed text-[#4A3A50]">{texte}</p>
                 {etat && <p className="mt-3"><span className="inline-block text-xs font-semibold bg-[#FCF8F5] border border-[#E8DCD8] text-[#6B5A70] px-3 py-1 rounded-full">{etat}</span></p>}

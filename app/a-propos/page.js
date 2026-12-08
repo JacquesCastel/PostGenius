@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Acc from "@/components/site/Accroche";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
@@ -67,7 +68,7 @@ export default function AProposPage() {
               <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Bien communiquer commence par bien comprendre.")}</h1>
             </div>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PRINCIPES.map(([t, x], i) => <li key={t} className="bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none flex flex-col items-center text-center" style={{ maxWidth: "none" }}><span className="font-display text-[15px] text-[#C2456F]" aria-hidden="true">0{i + 1}</span><strong className="block font-display text-[20px] leading-[1.2] mt-2" style={{ textWrap: "balance" }}>{t}</strong><span className="block h-px w-8 bg-[#E8DCD8] my-3" aria-hidden="true" /><span className="block text-[15px] leading-relaxed text-[#4A3A50]">{x}</span></li>)}
+              {PRINCIPES.map(([t, x], i) => <li key={t} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}><span className="font-display text-[15px] text-[#C2456F]" aria-hidden="true">0{i + 1}</span><strong className="block font-display text-[20px] leading-[1.2] mt-2" style={{ textWrap: "balance" }}>{t}</strong><span className="block h-px w-8 bg-[#E8DCD8] my-3" aria-hidden="true" /><span className="block text-[15px] leading-relaxed text-[#4A3A50]">{x}</span></li>)}
             </ul>
           </section>
         )}
@@ -75,8 +76,8 @@ export default function AProposPage() {
           <div className={`flex-[1_1_520px] min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <Kick>{siteV2Actif() ? "Notre ambition" : "À propos"}</Kick>
             {(() => { const H = siteV2Actif() ? "h2" : "h1"; return <H className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></H>; })()}
-            {siteV2Actif() ? CONVICTION_V2.map((x) => <p key={x} className="text-[19px] leading-relaxed text-[#4A3A50] mt-4 max-w-[620px]" style={{ maxWidth: "none" }}>{x}</p>) : <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l&apos;avons mesuré, et c&apos;est de là que vient le produit.</p>}
-          {siteV2Actif() && <p className="text-[17px] leading-relaxed text-[#2E1F33] font-semibold mt-5 max-w-[620px]" data-testid="apropos-ambition">{AMBITION_V2}</p>}
+            {siteV2Actif() ? CONVICTION_V2.map((x) => <p key={x} className="text-[19px] leading-relaxed text-[#4A3A50] mt-4 max-w-[620px]" style={{ maxWidth: "none" }}><Acc>{x}</Acc></p>) : <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Nous avons commencé par une question simple : quand une IA écrit un post, y glisse-t-elle des chiffres que personne ne lui a donnés ? Nous l&apos;avons mesuré, et c&apos;est de là que vient le produit.</p>}
+          {siteV2Actif() && <p className="text-[17px] leading-relaxed text-[#2E1F33] font-semibold mt-5 max-w-[620px]" data-testid="apropos-ambition"><Acc>{AMBITION_V2}</Acc></p>}
           </div>
         </section>
 
@@ -94,7 +95,7 @@ export default function AProposPage() {
           {siteV2Actif() && <p className="text-[16px] leading-relaxed text-[#4A3A50] -mt-5 mb-9 max-w-[720px]" style={{ maxWidth: "none" }}>Le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites. Notre test E4 porte sur le moteur historique ; il ne mesure pas le contrôle des chiffres actuel.{preuvesOuvertes() && <> <Link href="/preuves" className="font-semibold text-[#9E3157] underline">Voir les preuves</Link>.</>}{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne</Link>.</>}</p>}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {REGLES.map(([nom, texte, bg, num, enc], i) => (
-              <div key={nom} className="rounded-[28px] p-7" style={{ background: bg }}>
+              <div key={nom} className={`${siteV2Actif() ? "carte-centree " : ""}rounded-[28px] p-7`} style={{ background: bg }}>
                 <div className="w-11 h-11 rounded-full bg-white font-display text-[22px] flex items-center justify-center" style={{ color: num }}>{i + 1}</div>
                 <h3 className="text-lg font-semibold mt-4 mb-2">{liaisons(nom)}</h3>
                 <p className="text-[15px] leading-relaxed" style={{ color: enc }}>{texte}</p>
