@@ -1,8 +1,11 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { produitOuvert } from "@/lib/siteProduit";
 import { BRAND_NAME } from "@/lib/brand";
+import { siteV2Actif } from "@/lib/sitePreview";
+import BandeauNiveau from "@/components/site/BandeauNiveau";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 
 // Page « Contrôle de forme » (nouveau style v2, texte de la maquette « /scoring »).
@@ -26,6 +29,17 @@ const CRITERES = [
   { label: "Appel à l'action", points: 10, texte: "Si ça vient naturellement, une invitation explicite (« Dites-moi en commentaire… ») peut aider. Un post qui se suffit à lui-même n'en a pas besoin." },
 ];
 
+// Formulations de la refonte : alignées sur le calcul réel de lib/score.js (seuils et points), sans promettre qu'on juge le sens.
+const CRITERES_V2 = [
+  { label: "Accroche", points: 25, texte: "Première ligne de moins de 90 caractères : 17 points (jusqu'à 140 caractères : 10 points), plus 8 points si elle contient une question ou un « : ». Le contrôle mesure la longueur et cette marque de tension ; il ne juge pas le sens de l'accroche." },
+  { label: "Longueur et aération", points: 25, texte: "Entre 400 et 1 600 caractères : 15 points (entre 200 et 2 200 : 9 points), plus 10 points pour au moins deux sauts de paragraphe (5 points pour un seul)." },
+  { label: "Question ou interaction", points: 10, texte: "10 points si le texte contient un point d'interrogation. Un bonus, jamais une obligation : un post qui conclut sur sa propre idée peut très bien fonctionner." },
+  { label: "Hashtags", points: 10, texte: "10 points jusqu'à 5 hashtags (zéro est un choix valable), 5 points jusqu'à 8, aucun point au-delà." },
+  { label: "Format", points: 10, texte: "10 points pour un texte, un carrousel ou tout format autre que la vidéo ; 8 points pour une vidéo. C'est une règle du barème actuel, pas un jugement : aucun format n'est présenté comme supérieur à un autre, et l'écart ne pèse que 2 points sur 100. Le choix du format reste celui du sujet." },
+  { label: "Émojis", points: 10, texte: "10 points de 0 à 6 émojis, 4 points au-delà. Zéro émoji obtient la note pleine." },
+  { label: "Appel à l'action", points: 10, texte: "10 points si le texte contient une invitation explicite reconnue (« Dites-moi en commentaire… »). Un bonus, jamais une obligation." },
+];
+
 const EXEMPLE = [
   ["Accroche", "25 / 25"],
   ["Longueur et aération", "20 / 25"],
@@ -40,16 +54,18 @@ const LIMITES = [
 ];
 
 export default function ScoringPage() {
-  const titre = liaisonsEm("Une note de mise en forme,", "pas une prédiction.");
+  const v2 = siteV2Actif();
+  const criteres = v2 ? CRITERES_V2 : CRITERES;
+  const titre = v2 ? liaisonsEm("Un regard complémentaire sur", "la lisibilité de vos publications.") : liaisonsEm("Une note de mise en forme,", "pas une prédiction.");
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className="text-center"><span className="inline-block text-xs font-semibold uppercase tracking-[0.06em] bg-[#DCE9DF] text-[#2B5340] px-3.5 py-1.5 rounded-full">Contrôle de forme · offres Pro et Agence</span></div>
+        <div className={siteV2Actif() ? "" : "text-center"}><span className="inline-block text-xs font-semibold uppercase tracking-[0.06em] bg-[#DCE9DF] text-[#2B5340] px-3.5 py-1.5 rounded-full">Contrôle de forme · offres Pro et Agence</span></div>
 
-        <div className="mt-8 flex flex-col items-center gap-10">
-          <div className="min-w-0 entete-centre">
+        <div className={`mt-8 flex flex-col gap-10 ${siteV2Actif() ? "" : "items-center"}`}>
+          <div className={`min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
-            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]">Sept critères à règles fixes : le même texte obtient toujours la même note. Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura.</p>
+            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]"><Acc actif={siteV2Actif()}>Sept critères à règles fixes : le même texte obtient toujours la même note. {siteV2Actif() ? "Elle indique dans quelle mesure un post répond à nos critères de mise en forme, jamais combien de vues ou de réactions il aura." : "Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura."}</Acc></p>
           </div>
           <div className="w-full max-w-[640px] min-w-0 bg-white border border-[#EFE4E0] rounded-[28px] p-6 sm:p-8 shadow-[0_18px_40px_rgba(46,31,51,0.08)]" data-testid="scoring-exemple">
             <div className="flex justify-between items-center gap-3">
@@ -69,12 +85,14 @@ export default function ScoringPage() {
           </div>
         </div>
 
+        {siteV2Actif() && <BandeauNiveau type="forme" />}
+
         <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mt-20">{liaisons("Les sept critères")}</h2>
         <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-3 max-w-[720px]">Chaque critère rapporte des points selon des seuils écrits. Les deux premiers pèsent la moitié de la note.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {CRITERES.map((c) => (
-            <div key={c.label} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
-              <div className="flex justify-between items-baseline gap-3">
+          {criteres.map((c) => (
+            <div key={c.label} className={`${siteV2Actif() ? "carte-centree " : ""}bg-white border border-[#EFE4E0] rounded-3xl p-6`}>
+              <div className={siteV2Actif() ? "flex flex-col items-center gap-1" : "flex justify-between items-baseline gap-3"}>
                 <h3 className="font-semibold text-[18px]">{liaisons(c.label)}</h3>
                 <span className="text-sm font-bold text-[#9E3157] whitespace-nowrap">{c.points} points</span>
               </div>

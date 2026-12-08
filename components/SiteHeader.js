@@ -82,7 +82,18 @@ export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
             <BrandName className="font-display text-[26px] font-medium text-[#2E1F33]" />
           </Link>
           <nav className="hidden lg:flex items-center gap-7 text-[15px] font-medium text-[#4A3A50] mx-auto" aria-label="Navigation principale">
-            {nav.map(([href, label]) => (
+            {nav.map(([href, label, enfants]) => enfants?.length ? (
+              <div key={label} className="relative group" data-testid="site-nav-pourqui">
+                <button type="button" aria-haspopup="true" className="hover:text-[#9E3157] transition-colors inline-flex items-center gap-1">{label}<span aria-hidden className="text-[11px] text-[#C2456F]">▾</span></button>
+                <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 hidden group-hover:block group-focus-within:block z-20">
+                  <div className="bg-white border border-[#EFE4E0] rounded-2xl shadow-[0_18px_40px_rgba(46,31,51,0.10)] p-2 min-w-[190px] flex flex-col">
+                    {enfants.map(([h, l], i) => (
+                      <Link key={h} href={h} className="px-4 py-2.5 rounded-xl text-[15px] hover:bg-[#F6E3E0] hover:text-[#7A2342]"><span className="text-[#C2456F] text-xs font-semibold mr-2">0{i + 1}</span>{l}</Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
               <Link key={href} href={href} className="hover:text-[#9E3157] transition-colors">{label}</Link>
             ))}
           </nav>
@@ -102,7 +113,14 @@ export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
         </div>
         {open && (
           <nav className="lg:hidden mt-3 bg-white rounded-3xl border border-[#EFE4E0] p-2 flex flex-col" data-testid="site-menu" aria-label="Menu">
-            {nav.map(([href, label]) => (
+            {nav.map(([href, label, enfants]) => enfants?.length ? (
+              <div key={label} className="px-4 pt-3 pb-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#C2456F]">{label}</p>
+                {enfants.map(([h, l], i) => (
+                  <Link key={h} href={h} onClick={() => setOpen(false)} className="block py-2.5 text-[15px] font-medium text-[#2E1F33] hover:text-[#9E3157]"><span className="text-[#C2456F] text-xs font-semibold mr-2">0{i + 1}</span>{l}</Link>
+                ))}
+              </div>
+            ) : (
               <Link key={href} href={href} onClick={() => setOpen(false)} className="px-4 py-3 rounded-2xl text-[15px] font-medium text-[#2E1F33] hover:bg-[#F6E3E0]">{label}</Link>
             ))}
             {loggedIn && <Link href="/app" onClick={() => setOpen(false)} className="px-4 py-3 rounded-2xl text-[15px] font-semibold text-[#9E3157] hover:bg-[#F6E3E0]">Tableau de bord</Link>}

@@ -12,12 +12,18 @@ test("les 70 textes réels se chargent : 7 conditions × 10 sujets, aucun échec
   assert.equal(new Set(items.map((i) => `${i.condition}-${i.subject}`)).size, 70);
 });
 
+// Test rendu déterministe (V2.1) : avec le tirage cryptographique, un identifiant pouvait contenir par hasard « AN », « BN » ou « CN »
+// (environ 7 % des exécutions), ce qui faisait échouer l'assertion sur un simple hasard et non sur un lien. L'indépendance entre identifiant et
+// condition est structurelle : newId() ne reçoit aucune information sur le texte. On la vérifie ainsi, et on fixe le tirage pour le reste.
+function tirageFixe(graine = 12345) { let s = graine; return (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return Math.floor((s / 0x80000000) * n); }; }
+
 test("identifiants uniques, au bon format, sans lien avec la condition ; la clé garde tout", () => {
   const items = loadRecords();
-  const a = assign(items);
+  const a = assign(items, tirageFixe());
   assert.equal(new Set(a.map((x) => x.id)).size, 70);
   assert.ok(a.every((x) => /^T-[2-9A-HJKMNP-Z]{4}$/.test(x.id)));
   assert.ok(!a.some((x) => x.id.includes(x.condition) && x.condition.length > 1));
+  assert.equal(newId.length, 0); // aucun paramètre propre au texte : l'identifiant ne peut pas dépendre de la condition (rand a une valeur par défaut)
   assert.deepEqual(a.map((x) => x.recordId).sort(), items.map((x) => x.recordId).sort());
 });
 

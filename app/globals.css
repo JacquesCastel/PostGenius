@@ -155,3 +155,7 @@ html {
 .app-v2-sheet { background: radial-gradient(circle at 96% 0%, rgba(246, 227, 224, 0.95), transparent 34%), radial-gradient(circle at 30% 105%, rgba(220, 233, 223, 0.85), transparent 36%), var(--v2-bg, #fbf7f4); }
 .app-v2 .app-tile { border-radius: 22px; padding: 1rem 1.1rem; color: #4a3a50; font-weight: 600; background: var(--v2-bg); box-shadow: var(--v2-raise-sm); }
 .app-v2 .app-tile-on { color: #9e3157; box-shadow: var(--v2-sunk); }
+
+/* Refonte : cartes de contenu court (titre + texte) centrées, titres à coupure équilibrée. */
+.page-v2 .carte-centree { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; }
+.page-v2 .carte-centree :where(h3, strong, p, li, span) { text-wrap: balance; max-width: none; }

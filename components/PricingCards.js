@@ -23,7 +23,7 @@ const STYLE_V2 = {
 
 // Cartes d'offres avec bascule mensuel / annuel (page tarifs publique).
 // plans : [{ id, name, price (nombre, mensuel HT), desc, highlight }]
-export default function PricingCards({ plans, variant = "v1" }) {
+export default function PricingCards({ plans, variant = "v1", masquerBadge = false }) {
   const [period, setPeriod] = useState("month");
   const v2 = variant === "v2"; // nouveau style : même contenu et même logique, autres classes
   const S = v2 ? STYLE_V2 : STYLE_V1;
@@ -62,7 +62,7 @@ export default function PricingCards({ plans, variant = "v1" }) {
               key={card.id}
               className={`${S.cardBase} ${card.highlight ? S.cardHi : S.card}`}
             >
-              {card.highlight && (
+              {card.highlight && !masquerBadge && (
                 <span className={S.badge}>
                   Le plus choisi
                 </span>
