@@ -59,3 +59,10 @@ test("le plan du site retire les adresses qui redirigent, et seulement elles", (
   const s = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
   assert.match(s, /PAGES\.filter\(\(\[path\]\) => !cibleRedirection\(path, ouvertures\)\)/);
 });
+
+test("nouveau site actif : les trois pages légales gardent leur adresse (pas de redirection vers /legal)", () => {
+  const env = { SITE_REDIRECTIONS: "1", SITE_V2: "1" };
+  const o = { legal: true, produit: true };
+  for (const c of ["/mentions-legales", "/cgu", "/confidentialite"]) assert.equal(cibleRedirection(c, o, env), null, c);
+  assert.equal(cibleRedirection("/fonctionnalites", o, env), "/produit", "les autres redirections restent");
+});
