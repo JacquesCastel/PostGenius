@@ -3,11 +3,12 @@ import Shell from "@/components/v2/Shell";
 
 // Gabarit commun des pages juridiques du nouveau site : bandeau de titre, sommaire « Sur cette page / Ailleurs sur le site », cartes de contenu.
 // Même rendu que /legal ; chaque page garde son adresse et son texte (éditable en administration).
-const LEGAL = [["/mentions-legales", "Mentions légales"], ["/cgu", "Conditions générales d'utilisation"], ["/confidentialite", "Confidentialité"]];
+// Les trois premiers renvoient à la page unique /legal (ancres) ; la clé sert à repérer la page courante.
+const LEGAL = [["/legal#mentions", "Mentions légales", "/mentions-legales"], ["/legal#cgu", "Conditions générales d'utilisation", "/cgu"], ["/legal#confidentialite", "Confidentialité", "/confidentialite"]];
 const AILLEURS = [["/securite", "Sécurité et données"], ["/privacy-policy", "Privacy policy (English)"]];
 
-const lien = (courant, [href, libelle]) => (
-  <Link key={href} href={href} aria-current={courant === href ? "page" : undefined} className={courant === href ? "font-semibold text-[#7A2342]" : "text-[#9E3157] hover:text-[#7A2342]"}>{libelle}</Link>
+const lien = (courant, [href, libelle, cle = href]) => (
+  <Link key={href} href={href} aria-current={courant === cle ? "page" : undefined} className={courant === cle ? "font-semibold text-[#7A2342]" : "text-[#9E3157] hover:text-[#7A2342]"}>{libelle}</Link>
 );
 
 export default function PageJuridique({ courant, kicker = "Informations légales", titre, sousTitre, lang, children }) {
