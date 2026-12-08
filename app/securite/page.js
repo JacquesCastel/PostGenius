@@ -1,12 +1,24 @@
 import Shell from "@/components/v2/Shell";
 import { getFooterPage } from "@/lib/footer-pages";
 import { siteV2Actif } from "@/lib/sitePreview";
+import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sécurité et confidentialité — Vercéa", description: "Où sont hébergées vos données, comment elles sont protégées, ce que Vercéa peut et ne peut pas faire avec LinkedIn et avec les assistants IA.", alternates: { canonical: "/securite" } };
 
 export default async function Securite() {
   const page = await getFooterPage("securite");
+  if (siteV2Actif()) {
+    return (
+      <PageJuridique courant="/securite" kicker="Sécurité" titre={page.title}>
+        {page.sections.map((s, i) => (
+          <CarteJuridique key={i} titre={s.heading}>
+            {s.body.split("\n").map((ligne, j) => <p key={j} className="text-[15px] leading-[1.7] text-[#4A3A50]">{ligne}</p>)}
+          </CarteJuridique>
+        ))}
+      </PageJuridique>
+    );
+  }
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">

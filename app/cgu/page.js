@@ -3,6 +3,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { getFooterPage } from "@/lib/footer-pages";
 import { redirigerSiNecessaire } from "@/lib/siteNavServer";
+import { siteV2Actif } from "@/lib/sitePreview";
+import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Conditions générales d'utilisation — Vercéa", alternates: { canonical: "/cgu" } };
@@ -10,6 +12,17 @@ export const metadata = { title: "Conditions générales d'utilisation — Verc�
 export default async function CGU() {
   await redirigerSiNecessaire("/cgu");
   const page = await getFooterPage("cgu");
+  if (siteV2Actif()) {
+    return (
+      <PageJuridique courant="/cgu" titre={page.title}>
+        {page.sections.map((s, i) => (
+          <CarteJuridique key={i} titre={s.heading}>
+            {s.body.split("\n").map((ligne, j) => <p key={j} className="text-[15px] leading-[1.7] text-[#4A3A50]">{ligne}</p>)}
+          </CarteJuridique>
+        ))}
+      </PageJuridique>
+    );
+  }
   return (
     <div className="bg-gradient-to-b from-rose-50/60 via-white to-white text-[#1b2a4a] min-h-screen flex flex-col">
       <SiteHeader />
