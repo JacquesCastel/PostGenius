@@ -159,7 +159,8 @@ test("S5 Preuves, Vérification, Scoring : pages d'avant servies sans SITE_V2 ; 
   assert.match(v, /Rien ici n&apos;est un résultat/);
   assert.match(v, /C\.ETAT_TEST/);
   // le test E4 lui-même n'est pas touché
-  assert.doesNotMatch(read("app/preuves/test-e4/page.js"), /siteV2Actif\(\) &&|<BandeauNiveau/); // contenu intact : seul l'alignement de l'en-tête suit le nouveau site
+  { const e4 = read("app/preuves/test-e4/page.js"); assert.doesNotMatch(e4, /<BandeauNiveau/); // contenu historique intact : seuls l'alignement de l'en-tête et la note datée (V2.1) suivent le nouveau site
+    assert.equal((e4.match(/siteV2Actif\(\) &&/g) || []).length, 2); assert.match(e4, /siteV2Actif\(\) && <NoteE4 \/>/); }
   const b = read("components/site/BandeauNiveau.js");
   assert.match(b, /Il ne mesure pas la pertinence stratégique d'une prise de parole et ne prédit pas sa performance/);
   assert.match(read("app/scoring/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="forme"/);
@@ -218,7 +219,7 @@ test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les text
   assert.doesNotMatch(demo + lire("components/site/demoExpert.js"), /arbitrer sur des impressions/);
   assert.doesNotMatch(lire("app/consultants-experts/page.js"), /arbitrer sur des impressions/);
   const pr = lire("components/site/PreuvesV3.js");
-  assert.match(pr, /La confiance se construit/); assert.match(pr, /correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea/);
+  assert.match(pr, /La confiance se construit/); assert.match(pr, /articleCorrectionPublie/); assert.match(lire("lib/articleCorrection.js"), /correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea/); assert.match(lire("lib/articleCorrection.js"), /published: true/);
   assert.match(pr, /analyse de sensibilité/); assert.match(pr, /moteur historique/);
   const ta = lire("app/tarifs/page.js");
   assert.match(ta, /Donnez une expression régulière à votre expertise\./); assert.match(ta, /masquerBadge=\{siteV2Actif\(\)\}/);

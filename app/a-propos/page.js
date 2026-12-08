@@ -42,6 +42,15 @@ const PRINCIPES = [
   ["La pertinence est la valeur recherchée.", "Dire ce qui compte, à la bonne personne, au bon moment."],
 ];
 const CONVICTION_V2 = ["Nous sommes convaincus que la valeur d'une prise de parole ne réside pas uniquement dans la manière dont elle est écrite.", "Elle réside d'abord dans ce qu'elle a à transmettre.", "Derrière chaque professionnel, chaque agence, chaque organisation, il existe un capital de connaissances, d'expériences, de convictions et de savoir-faire qui ne demande qu'à s'exprimer.", "C'est autour de cette conviction que nous développons Vercéa."];
+// Récit d'origine proposé en V2.1 (à valider par Jacques) : il ne reprend que les faits donnés par l'éditeur (une conversation avec une amie cheffe d'entreprise) et n'en invente aucune autre circonstance.
+const RECIT_V2 = [
+  "Tout est parti d'une conversation.",
+  "Une amie, cheffe d'entreprise, me confiait ses difficultés à trouver le temps de communiquer, mais aussi à identifier les sujets sur lesquels prendre la parole.",
+  "Je partageais ce même constat.",
+  "Pourtant, nous avions tous deux beaucoup à transmettre : nos connaissances, nos expériences, nos convictions et notre regard sur nos métiers.",
+  "De cette conversation est née l'idée de développer un environnement de travail qui nous aiderait à mieux mobiliser cette richesse pour communiquer.",
+  "C'est ainsi qu'a commencé l'aventure Vercéa.",
+];
 const AMBITION_V2 = "Construire un environnement de travail qui aide les professionnels de la communication, les experts et les organisations à mobiliser leur capital éditorial, à préserver leur singularité et à inscrire leurs prises de parole dans la durée.";
 const Kick = ({ children }) => <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">{children}</p>;
 
@@ -82,9 +91,9 @@ export default function AProposPage() {
         </section>
 
         <section className="flex flex-wrap gap-12 py-12 border-t border-[#EFE4E0]">
-          <div className="flex-[1_1_320px] min-w-0"><Kick>Pourquoi</Kick><h2 className="font-display text-[30px] sm:text-[38px] leading-[1.1] tracking-[-0.015em]">{liaisons("Né d'un constat, pas d'une promesse.")}</h2></div>
+          <div className="flex-[1_1_320px] min-w-0"><Kick>Pourquoi</Kick><h2 className="font-display text-[30px] sm:text-[38px] leading-[1.1] tracking-[-0.015em]">{liaisons(siteV2Actif() ? "L'origine de Vercéa." : "Né d'un constat, pas d'une promesse.")}</h2></div>
           <div className="flex-[2_1_480px] min-w-0 text-[17px] leading-[1.75] text-[#4A3A50] flex flex-col gap-4">
-            <p>{d.pourquoi}</p>
+            {siteV2Actif() ? RECIT_V2.map((x) => <p key={x} style={{ maxWidth: "none" }}>{x}</p>) : <p>{d.pourquoi}</p>}
             {siteV2Actif() ? null : <p>Notre parti pris : le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites.{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne, étape par étape</Link>.</>}</p>}
           </div>
         </section>

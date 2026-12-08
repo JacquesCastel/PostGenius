@@ -35,19 +35,36 @@ const AGENCE = {
   id: "agence", kicker: "Scénario 02 · Agence", titre: "Une agence prépare deux clients sans mélanger leurs voix.",
   contexte: "L'agence Cap Nord (fictive) suit deux clients : un cabinet d'architectes et un fabricant de mobilier.",
   etapes: [
-    ["Un espace par client", "Chaque client a son profil de rédaction, sa base de connaissances et ses limites d'usage. Le cabinet d'architectes tutoie rarement ; le fabricant écrit court.", "Connaissance"],
+    ["Un espace par client", "Chaque client a son profil de rédaction, sa base de connaissances et ses limites d'usage. Le cabinet d'architectes écrit posément ; le fabricant écrit court.", "Connaissance"],
     ["Des orientations par client", "Pour le cabinet : trois piliers (chantiers, matériaux, transmission). Chaque recommandation affiche son angle et la raison de sa pertinence.", "Orientation éditoriale"],
     ["Une série plutôt qu'un post", "Une campagne de quatre prises de parole sur la réhabilitation d'un bâtiment ; l'agence en valide d'abord un exemple.", "Conception"],
     ["Rédaction et contrôles", "Le texte s'appuie sur les documents du client. Les chiffres du texte sont comparés à ces documents et les écarts détectés sont signalés ; le contrôle de forme note l'accroche et l'aération.", "Production"],
     ["Le client valide depuis un lien privé", "Il relit sans créer de compte, commente ; l'agence est prévenue. Un rapport mensuel en lecture seule récapitule les posts publiés.", "Pilotage"],
   ],
-  source: "Source fictive, dossier de chantier du cabinet (extrait) : « Réhabilitation de l'ancienne halle : 80 % de la structure existante conservée, planchers et charpente maintenus. »",
   identites: [
     ["Cabinet d'architectes", "Voix posée, vouvoiement, vocabulaire de chantier (structure, matériaux, mise en œuvre). Il parle de ce que le bâtiment transmet."],
     ["Fabricant de mobilier", "Voix directe, phrases courtes, vocabulaire d'atelier (essence de bois, assemblage, finition). Il parle de ce que l'objet apporte au quotidien."],
   ],
-  post: "Réhabiliter plutôt que reconstruire : sur ce chantier, 80 % de la structure a été conservée.\n\nCe que cela change pour les équipes, et pour ce que nous transmettons ensuite aux suivantes.",
-  note: "« 80 % » figure dans le dossier de chantier du client : non signalé.",
+  posts: [
+    {
+      client: "Cabinet d'architectes",
+      source: "Source fictive, dossier de chantier du cabinet (extrait) : « Réhabilitation de l'ancienne halle : 80 % de la structure existante conservée, planchers et charpente maintenus. »",
+      texte: "Réhabiliter plutôt que reconstruire : sur ce chantier, 80 % de la structure a été conservée.\n\nCe que cela change pour les équipes, et pour ce que nous transmettons ensuite aux suivantes.",
+      note: "« 80 % » correspond à un chiffre du dossier de chantier : aucun écart détecté.",
+    },
+    {
+      client: "Fabricant de mobilier",
+      source: "Source fictive, fiche produit du fabricant (extrait) : « Table Orme : chêne massif, plateau de 4 cm, assemblage sans vis visible, fabriquée en 6 semaines. »",
+      texte: "Table Orme : chêne massif, plateau de 4 cm.\n\nAssemblage sans vis visible.\n\nFabriquée en 6 semaines.",
+      note: "« 4 cm » et « 6 semaines » correspondent à des chiffres de la fiche produit : aucun écart détecté.",
+    },
+  ],
+  comparaison: [
+    ["", "Cabinet d'architectes", "Fabricant de mobilier"],
+    ["Construction", "Une idée en deux phrases, ouverte sur ce qui se transmet", "Trois phrases courtes, une information chacune"],
+    ["Vocabulaire", "structure, équipes, transmettre", "chêne, plateau, assemblage"],
+    ["Pronom", "« nous »", "aucun : l'objet parle"],
+  ],
 };
 
 function Scenario({ s, fond }) {
@@ -75,15 +92,45 @@ function Scenario({ s, fond }) {
           ))}
         </div>
       )}
-      {s.source && <p className="mt-6 text-[14px] leading-relaxed italic" style={{ color: fond.soft }}>{s.source}</p>}
-      <div className="mt-10 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_50px_rgba(0,0,0,0.12)]">
-        <div className="flex justify-between items-center gap-3 mb-4">
-          <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>
-          <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif · scénario préparé</span>
+      {s.posts ? (
+        <>
+          <div className="mt-10 grid gap-6 lg:grid-cols-2" data-testid="demo-posts-agence">
+            {s.posts.map((x) => (
+              <div key={x.client} className="flex flex-col gap-4">
+                <p className="text-[14px] leading-relaxed italic" style={{ color: fond.soft }}>{x.source}</p>
+                <div className="bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_50px_rgba(0,0,0,0.12)] flex-1">
+                  <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">
+                    <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon · {x.client}</span>
+                    <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif · scénario préparé</span>
+                  </div>
+                  {x.texte.split("\n\n").map((p) => <p key={p} className="text-base leading-[1.65] mb-3 last:mb-0" style={{ maxWidth: "none" }}>{p}</p>)}
+                  <div className="mt-4 bg-[#DCE9DF] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1F4030]">{x.note}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 overflow-x-auto" data-testid="demo-comparaison-voix">
+            <p className="font-display text-[20px] mb-3">Deux voix, côte à côte</p>
+            <table className="w-full min-w-[560px] text-[15px] text-left border-collapse">
+              <tbody>
+                {s.comparaison.map((r, i) => (
+                  <tr key={i} className="border-t" style={{ borderColor: fond.trait }}>
+                    {r.map((c, j) => i === 0 || j === 0 ? <th key={j} scope={i === 0 ? "col" : "row"} className="py-2.5 pr-4 font-semibold align-top">{c}</th> : <td key={j} className="py-2.5 pr-4 align-top" style={{ color: fond.soft }}>{c}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <div className="mt-10 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_50px_rgba(0,0,0,0.12)]">
+          <div className="flex justify-between items-center gap-3 mb-4">
+            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>
+            <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif · scénario préparé</span>
+          </div>
+          {s.post.split("\n\n").map((p) => <p key={p} className="text-base leading-[1.65] mb-3 last:mb-0" style={{ maxWidth: "none" }}>{p}</p>)}
         </div>
-        {s.post.split("\n\n").map((p) => <p key={p} className="text-base leading-[1.65] mb-3 last:mb-0" style={{ maxWidth: "none" }}>{p}</p>)}
-        {s.note && <div className="mt-4 bg-[#DCE9DF] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1F4030]">{s.note}</div>}
-      </div>
+      )}
     </section>
   );
 }

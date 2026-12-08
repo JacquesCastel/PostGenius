@@ -6,6 +6,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { E4, NOM_DU_TEST } from "@/lib/e4Page";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 import * as C from "@/lib/produitMethode";
+import { articleCorrectionPublie } from "@/lib/articleCorrection";
 
 export const metadataPreuvesV3 = {
   title: `Preuves — ${BRAND_NAME}`,
@@ -33,7 +34,8 @@ const CONTROLES = [
   ["Relecture indépendante", "Un second regard sur le texte, avec les gestes Confirmer, Modifier, Reformuler, Retirer.", "/produit/methode", "Qui fait quoi, à chaque étape", C.ETAT_TEST],
 ];
 
-export default function PreuvesV3() {
+export default async function PreuvesV3() {
+  const correction = await articleCorrectionPublie();
   const titre = liaisonsEm("La confiance se construit", "sur des preuves.");
   const moyenneC = E4.conditions.find((c) => c.notre).moyenne, moyenneB = E4.conditions[1].moyenne;
   return (
@@ -117,7 +119,8 @@ export default function PreuvesV3() {
           <h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mb-3">{liaisons("Corrections publiées")}</h2>
           <div className="bg-white border border-[#EFE4E0] rounded-3xl p-6 max-w-[860px]">
             <p className="text-[16px] leading-relaxed text-[#4A3A50]">Quand un résultat est corrigé ou nuancé, la correction est publiée avec sa date, à côté du résultat concerné, sans effacer la version précédente. Le test E4 publie par ailleurs une seconde façon de compter : c&apos;est une analyse de sensibilité du résultat, pas une correction.</p>
-            <p className="mt-3"><Link href="/blog/correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Correction : ce que fait réellement le contrôle des chiffres →</Link></p>
+            <p className="mt-3"><Link href="/preuves/test-e4#note-2026-12-07" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Note du 7 décembre 2026 sur le test E4 →</Link></p>
+            {correction && <p className="mt-3" data-testid="preuves-article-correction"><Link href={correction.href} className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Correction : ce que fait réellement le contrôle des chiffres →</Link></p>}
             <p className="mt-2"><Link href="/preuves/test-e4" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Voir le test E4 en entier →</Link></p>
           </div>
         </section>

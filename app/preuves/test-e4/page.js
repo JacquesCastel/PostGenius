@@ -6,6 +6,7 @@ import { preuvesOuvertes } from "@/lib/sitePreuves";
 import { E4, NOM_DU_TEST } from "@/lib/e4Page";
 import { liaisons, liaisonsEm } from "@/lib/typo";
 import { siteV2Actif } from "@/lib/sitePreview";
+import NoteE4 from "@/components/site/NoteE4";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,8 @@ export default function TestE4Page() {
           Nous avons relevé tout fait contrôlable : chiffres, dates, noms propres, études et sources citées, citations. Dix sujets fictifs, une génération par cas, un seul classeur, qui connaît l'outil évalué. Nous sommes juge et partie : c'est pourquoi tout est publié, y compris ce qui ne nous avantage pas.
         </p>
 </div>
+
+        {siteV2Actif() && <NoteE4 />}
 
         <div className="mt-10 bg-white border border-[#EFE4E0] rounded-[28px] p-6 sm:p-9" data-testid="e4-chart">
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#6B5A70] mb-1.5">Éléments inventés ou déformés, en moyenne par post</p>
@@ -98,6 +101,7 @@ export default function TestE4Page() {
             `Sur les trois sujets sans aucun chiffre dans la fiche, ${BRAND_NAME} a produit un élément non supporté dans un cas : deux tournures d'illustration dans un récit (« six mois plus tard »).`,
             `Les trois éléments non supportés de ${BRAND_NAME} sont ces tournures et un hashtag contenant une année.`,
           ]} />
+          {siteV2Actif() && <p className="mt-4 text-[15px] leading-relaxed text-[#6E2E0E]"><a href="#note-2026-12-07" className="font-semibold underline">Note du 7 décembre 2026</a> : la deuxième puce compare deux modèles différents ; la comparaison à modèle constant y est précisée.</p>}
         </div>
 
         <h2 className={`${H2} mt-14 mb-6`}>{liaisons("La méthode, avec ses dates")}</h2>
