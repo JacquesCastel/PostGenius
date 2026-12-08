@@ -35,7 +35,7 @@ const CRITERES_V2 = [
   { label: "Longueur et aération", points: 25, texte: "Entre 400 et 1 600 caractères : 15 points (entre 200 et 2 200 : 9 points), plus 10 points pour au moins deux sauts de paragraphe (5 points pour un seul)." },
   { label: "Question ou interaction", points: 10, texte: "10 points si le texte contient un point d'interrogation. Un bonus, jamais une obligation : un post qui conclut sur sa propre idée peut très bien fonctionner." },
   { label: "Hashtags", points: 10, texte: "10 points jusqu'à 5 hashtags (zéro est un choix valable), 5 points jusqu'à 8, aucun point au-delà." },
-  { label: "Format", points: 10, texte: "10 points pour un texte (8 pour une vidéo) : ce critère ne pénalise aucun format. Carrousel ou vidéo restent une option si le sujet s'y prête." },
+  { label: "Format", points: 10, texte: "10 points pour un texte, un carrousel ou tout format autre que la vidéo ; 8 points pour une vidéo. C'est une règle du barème actuel, pas un jugement : aucun format n'est présenté comme supérieur à un autre, et l'écart ne pèse que 2 points sur 100. Le choix du format reste celui du sujet." },
   { label: "Émojis", points: 10, texte: "10 points de 0 à 6 émojis, 4 points au-delà. Zéro émoji obtient la note pleine." },
   { label: "Appel à l'action", points: 10, texte: "10 points si le texte contient une invitation explicite reconnue (« Dites-moi en commentaire… »). Un bonus, jamais une obligation." },
 ];
@@ -65,7 +65,7 @@ export default function ScoringPage() {
         <div className={`mt-8 flex flex-col gap-10 ${siteV2Actif() ? "" : "items-center"}`}>
           <div className={`min-w-0 ${siteV2Actif() ? "" : "entete-centre"}`}>
             <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{titre[0]}<em className="text-[#C2456F]">{titre[1]}</em></h1>
-            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]"><Acc actif={siteV2Actif()}>Sept critères à règles fixes : le même texte obtient toujours la même note. Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura.</Acc></p>
+            <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-6 max-w-[560px]"><Acc actif={siteV2Actif()}>Sept critères à règles fixes : le même texte obtient toujours la même note. {siteV2Actif() ? "Elle indique dans quelle mesure un post répond à nos critères de mise en forme, jamais combien de vues ou de réactions il aura." : "Elle dit si un post est bien construit, jamais combien de vues ou de réactions il aura."}</Acc></p>
           </div>
           <div className="w-full max-w-[640px] min-w-0 bg-white border border-[#EFE4E0] rounded-[28px] p-6 sm:p-8 shadow-[0_18px_40px_rgba(46,31,51,0.08)]" data-testid="scoring-exemple">
             <div className="flex justify-between items-center gap-3">

@@ -35,7 +35,7 @@ test("formulations de la refonte : seuils et points sont ceux du calcul (lib/sco
   assert.equal(r("lengthSoftMax"), 2200);
   assert.match(v2, new RegExp(`jusqu'à ${r("hashtagsMax")} hashtags`)); assert.match(score, /hashtags <= 8\) ht = 5/);
   assert.match(v2, new RegExp(`de 0 à ${r("emojisMax")} émojis, 4 points au-delà`)); assert.match(score, /else em = 4/);
-  assert.match(v2, /10 points pour un texte \(8 pour une vidéo\)/); assert.match(score, /type === "video" \? 8 : 10/);
+  assert.match(v2, /10 points pour un texte, un carrousel ou tout format autre que la vidéo ; 8 points pour une vidéo/); assert.match(score, /type === "video" \? 8 : 10/);
   assert.doesNotMatch(v2, /idée du post|porter l'idée/, "le code ne juge pas le sens");
 });
 
