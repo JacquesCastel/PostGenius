@@ -100,7 +100,7 @@ export default async function ConsultantsExpertsPage() {
               </li>
             ))}
           </ol>
-          <div className="mt-12 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 max-w-[720px] shadow-[0_24px_50px_rgba(0,0,0,0.25)]" data-testid="expert-brouillon">
+          <div className="mt-12 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_50px_rgba(0,0,0,0.25)]" data-testid="expert-brouillon">
             <div className="flex justify-between items-center mb-4">
               <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>
               <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif</span>
