@@ -61,7 +61,7 @@ export default function VerificationPage() {
 
         {v2 && (
           <div className="mt-10 grid gap-4 md:grid-cols-3" data-testid="verification-distinctions">
-            {[["Comparaison numérique", "Les nombres du texte sont mis en regard des informations fournies, avec leur unité."], ["Signalement d'un écart", "Un nombre sans correspondance est signalé, dans la limite de six alertes. Une absence de signal ne prouve rien."], ["Vérification factuelle", "Établir qu'un propos est exact reste votre travail : le contrôle ne le fait pas."]].map(([a, b]) => <div key={a} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6"><h3 className="font-display text-[20px] leading-[1.2]">{a}</h3><p className="text-[15px] leading-relaxed text-[#4A3A50] mt-2">{b}</p></div>)}
+            {[["Comparaison numérique", "Les nombres du texte sont mis en regard des informations fournies, avec leur unité."], ["Signalement d'un écart", "Un nombre sans correspondance est signalé, dans la limite de six alertes. Une absence de signal ne prouve rien."], ["Vérification factuelle", "Établir qu'un propos est exact reste votre travail : le contrôle ne le fait pas."]].map(([a, b]) => <div key={a} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6"><h2 className="font-display text-[20px] leading-[1.2]">{a}</h2><p className="text-[15px] leading-relaxed text-[#4A3A50] mt-2">{b}</p></div>)}
           </div>
         )}
 

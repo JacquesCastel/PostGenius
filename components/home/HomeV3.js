@@ -13,7 +13,7 @@ import { chargerOuvertures } from "@/lib/siteNavServer";
 // Progression : promesse, problématique, capital éditorial, trois univers, fonctionnement, singularité et contrôles, méthode et preuves, conversion.
 // Textes : base rédactionnelle du brief de refonte, ajustable pendant les itérations. Chaque phrase décrit une capacité existante.
 export const metadataV3 = {
-  title: `${BRAND_NAME} — Transformez vos connaissances en prises de parole`,
+  title: `${BRAND_NAME} — L'intelligence de communiquer`,
   description: `${BRAND_NAME}, un environnement de travail pour la communication éditoriale : mobilisez vos connaissances, vos expertises et vos convictions pour des prises de parole singulières et pertinentes.`,
   alternates: { canonical: "/" },
 };
