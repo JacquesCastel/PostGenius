@@ -3,7 +3,7 @@
 **Rien de ceci n'a été fait.** Aucun merge, aucun déploiement.
 
 ## Préalables (bloquants)
-1. Lever les lignes bloquantes de `SECURITE_MATRICE.md` (1, 2 et 5) : corrections des contenus en base de `CONTENUS_BASE_CORRECTIONS.md` appliquées par Jacques, validation juridique obtenue.
+1. Sécurité et pages légales : Jacques a décidé le 8 décembre 2026 de laisser les textes en base en l'état (lignes 1, 2 et 5 de `SECURITE_MATRICE.md`, risque accepté). Les corrections de `CONTENUS_BASE_CORRECTIONS.md` restent disponibles si cette décision change.
 2. Validation de Jacques sur `VALIDATION_JACQUES.md` (récit À propos, note E4, absence de promesse de 24 h, pilote Entreprise sans conditions financières).
 3. Vérification en préproduction : lien et contenu de l'article de correction, FAQ, rendu des 15 pages avec la base réelle.
 4. Sauvegarde de la base avant bascule (`backup-data.sh`).

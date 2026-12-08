@@ -1,6 +1,6 @@
 # Dossier de décision V2.1
 
-**Le site n'est pas déclaré prêt à être mis en ligne.** Des écarts réglementaires/de cohérence bloquants subsistent dans les contenus en base (hors du code de la branche) et attendent l'action de Jacques. Aucune autorisation de merge ou de déploiement n'est supposée.
+**Le site n'est pas déclaré prêt par la recette.** Les écarts de cohérence des contenus en base (Sécurité, pages légales) subsistent ; Jacques a décidé de les laisser en l'état (risque accepté, voir ci-dessous). Le reste des points à vérifier en préproduction demeure. Aucune autorisation de merge ou de déploiement n'est supposée.
 
 Légende : Validé · Corrigé · Vérifié localement · À vérifier en préproduction · À vérifier en production · Bloquant · Non bloquant · Hors périmètre.
 
@@ -16,7 +16,7 @@ Légende : Validé · Corrigé · Vérifié localement · À vérifier en prépr
 | Captures produit avec données fictives | **Non réalisées** · Non bloquant · prérequis documentés |
 | À propos : récit fourni | Corrigé · À valider (Jacques) |
 | Promesse de réponse sous 24 h, badge « Le plus choisi », ligne « Interactions LinkedIn » (tarifs V2) | Corrigé · Vérifié localement (reste dans l'ancien site et en base) |
-| Sécurité / conformité : écarts (`SECURITE_MATRICE.md`, lignes 1, 2, 5) : fonctions désactivées décrites comme actives, promesse absolue de non-publication, délai de suppression | **Bloquant** · corrections proposées, à appliquer en base par Jacques, validation juridique |
+| Sécurité / conformité (`SECURITE_MATRICE.md`, lignes 1, 2, 5) : fonctions désactivées décrites comme actives, promesse absolue de non-publication, délai de suppression | **Décision de Jacques (8 décembre 2026) : textes en base laissés en l'état, l'ouverture étant proche.** Écart connu, non corrigé, **risque accepté par Jacques** : à rouvrir si les fonctions ne sont pas réactivées à l'ouverture, ou si le délai de 30 jours et la promesse absolue restent affichés |
 | Contenus en base : légales, Sécurité, FAQ, offres, 3 articles à gravité élevée | **Bloquant** pour Sécurité/légales · Non bloquant pour articles · À vérifier en production |
 | Tests automatiques : 716 / 711 réussis / 0 échec / 5 ignorés (base de test absente) | Vérifié localement · 5 à rejouer sur base de test |
 | Liens, SEO, responsive, accessibilité, non-indexation de la préproduction | Vérifié localement · **À vérifier en préproduction** (liens vers la base, en-tête `X-Robots-Tag`) |
