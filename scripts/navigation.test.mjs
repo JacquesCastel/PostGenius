@@ -86,10 +86,10 @@ test("repli des composants clients (écran de connexion) : nouveau site complet,
   assert.deepEqual(colonnesPied(TOUT_OUVERT).legal.map(([h]) => h), ["/legal", "/securite", "/privacy-policy"]);
 });
 
-test("nouveau site : même colonne légale partout, aucun lien vers /legal dans le pied, repli client complet", () => {
+test("nouveau site : colonne légale commune : la page unique /legal et ses ancres, repli client identique", () => {
   const serveur = colonnesPied(pagesOuvertes({ env: { SITE_V2: "1" }, legalTextes: ["X SAS"] }));
   const repli = colonnesPied(OUVERT_V2);
   assert.deepEqual(serveur.legal, repli.legal);
-  assert.deepEqual(serveur.legal.map(([h]) => h), ["/mentions-legales", "/cgu", "/confidentialite", "/securite", "/privacy-policy"]);
+  assert.deepEqual(serveur.legal.map(([h]) => h), ["/legal#mentions", "/legal#cgu", "/legal#confidentialite", "/securite", "/privacy-policy"]);
   assert.deepEqual(serveur, repli, "le pied de l'écran de connexion est identique à celui des pages serveur");
 });
