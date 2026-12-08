@@ -26,7 +26,7 @@ const CAPACITES = [
   ["Réunir la connaissance", "Une base de documents, de liens et de notes, avec une dictée vocale pour recueillir un savoir-faire à l'oral. Rien n'est retenu sans un clic."],
   ["Définir une voix", "Un profil de rédaction : activité, cible, ton, mots à privilégier ou à éviter."],
   ["Orienter", "Des recommandations de sujets, chacune avec son angle et la raison de sa pertinence ; des piliers éditoriaux."],
-  ["Rédiger et contrôler", "Un texte appuyé sur les sources, avec les chiffres absents des informations signalés, et un contrôle de forme."],
+  ["Rédiger et contrôler", "Un texte appuyé sur les sources, dont les chiffres sont comparés aux informations fournies (les écarts détectés sont signalés), et un contrôle de forme."],
   ["Valider avant diffusion", "Calendrier, validation avant envoi, publication avec l'autorisation OAuth de LinkedIn."],
 ];
 
@@ -53,7 +53,7 @@ const CONDITIONS = [
 const SECURITE = [
   "Aucun mot de passe LinkedIn ne nous est confié : la publication passe par l'autorisation OAuth de LinkedIn.",
   "Dictée vocale : l'enregistrement n'est pas conservé, seul le texte que vous gardez l'est.",
-  "Rien n'est publié sans validation si vous la voulez ; un brouillon reste un brouillon jusqu'à votre relecture.",
+  "La validation avant publication est disponible avec les offres Pro et Agence ; vous pouvez la désactiver ou activer vous-même la publication autonome.",
   "Nous n'avons pas de certification SOC 2 ni ISO 27001.",
 ];
 

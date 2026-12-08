@@ -29,7 +29,7 @@ const AXES = [
   ["Vos connaissances s'enrichissent et se mobilisent progressivement.", "Rien n'oblige à tout dire dès le départ : vous commencez par ce que vous savez, puis vous ajoutez des sources au fil du temps, et vos corrections récurrentes peuvent devenir des consignes que vous validez."],
   ["Votre expertise gagne à être transmise.", "Ce que vous avez compris en pratiquant votre métier peut éclairer d'autres professionnels. Vercéa vous aide à le formuler, pour que votre savoir-faire soit reconnu pour ce qu'il est."],
   ["Une présence professionnelle se construit dans la durée.", "Un sujet, puis une série, puis une ligne éditoriale : en donnant de la continuité à vos prises de parole, vous construisez progressivement votre autorité professionnelle. Aucun résultat de notoriété n'est promis : c'est un travail régulier, que Vercéa vous aide à organiser."],
-  ["Vous gardez la maîtrise de vos contenus.", "Les textes sont des propositions. Vous retouchez, vous décidez, et avec la validation activée, rien n'est envoyé sans votre accord."],
+  ["Vous gardez la maîtrise de vos contenus.", "Les textes sont des propositions. Vous retouchez, vous décidez, et avec la validation avant publication (offre Pro), rien n'est envoyé sans votre accord tant que vous la gardez activée."],
 ];
 
 // Scénario préparé, entièrement fictif : il montre le parcours d'une connaissance à un contenu avec des capacités disponibles
@@ -39,7 +39,7 @@ const ETAPES = [
   ["La connaissance mobilisée", "Le passage retrouvé dans votre base : le choix des indicateurs avant le lancement, et la comparaison des 9 et des 5 missions."],
   ["Votre identité éditoriale", "Vos consignes : ton posé, pas d'émojis, deux hashtags au plus, vos mots « accompagner » et « arbitrer »."],
   ["L'angle proposé", "Sujet : mesurer avant de lancer. Angle : une conviction de terrain, appuyée sur votre propre retour d'expérience. Pourquoi cet angle : il part d'un constat que vous êtes seul à pouvoir faire."],
-  ["Le brouillon et le contrôle", "Le texte est rédigé à votre voix. Les chiffres « 14 », « 9 » et « 5 » sont retrouvés dans votre note ; tout chiffre absent de vos documents serait signalé avant publication. Vous relisez, puis vous décidez."],
+  ["Le brouillon et le contrôle", "Le texte est rédigé à votre voix. Les chiffres « 14 », « 9 » et « 5 » sont retrouvés dans votre note ; les chiffres du texte sont comparés à vos documents et les écarts détectés vous sont signalés. Vous relisez, puis vous décidez."],
 ];
 
 export default async function ConsultantsExpertsPage() {
@@ -139,7 +139,7 @@ export default async function ConsultantsExpertsPage() {
           <div className="bg-[#F6E3E0] rounded-[36px] px-6 sm:px-14 py-12 sm:py-16 flex flex-wrap gap-8 items-center justify-between">
             <div className="flex-[1_1_440px] min-w-0">
               <h2 className="font-display text-[32px] sm:text-[44px] leading-[1.08] tracking-[-0.015em]">{liaisons("Et si nous commencions par ce que vous savez ?")}</h2>
-              <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-4">Les textes générés restent des propositions : vous relisez avant toute publication.{o.produit ? <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:underline">Comment l&apos;outil fonctionne →</Link></> : null}</p>
+              <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-4">Les textes générés sont des propositions. Avec Essentiel, vous programmez vous-même chaque publication ; avec Pro, la validation avant publication est disponible et activée par défaut.{o.produit ? <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:underline">Comment l&apos;outil fonctionne →</Link></> : null}</p>
             </div>
             <Link href={JOIN_HREF} className={cta}>Valoriser mon expertise</Link>
           </div>

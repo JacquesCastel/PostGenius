@@ -90,14 +90,14 @@ export default function MethodeV3() {
             ))}
           </div>
           <div className="grid gap-4 md:grid-cols-3 mt-4">
-            {C.CONTROLES_APRES.map((c) => (
+            {C.CONTROLES_APRES.map((c0) => { const c = c0.titre.startsWith("Les chiffres sont comparés") ? { ...c0, texte: "Les chiffres du texte sont comparés à ce que vous avez fourni ; les écarts détectés sont signalés, avec leur unité (six au plus). Ce n'est ni une vérification factuelle, ni une détection exhaustive." } : c0; return (
               <Carte key={c.titre}>
                 <h3 className="font-display text-[20px] leading-[1.2] mb-2.5">{liaisons(c.titre)}</h3>
                 <P>{gras(c.texte)}{c.lien && <> <Lien href={c.lien[0]}>{c.lien[1]}</Lien>.</>}{c.suite}</P>
                 <div className="mt-3">{c.acteurs.map((a) => <Acteur key={a} nom={a} />)}</div>
                 {c.test && <p className="mt-3"><Test /></p>}
               </Carte>
-            ))}
+            ); })}
           </div>
           <Carte className="mt-4">
             <h3 className="font-display text-[22px] leading-[1.2] mb-2.5">{liaisons("Vos consignes sont contrôlées sur chaque post")}</h3>
@@ -119,11 +119,11 @@ export default function MethodeV3() {
         <section className="mt-14">
           <p className={KICK}>Pôle 5 · Pilotage</p>
           <h2 className={`${H2} mt-2 mb-3`}>{liaisons("Vous gardez la main, jusqu'à la publication")}</h2>
-          <P>Calendrier, validation avant envoi si vous la voulez, publication avec l&apos;autorisation OAuth de LinkedIn, résultats lus avec leurs limites. Un brouillon reste un brouillon jusqu&apos;à votre relecture. Le détail des fonctions est sur la page <Lien href="/produit">Produit</Lien>.</P>
+          <P>Calendrier, programmation manuelle, validation avant envoi (offres Pro et Agence), publication avec l&apos;autorisation OAuth de LinkedIn, résultats lus avec leurs limites. Un assistant externe ne peut ni programmer ni publier. Le détail des fonctions est sur la page <Lien href="/produit">Produit</Lien>.</P>
         </section>
         <section className="mt-14 bg-[#F6E3E0] rounded-[28px] p-7 sm:p-9">
           <h2 className={`${H2} mb-4`}>{liaisons("Ce que l'outil ne fait pas")}</h2>
-          <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{C.LIMITES.map((l) => <li key={l}>{l}</li>)}</ul>
+          <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{C.LIMITES.map((l0) => { const l = l0.startsWith("Il ne garantit pas qu'un chiffre est exact") ? "Il ne garantit pas qu'un chiffre est exact : il compare les chiffres à vos informations et signale les écarts détectés, sans détection exhaustive." : l0; return <li key={l}>{l}</li>; })}</ul>
           {preuvesOuvertes() && <P className="mt-5">Ce que nous avons mesuré, et comment le vérifier : <Lien href="/preuves">la page Preuves</Lien>.</P>}
         </section>
       </div>

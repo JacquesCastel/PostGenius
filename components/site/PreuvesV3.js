@@ -28,7 +28,7 @@ const NIVEAUX = [
 ];
 
 const CONTROLES = [
-  ["Chiffres à vérifier", "Un chiffre absent de vos informations est signalé avant publication. Il ne dit pas qu'il est faux et ne remplace pas votre relecture.", "/produit/verification", "Ce que le contrôle fait et ne fait pas", null],
+  ["Chiffres à vérifier", "Les chiffres du texte sont comparés à vos informations et les écarts détectés sont signalés. Il ne dit pas qu'un chiffre est faux, ne vérifie pas les faits et ne remplace pas votre relecture.", "/produit/verification", "Ce que le contrôle fait et ne fait pas", null],
   ["Contrôle de forme", "Une note sur 100, sept critères à règles fixes. Elle note la mise en forme : ni la pertinence stratégique, ni les vues à venir.", "/scoring", "Les sept critères", null],
   ["Relecture indépendante", "Un second regard sur le texte, avec les gestes Confirmer, Modifier, Reformuler, Retirer.", "/produit/methode", "Qui fait quoi, à chaque étape", C.ETAT_TEST],
 ];

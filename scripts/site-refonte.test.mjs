@@ -229,3 +229,19 @@ test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les text
   assert.match(lire("components/site/EntreprisesV3.js"), /Expérimentons de nouvelles façons de valoriser/);
   assert.match(lire("app/a-propos/page.js"), /Nous sommes convaincus que la valeur d'une prise de parole/);
 });
+
+// V2.1 : aucune promesse absolue sur le contrôle des chiffres ni sur la validation avant publication dans les textes de la refonte.
+test("V2.1 : pas de détection exhaustive ni de validation absolue promises", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const fichiers = ["components/home/HomeV3.js", ...readdirSync(new URL("../components/site/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `components/site/${f}`), "app/consultants-experts/page.js"];
+  for (const f of fichiers) {
+    const t = lire(f);
+    assert.doesNotMatch(t, /[Tt]out chiffre absent/, f);
+    assert.doesNotMatch(t, /chiffres? absents?[^.]{0,60}(sont|est|serait) (systématiquement )?(signalés?|détectés?)/, f);
+    assert.doesNotMatch(t, /jusqu(?:'|&apos;)à votre relecture/, f);
+    assert.doesNotMatch(t, /Rien n(?:'|&apos;)est publié sans/, f);
+    assert.doesNotMatch(t, /vous relisez avant toute publication/, f);
+  }
+  assert.match(lire("components/home/HomeV3.js"), /compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés/);
+});

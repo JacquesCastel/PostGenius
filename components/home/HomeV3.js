@@ -47,7 +47,7 @@ const FAQ = [
   ["Quelles connaissances puis-je mobiliser ?", "Des documents, des liens, des notes, ou quelques minutes de dictée. Rien n'est retenu sans votre accord, et l'enregistrement d'une dictée n'est pas conservé : seul le texte que vous gardez l'est."],
   ["Comment ma singularité est-elle préservée ?", "Votre profil de rédaction, vos mots à privilégier ou à éviter, vos consignes et vos publications passées guident chaque texte. Quand le copilote repère une habitude dans vos retouches, il vous la propose comme consigne : vous la validez ou non."],
   ["Quelles fonctions sont disponibles aujourd'hui ?", "La base de connaissances, le profil de rédaction, des recommandations de sujets avec leur angle et leur justification, la rédaction, deux contrôles (chiffres à vérifier et contrôle de forme), le calendrier, la programmation et le suivi. D'autres fonctions, comme la relecture indépendante, sont encore en test auprès de comptes sélectionnés."],
-  ["Mes publications partent-elles sans que je les relise ?", "Un brouillon reste un brouillon jusqu'à votre décision. La validation avant publication est disponible avec les offres Pro et Agence. Si vous désactivez cette validation, ou si vous activez vous-même le pilote automatique ou la publication autonome du copilote, des publications peuvent être programmées sans relecture préalable. La publication autonome n'est jamais proposée aux comptes clients d'une agence."],
+  ["Mes publications partent-elles sans que je les relise ?", "Avec les offres Pro et Agence, la validation avant publication est disponible et activée par défaut. Si vous désactivez cette validation, ou si vous activez vous-même le pilote automatique ou la publication autonome du copilote, des publications peuvent être programmées sans relecture préalable. La publication autonome n'est jamais proposée aux comptes clients d'une agence."],
   ["Quelles offres, et combien ça coûte ?", "Trois offres, Essentiel, Pro et Agence, détaillées avec leurs prix sur la page des tarifs. Expert, Agence et Entreprise décrivent des usages, pas des abonnements."],
 ];
 
@@ -55,7 +55,7 @@ const TEMPS = [
   ["Vous rassemblez", "Documents, liens, notes, ou quelques minutes de dictée : ce que vous savez entre dans votre base de connaissances. L'enregistrement d'une dictée n'est pas conservé, seul le texte que vous gardez l'est."],
   ["Vercéa propose", "À partir de votre profil et de vos sources, le copilote suggère des sujets et des angles, et rédige vos prises de parole à partir de ce que vous avez déposé."],
   ["Vous orientez", "Votre identité, vos mots à privilégier ou à éviter, vos consignes et vos publications passées guident la rédaction. Vous retouchez, vous décidez de ce qui est retenu."],
-  ["Vous contrôlez", "Les chiffres absents de vos informations sont signalés avant publication, et la validation avant envoi est disponible. Rien ne remplace votre relecture."],
+  ["Vous contrôlez", "Vercéa compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés pour faciliter votre relecture. La validation avant envoi est disponible selon les offres. Rien ne remplace votre relecture."],
 ];
 
 export default async function HomeV3() {
@@ -192,7 +192,7 @@ export default async function HomeV3() {
               </div>
               <p className={`${KICK} mt-12`}>Des contrôles à chaque prise de parole</p>
               <div className="text-[17px] leading-[1.7] text-[#4A3A50] mt-4 space-y-4 max-w-[540px]">
-                <p>Le contrôle signale les chiffres absents de vos informations. Il ne prouve pas qu&apos;un chiffre est juste : il vous désigne ce qu&apos;il faut vérifier.</p>
+                <p>Le contrôle compare les chiffres du texte aux informations fournies et signale les écarts détectés. Il ne prouve pas qu&apos;un chiffre est juste : il vous désigne ce qu&apos;il faut regarder.</p>
                 <p>Le contrôle de forme note l&apos;accroche, la longueur, l&apos;aération et l&apos;appel à l&apos;action selon des règles fixes. Ce n&apos;est pas une prévision de vues. <Link href="/scoring" className="font-semibold text-[#9E3157] hover:underline">Voir les critères →</Link></p>
               </div>
             </div>

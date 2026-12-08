@@ -92,15 +92,15 @@ export default function AProposPage() {
         <section className="py-12">
           <Kick>{siteV2Actif() ? "Notre exigence" : "Nos règles"}</Kick>
           <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mb-9 max-w-[700px]">{liaisons(siteV2Actif() ? "Une exigence de fiabilité, au service de votre parole." : "Quatre règles que nous nous imposons.")}</h2>
-          {siteV2Actif() && <p className="text-[16px] leading-relaxed text-[#4A3A50] -mt-5 mb-9 max-w-[720px]" style={{ maxWidth: "none" }}>Le produit signale les chiffres absents de vos documents avant publication, et nous publions ce que nous mesurons, avec ses limites. Notre test E4 porte sur le moteur historique ; il ne mesure pas le contrôle des chiffres actuel.{preuvesOuvertes() && <> <Link href="/preuves" className="font-semibold text-[#9E3157] underline">Voir les preuves</Link>.</>}{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne</Link>.</>}</p>}
+          {siteV2Actif() && <p className="text-[16px] leading-relaxed text-[#4A3A50] -mt-5 mb-9 max-w-[720px]" style={{ maxWidth: "none" }}>Vercéa compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés pour faciliter votre relecture ; nous publions ce que nous mesurons, avec ses limites. Notre test E4 porte sur le moteur historique ; il ne mesure pas le contrôle des chiffres actuel.{preuvesOuvertes() && <> <Link href="/preuves" className="font-semibold text-[#9E3157] underline">Voir les preuves</Link>.</>}{produitOuvert() && <> <Link href="/produit/methode" className="font-semibold text-[#9E3157] underline">Comment l&apos;outil fonctionne</Link>.</>}</p>}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {REGLES.map(([nom, texte, bg, num, enc], i) => (
+            {REGLES.map(([nom, texte0, bg, num, enc], i) => { const texte = siteV2Actif() && nom === "Vous gardez la main" ? "Vous orientez, vous appréciez et vous décidez. Les assistants externes préparent des brouillons ; ils ne peuvent ni programmer ni publier." : texte0; return (
               <div key={nom} className={`${siteV2Actif() ? "carte-centree " : ""}rounded-[28px] p-7`} style={{ background: bg }}>
                 <div className="w-11 h-11 rounded-full bg-white font-display text-[22px] flex items-center justify-center" style={{ color: num }}>{i + 1}</div>
                 <h3 className="text-lg font-semibold mt-4 mb-2">{liaisons(nom)}</h3>
                 <p className="text-[15px] leading-relaxed" style={{ color: enc }}>{texte}</p>
               </div>
-            ))}
+            ); })}
           </div>
         </section>
 

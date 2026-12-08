@@ -48,9 +48,9 @@ const POLES = [
   { id: "production", n: "4", nom: "Production et contrôle", valeur: "Exprimer votre singularité et maîtriser vos contenus.",
     texte: "La rédaction s'appuie sur vos sources et sur votre profil. Deux contrôles complètent votre relecture : l'un sur le fond, l'autre sur la forme.",
     points: [
-      `Rédaction à votre voix, en ${MOTS.langues.toLowerCase()} langues, toujours relue avant utilisation.`,
+      `Rédaction à votre voix, en ${MOTS.langues.toLowerCase()} langues, à relire avant utilisation.`,
       "Retouche, variantes et réécriture ciblée de l'accroche, du corps ou de la signature.",
-      "Chiffres à vérifier : les chiffres absents de vos informations sont signalés. Indicatif, ne remplace pas votre relecture.",
+      "Chiffres à vérifier : les chiffres du texte sont comparés à vos informations et les écarts détectés sont signalés. Indicatif, ne remplace pas votre relecture.",
       [`Contrôle de forme : une note sur 100 sur sept critères à règles fixes. Il note la mise en forme, pas la pertinence.`, OFFRE_PRO],
     ] },
   { id: "pilotage", n: "5", nom: "Pilotage", valeur: "Organiser et inscrire votre communication dans la durée.",
@@ -67,14 +67,14 @@ const POLES = [
 // Assistants externes : périmètre vérifié (lib/planFeatures.js : « Accès par assistant IA », offres Pro et Agence ; outils MCP : lecture du profil, des posts, du planning, des résultats et des conseils du coach ; création de brouillons ; ajout de sources ; aucune programmation ni publication).
 const COMPLEMENT = [
   "Depuis un assistant IA (Claude, ChatGPT avec Codex, Claude Code, Cursor), vous pouvez consulter votre profil, vos posts, votre planning et vos résultats, ajouter une source et préparer des brouillons.",
-  "Un assistant ne programme ni ne publie rien : un brouillon reste un brouillon jusqu'à votre relecture. L'accès se retire en un clic, avec effet immédiat.",
+  "Un assistant externe ne peut ni programmer ni publier : il prépare des brouillons que vous retrouvez dans Vercéa. L'accès se retire en un clic, avec effet immédiat.",
 ];
 
 const PAS_ENCORE = [
   "Un diagnostic automatique de votre communication existante.",
   "Une construction de stratégie éditoriale clé en main : l'orientation reste une aide à la décision, pas un plan imposé.",
   "Une prévision de vues, de portée ou de résultats : ni le contrôle de forme ni le coach n'en font.",
-  "Une publication sans vous : un brouillon reste un brouillon jusqu'à votre relecture.",
+  "Un assistant externe qui programme ou publie à votre place : il peut seulement préparer des brouillons.",
 ];
 
 function Pastille({ children }) {

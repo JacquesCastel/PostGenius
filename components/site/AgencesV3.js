@@ -41,7 +41,7 @@ const DIMENSIONS = [
   ] },
   { nom: "Produisez", texte: "Rédigez à partir de la matière du client.", points: [
     "La rédaction s'appuie sur les sources du client, et vous voyez d'où vient ce qui est écrit.",
-    "Les chiffres absents des informations du client sont signalés avant publication ; le contrôle de forme note l'accroche, la longueur et l'aération.",
+    "Les chiffres du texte sont comparés aux informations du client et les écarts détectés sont signalés, pour faciliter la relecture ; le contrôle de forme note l'accroche, la longueur et l'aération.",
     "Vos retouches récurrentes peuvent devenir des consignes que vous validez.",
   ] },
   { nom: "Pilotez", texte: "Organisez, validez, diffusez, suivez.", points: [
@@ -177,7 +177,7 @@ export default async function AgencesV3() {
               </p>
             </div>
             <ul className="list-disc pl-5 flex flex-col gap-3 text-[16px] leading-relaxed text-[#4A3A50]">
-              <li>Les chiffres absents des informations du client sont signalés. Le contrôle ne prouve pas qu&apos;un chiffre est juste : relisez.</li>
+              <li>Les chiffres du texte sont comparés aux informations du client ; les écarts détectés sont signalés (six au plus). Le contrôle ne prouve pas qu&apos;un chiffre est juste : relisez.</li>
               <li>Le contrôle de forme applique des règles fixes. Ce n&apos;est ni une mesure de pertinence ni une prévision de vues.</li>
               <li>Les textes générés sont des propositions. L&apos;agence reste responsable de ce qui est publié, et la validation du client avant envoi est disponible.</li>
               <li>Aucune promesse de portée, de vues ou de réactions, et aucune garantie de conformité à LinkedIn.</li>
