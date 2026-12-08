@@ -66,7 +66,7 @@ function Scenario({ s, fond }) {
         ))}
       </ol>
       {s.identites && (
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 max-w-[820px]" data-testid="demo-identites">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2" data-testid="demo-identites">
           {s.identites.map(([nom, voix]) => (
             <div key={nom} className="carte-centree rounded-2xl p-5 bg-white/60">
               <p className="font-display text-[18px]">{nom}</p>
@@ -75,8 +75,8 @@ function Scenario({ s, fond }) {
           ))}
         </div>
       )}
-      {s.source && <p className="mt-6 text-[14px] leading-relaxed italic max-w-[720px]" style={{ color: fond.soft }}>{s.source}</p>}
-      <div className="mt-10 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 max-w-[720px] shadow-[0_24px_50px_rgba(0,0,0,0.12)]">
+      {s.source && <p className="mt-6 text-[14px] leading-relaxed italic" style={{ color: fond.soft }}>{s.source}</p>}
+      <div className="mt-10 bg-white text-[#2E1F33] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_50px_rgba(0,0,0,0.12)]">
         <div className="flex justify-between items-center gap-3 mb-4">
           <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6B5A70]">Brouillon de post</span>
           <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif · scénario préparé</span>
