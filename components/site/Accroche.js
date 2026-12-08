@@ -14,7 +14,7 @@ export default function Accroche({ children, actif = true }) {
       else lignes.push(m);
     });
     lignes.forEach((m, j) => {
-      sortie.push(m);
+      sortie.push(j < lignes.length - 1 ? `${m} ` : m); // l'espace garde le texte lisible quand le retour est masqué (mobile) ou lu hors mise en forme
       if (j < lignes.length - 1) sortie.push(<br key={`${i}-${j}`} className="hidden sm:block" />);
     });
   });
