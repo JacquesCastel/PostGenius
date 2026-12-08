@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import PiedDePage from "@/components/site/PiedDePage";
+import { siteV2Actif } from "@/lib/sitePreview";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { redirigerSiNecessaire } from "@/lib/siteNavServer";
 
@@ -737,7 +739,7 @@ export default async function FonctionnalitesPage() {
           </div>
         </section>
 
-        <SiteFooter />
+        {siteV2Actif() ? <PiedDePage /> : <SiteFooter />}
       </div>
     </div>
   );

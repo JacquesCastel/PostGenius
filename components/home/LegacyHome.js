@@ -7,6 +7,8 @@ import {
 import { getLanding } from "@/lib/landing";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import PiedDePage from "@/components/site/PiedDePage";
+import { siteV2Actif } from "@/lib/sitePreview";
 import { BETA, JOIN_HREF, pick } from "@/lib/access";
 import { INVITE_ACCESS_DAYS } from "@/lib/invites";
 import JsonLd from "@/components/home/JsonLd";
@@ -444,7 +446,7 @@ export default async function Landing() {
           </div>
         </section>
 
-        <SiteFooter />
+        {siteV2Actif() ? <PiedDePage /> : <SiteFooter />}
       </div>
     </div>
   );
