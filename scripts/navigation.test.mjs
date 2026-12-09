@@ -93,3 +93,7 @@ test("nouveau site : colonne légale commune : la page unique /legal et ses ancr
   assert.deepEqual(serveur.legal.map(([h]) => h), ["/legal#mentions", "/legal#cgu", "/legal#confidentialite", "/securite", "/privacy-policy"]);
   assert.deepEqual(serveur, repli, "le pied de l'écran de connexion est identique à celui des pages serveur");
 });
+
+test("connexion et mot de passe oublié : l'adresse saisie est nettoyée des espaces (saisie automatique, copier-coller)", () => {
+  for (const f of ["app/api/auth/login/route.js", "app/api/auth/forgot-password/route.js"]) assert.match(read(f), /String\(email \?\? ""\)\.trim\(\)\.toLowerCase\(\)/, f);
+});
