@@ -74,7 +74,7 @@ export async function POST(req) {
         targetAudience:      targetAudience?.trim()       || null,
         tone:                tone?.trim()                 || "Professionnel",
         themes:              themes?.trim()               || null,
-        styleNotes:          styleNotes?.trim()           || null,
+        styleNotes:          styleNotes?.trim()           || null, // notes libres ; le profil de rédaction se pose ensuite via /api/profile
         plan: "agence",
         agencyId: auth.agencyId,
         // Création guidée : le profil est complété ensuite avec le parcours d'onboarding, dans l'espace du client
