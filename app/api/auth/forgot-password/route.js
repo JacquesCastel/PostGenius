@@ -21,7 +21,7 @@ export async function POST(req) {
 
   if (!email?.includes("@")) return genericResponse;
 
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { email: String(email ?? "").trim().toLowerCase() } });
   if (!user) return genericResponse;
 
   // Invalide les anciens tokens puis crée le nouveau
