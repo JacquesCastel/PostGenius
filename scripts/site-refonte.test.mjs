@@ -68,6 +68,9 @@ test("l'instance de prévisualisation est isolée de la production", () => {
   assert.match(c, /env_file: \.env\.preview/);
   assert.match(c, /SITE_PREVIEW: "1"/);
   assert.doesNotMatch(c, /\.\/data:/, "pas de volume de données partagé avec la production");
+  assert.match(c, /services:\n  preview:/, "le service ne s'appelle pas « app » : sur le réseau de la production il y répondrait au nom utilisé par le Caddyfile");
+  assert.doesNotMatch(c, /services:\n  app:/);
+  assert.match(c, /aliases: \["app-preview"\]/);
   assert.doesNotMatch(read("Caddyfile"), /preview/, "le Caddyfile de production n'est pas modifié");
 });
 
