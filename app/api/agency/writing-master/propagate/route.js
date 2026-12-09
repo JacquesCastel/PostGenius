@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency } from "@/lib/agency";
+import { reconcileRemarks } from "@/lib/remarkRules";
 import { asMaster, planPropagation, withWritingProfile } from "@/lib/writingProfile/index.js";
 
 // Propage le profil maître vers les clients liés (mise à jour) et, sur demande explicite, rattache des clients non liés (adoption).
@@ -27,6 +28,7 @@ export async function POST(req) {
       const cur = byId.get(item.id);
       const data = withWritingProfile(cur, item.profile); // recompile styleNotes en gardant les notes libres du client
       await prisma.user.update({ where: { id: item.id }, data });
+      try { await reconcileRemarks(item.id, { profile: data.writingProfile ?? null }); } catch (e) { console.error("Réconciliation des remarques:", e); }
     }
   }
   return NextResponse.json({

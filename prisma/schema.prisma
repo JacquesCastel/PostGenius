@@ -183,6 +183,7 @@ model User {
   // --- Copilote éditorial ---
   editorialPillars   EditorialPillar[]
   postRemarks        PostRemark[]
+  postRemarksSuspended PostRemarkSuspended[]
   remarkSuggestions  RemarkSuggestion[]
   languageElements   LanguageElement[]
   languageProposals  LanguageProposal[]
@@ -792,6 +793,22 @@ model PostRemark {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// Remarque suspendue : elle contredit (ou répète) un réglage structuré du profil de rédaction (lib/writingProfile/conflicts.js).
+// Déplacée hors de PostRemark pour que le moteur de génération ne la voie plus, restaurée si le réglage change (lib/remarkRules.js).
+model PostRemarkSuspended {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text             String
+  decision         String // conflict | redundant
+  path             String // réglage concerné (ex : emoji, persona.voice)
+  reason           String // motif affiché (« Remplacée par votre réglage Niveau 1 · Emojis »)
+  originalCreatedAt DateTime // date de la remarque d'origine (conservée à la restauration)
+  suspendedAt      DateTime @default(now())
+
+  @@index([userId, suspendedAt])
 }
 
 // Suggestion de remarque déduite des modifications que l'utilisateur apporte aux posts
