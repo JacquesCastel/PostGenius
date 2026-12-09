@@ -20,6 +20,12 @@ const nextConfig = {
     "/**/*": ["./node_modules/@fontsource/**/files/*-latin-*-normal.woff"],
   },
 
+  // /api/generate est servi par l'enveloppe qui applique les règles de rédaction après le moteur (app/api/generate-regles).
+  // Le middleware voit l'adresse d'origine : session, limites de débit et registre de consommation restent ceux de /api/generate.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/api/generate", destination: "/api/generate-regles" }] };
+  },
+
   async headers() {
     return [
       // Pages privées ou à lien secret : jamais indexées
