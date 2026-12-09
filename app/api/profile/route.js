@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { RISK_FEATURES, featureEnabled } from "@/lib/compliance";
-import { publicStyleNotes, withFreeNotes, withWritingProfile } from "@/lib/writingProfile/index.js";
+import { publicStyleNotes, withFreeNotes, withWritingProfile, asMaster, enforceOnClient, canUnlink, linkedTo } from "@/lib/writingProfile/index.js";
 
 const STRING_FIELDS = [
   "name",
@@ -84,10 +84,25 @@ export async function PUT(req) {
 
   // Notes libres et profil de rédaction : jamais écrits à la main dans styleNotes, toujours via le helper (le bloc compilé est préservé).
   if ("styleNotes" in data || "writingProfile" in body) {
-    const current = await prisma.user.findUnique({ where: { id: userId }, select: { styleNotes: true, writingProfile: true } });
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { styleNotes: true, writingProfile: true, agencyId: true } });
     try {
       let next = current;
       let upd = {};
+      // Client d'agence lié au profil maître : les champs imposés par l'agence ne se modifient pas ici, et le lien vient du profil
+      // enregistré (jamais du corps de la requête, qui pourrait le retirer pour échapper aux verrous).
+      if ("writingProfile" in body && current?.agencyId && linkedTo(current.agencyId, current.writingProfile)) {
+        const ag = await prisma.agency.findUnique({ where: { id: current.agencyId }, select: { writingMaster: true } });
+        if (ag?.writingMaster) {
+          const master = asMaster(current.agencyId, ag.writingMaster);
+          if (body.writingProfile === null) {
+            if (!canUnlink(master)) return NextResponse.json({ error: "Votre agence impose certains réglages de rédaction : ils ne peuvent pas être retirés.", code: "locked_by_agency" }, { status: 400 });
+          } else {
+            const r = enforceOnClient(master, current.writingProfile, body.writingProfile);
+            if (!r.ok) return NextResponse.json({ error: r.locked?.length ? `Réglages imposés par votre agence, non modifiables : ${r.locked.join(", ")}.` : `Profil de rédaction invalide : ${(r.errors ?? []).join(" ; ")}`, code: "locked_by_agency", locked: r.locked }, { status: 400 });
+            body.writingProfile = r.profile;
+          }
+        }
+      }
       if ("writingProfile" in body) { upd = withWritingProfile(next, body.writingProfile); next = { ...next, ...upd }; }
       if ("styleNotes" in data) { upd = { ...upd, ...withFreeNotes(next, data.styleNotes) }; }
       Object.assign(data, upd);

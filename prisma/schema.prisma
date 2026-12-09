@@ -212,6 +212,8 @@ model Agency {
   // Cloisonnement : si vrai, un collaborateur (non propriétaire) ne voit que les clients qui lui sont affectés (ClientAccess)
   // Par défaut (nouvelles agences) : cloisonné, chacun ne voit que les clients qui lui sont affectés ; les agences existantes gardent leur réglage
   restrictClients Boolean @default(true)
+  // Profil de rédaction maître de l'agence : { version, profile, locks, updatedAt } (lib/writingProfile/master.js). Les clients en héritent à la création.
+  writingMaster   Json?
   accesses        ClientAccess[]
   notifications   AgencyNotification[]
 }

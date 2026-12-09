@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
 import WritingProfilePanel from "@/components/app/WritingProfilePanel";
+import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
@@ -15948,6 +15949,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
 
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "team" && <TeamPanel showToast={showToast} />}
+        {section === "team" && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
         {section === "clients" && queueCounts["à valider"] + queueCounts.erreur > 0 && (
