@@ -16,21 +16,29 @@ const WARMTH_HELP = [
   "Conversationnel, ancré dans le vécu de l'auteur.",
 ];
 const VOICES = [["je", "Je"], ["nous", "Nous"], ["tierce", "Troisième personne"]];
+const ADDRESS_CHOICES = [["", "Pas de consigne"], ["tu", "Tutoiement"], ["vous", "Vouvoiement"]];
 const EMOJIS = [["none", "Aucun"], ["symbols", "Symboles seulement (→ •)"], ["moderate", "Quelques emojis"]];
 const CLOSINGS = [["reflectiveQuestion", "Une question ouverte"], ["conclusiveStatement", "Une affirmation nette"], ["resourcePointer", "Un renvoi vers une ressource"]];
 const HASHTAG_MODES = [["free", "Libres"], ["closedList", "Liste fermée"], ["none", "Aucun"]];
 const SAMPLE = "Notre offre est « vraiment » simple — et efficace ! 🚀 Découvrez-la : vercea #vercea #Vercea #motivation #success #b2b";
 
-const chip = (on) => `px-3 py-1.5 rounded-full text-xs border transition ${on ? "bg-[#ff5a5f] text-white border-[#ff5a5f]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`;
+// Ton historique (pastilles supprimées) ↔ température : le ton reste enregistré (User.tone) pour les écrans et les posts qui le lisent.
+const TONE_WARMTH = { Professionnel: 1, Pédagogique: 2, Direct: 3, Inspirant: 3, Storytelling: 4 };
+const WARMTH_TONE = ["Professionnel", "Professionnel", "Pédagogique", "Direct", "Storytelling"];
+export const warmthFromTone = (tone) => TONE_WARMTH[tone] ?? 2;
+export const toneFromWarmth = (w) => WARMTH_TONE[w] ?? "Professionnel";
+
+// Deux habillages : l'application (corail) et l'assistant d'inscription (prune).
+const chip = (on, variant = "app") => `px-3 py-1.5 rounded-full text-xs border transition ${on ? (variant === "wizard" ? "bg-[#C2456F] text-white border-[#C2456F]" : "bg-[#ff5a5f] text-white border-[#ff5a5f]") : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`;
 const input = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
 
 const split = (s) => String(s ?? "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
 const tags = (s) => String(s ?? "").split(/[\s,;]+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`));
 
-function initial(profile) {
+function initial(profile, seedTone = null) {
   const p = validateWritingProfile(profile ?? {}).profile ?? validateWritingProfile({}).profile;
   return {
-    warmth: p.tone.warmth, voice: p.persona.voice, entityName: p.persona.entityName ?? "", authorRole: p.persona.authorRole ?? "",
+    warmth: profile?.tone?.warmth !== undefined || !seedTone ? p.tone.warmth : warmthFromTone(seedTone), voice: p.persona.voice, address: p.persona.address ?? "", entityName: p.persona.entityName ?? "", authorRole: p.persona.authorRole ?? "",
     emoji: p.emoji.policy, emojiMax: p.emoji.maxPerPost, frenchStrict: p.typography.frenchStrict, allowEmDash: p.typography.allowEmDash,
     closing: p.closing.style, resourceLabel: p.closing.resourceLabel ?? "", strict: p.sourcing.strict,
     orthography: p.orthography.map((r) => ({ write: r.write, never: r.neverWrite.join(", ") })),
@@ -45,7 +53,7 @@ function toRaw(f, language) {
   const raw = {
     language: LANGUAGES.includes(language) ? language : "fr",
     tone: { warmth: f.warmth },
-    persona: { voice: f.voice, ...(f.entityName.trim() && { entityName: f.entityName.trim() }), ...(f.authorRole.trim() && { authorRole: f.authorRole.trim() }) },
+    persona: { voice: f.voice, ...(f.address && { address: f.address }), ...(f.entityName.trim() && { entityName: f.entityName.trim() }), ...(f.authorRole.trim() && { authorRole: f.authorRole.trim() }) },
     emoji: { policy: f.emoji, maxPerPost: Number(f.emojiMax) },
     typography: { frenchStrict: f.frenchStrict, allowEmDash: false }, // le moteur supprime toujours le tiret cadratin (règle de la maison) : pas de réglage trompeur
     orthography: f.orthography.filter((r) => r.write.trim() && split(r.never).length).map((r) => ({ write: r.write.trim(), neverWrite: split(r.never) })),
@@ -62,11 +70,15 @@ function toRaw(f, language) {
 // Nombre de réglages qui s'écartent des valeurs par défaut, par niveau (pastille « n réglages »).
 function counts(f) {
   const d = initial(null);
-  const n1 = [f.warmth !== d.warmth, f.voice !== d.voice, f.emoji !== d.emoji].filter(Boolean).length;
+  const n1 = [f.warmth !== d.warmth, f.voice !== d.voice, f.address !== d.address, f.emoji !== d.emoji].filter(Boolean).length;
   const n2 = [f.frenchStrict !== d.frenchStrict, f.closing !== d.closing, f.strict !== d.strict].filter(Boolean).length;
   const n3 = [f.orthography.length > 0, f.hashMode !== d.hashMode, f.banned.trim() !== "", f.maxChars !== ""].filter(Boolean).length;
   return [n1, n2, n3];
 }
+
+// Formulaire ↔ profil : utilisés par les écrans qui enregistrent tout d'un seul bouton (Profil, onboarding).
+export const initialWritingForm = (profile, seedTone = null) => initial(profile, seedTone);
+export const writingFormToRaw = (form, language) => toRaw(form, language);
 
 function Level({ n, title, subtitle, count, open, onToggle, children }) {
   return (
@@ -104,7 +116,7 @@ const Switch = ({ on, onChange, label, help }) => (
 const LOCK_LABELS = [["free", "Libre"], ["suggested", "Suggéré"], ["locked", "Imposé"]];
 
 // Verrou d'une section : l'agence choisit (mode maître) ; le client voit l'état hérité (réglage imposé = non modifiable).
-function Guard({ path, mode, locks, setLock, children }) {
+function Guard({ path, mode, locks, setLock, variant, children }) {
   const state = locks?.[path] ?? "free";
   if (mode === "master") {
     return (
@@ -112,7 +124,7 @@ function Guard({ path, mode, locks, setLock, children }) {
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] text-gray-400">Pour les clients</span>
           <div className="flex gap-1" role="radiogroup" aria-label={`Verrou ${path}`}>
-            {LOCK_LABELS.map(([v, l]) => <button type="button" key={v} role="radio" aria-checked={state === v} onClick={() => setLock(path, v)} className={chip(state === v)}>{l}</button>)}
+            {LOCK_LABELS.map(([v, l]) => <button type="button" key={v} role="radio" aria-checked={state === v} onClick={() => setLock(path, v)} className={chip(state === v, variant)}>{l}</button>)}
           </div>
         </div>
         {children}
@@ -135,17 +147,22 @@ function Guard({ path, mode, locks, setLock, children }) {
   );
 }
 
-export default function WritingProfilePanel({ profile, language, onSaved, showToast, mode = "self", masterLocks = null, onSaveMaster = null }) {
-  const [f, setF] = useState(() => ({ ...initial(profile), ...(mode === "master" ? { __master: true } : {}) }));
+// Deux usages : autonome (mode maître de l'agence : son propre bouton d'enregistrement) ou contrôlé (`form` + `onFormChange` : l'écran parent
+// enregistre tout d'un seul bouton, aucun bouton ici). `essential` n'affiche que le niveau 1 (inscription).
+export default function WritingProfilePanel({ profile, language, showToast, mode = "self", masterLocks = null, onSaveMaster = null, form = null, onFormChange = null, onReset = null, essential = false, variant = "app" }) {
+  const controlled = form != null;
+  const [fLocal, setFLocal] = useState(() => ({ ...initial(profile), ...(mode === "master" ? { __master: true } : {}) }));
+  if (!controlled && mode !== "master") throw new Error("WritingProfilePanel : fournir `form` et `onFormChange`, ou mode=\"master\"");
+  const f = controlled ? form : fLocal;
   const [open, setOpen] = useState([true, false, false]);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setDirty(true); };
+  const set = (k, v) => { if (controlled) onFormChange?.({ ...form, [k]: v }); else { setFLocal((x) => ({ ...x, [k]: v })); setDirty(true); } };
   const [locks, setLocks] = useState(masterLocks ?? {});
   const setLock = (path, v) => { setLocks((l) => ({ ...l, [path]: v })); setDirty(true); };
   // Client lié à un profil maître : verrous hérités (enregistrés dans son propre profil)
   const inherited = mode === "master" ? locks : profile?.inheritance?.locks ?? {};
-  const G = (path, children) => <Guard path={path} mode={mode} locks={inherited} setLock={setLock}>{children}</Guard>;
+  const G = (path, children) => <Guard path={path} mode={mode} locks={inherited} setLock={setLock} variant={variant}>{children}</Guard>;
   const master = mode === "master";
 
   const raw = useMemo(() => toRaw(f, language), [f, language]);
@@ -159,24 +176,12 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
     setSaving(true);
     try { await onSaveMaster?.(raw, locks); setDirty(false); } catch (e) { showToast?.(e.message); } finally { setSaving(false); }
   };
-  const send = async (body, okMsg) => {
-    setSaving(true);
-    try {
-      const res = await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Erreur");
-      onSaved?.(data.profile);
-      setDirty(false);
-      showToast?.(okMsg);
-    } catch (e) { showToast?.(e.message); } finally { setSaving(false); }
-  };
-
   const setRule = (i, k, v) => set("orthography", f.orthography.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
   return (
     <section id="field-writingProfile" className="space-y-3" data-testid="writing-profile-panel">
       <div>
-        <p className="text-sm font-medium text-gray-700">{master ? "Profil de rédaction maître de l'agence" : "Réglages avancés de rédaction"}</p>
+        <p className="text-sm font-medium text-gray-700">{master ? "Profil de rédaction maître de l'agence" : essential ? "Votre façon d'écrire" : "Réglages de rédaction"}</p>
         <p className="text-xs text-gray-500">{master ? "Copié dans chaque nouvel espace client. Pour chaque réglage : Libre (aucune attente), Suggéré (le client peut l'adapter) ou Imposé (non modifiable)." : "Ces règles s'ajoutent à vos consignes ci-dessus. Certaines sont garanties après génération : le texte est corrigé automatiquement."}</p>
       </div>
 
@@ -186,13 +191,17 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
           <div className="flex justify-between text-[11px] text-gray-400"><span>Institutionnel · analytique</span><span>Incarné · conversationnel</span></div>
         </Row>)}
         {G("persona", <Row label="Qui parle ?">
-          <div className="flex flex-wrap gap-1.5">{VOICES.map(([v, l]) => <button type="button" key={v} onClick={() => set("voice", v)} className={chip(f.voice === v)}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{VOICES.map(([v, l]) => <button type="button" key={v} onClick={() => set("voice", v)} className={chip(f.voice === v, variant)}>{l}</button>)}</div>
           {f.voice !== "je" && (
             <input value={f.entityName} onChange={(e) => set("entityName", e.target.value)} maxLength={LIMITS.entityName} placeholder={f.voice === "tierce" ? "Nom à employer (obligatoire), ex : CANTEVEL Conseil" : "Nom de l'organisation (facultatif)"} className={`${input} mt-2`} />
           )}
+          <p className="text-xs text-gray-500 mt-3 mb-1.5">Comment vous adressez-vous au lecteur ?</p>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Adresse au lecteur">
+            {ADDRESS_CHOICES.map(([v, l]) => <button type="button" key={v || "none"} role="radio" aria-checked={f.address === v} onClick={() => set("address", v)} className={chip(f.address === v, variant)}>{l}</button>)}
+          </div>
         </Row>)}
         {G("emoji", <Row label="Emojis">
-          <div className="flex flex-wrap gap-1.5">{EMOJIS.map(([v, l]) => <button type="button" key={v} onClick={() => set("emoji", v)} className={chip(f.emoji === v)}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{EMOJIS.map(([v, l]) => <button type="button" key={v} onClick={() => set("emoji", v)} className={chip(f.emoji === v, variant)}>{l}</button>)}</div>
           {f.emoji === "moderate" && (
             <label className="text-xs text-gray-500 mt-2 flex items-center gap-2">Au plus
               <input type="number" min="1" max={LIMITS.emojiMax} value={f.emojiMax} onChange={(e) => set("emojiMax", e.target.value)} className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm" /> par post
@@ -201,13 +210,14 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
         </Row>)}
       </Level>
 
+      {!essential && <>
       <Level n={2} title="Voix fine" subtitle="Typographie, chute, sourcing" count={n2} open={open[1]} onToggle={() => toggle(1)}>
         <p className="text-xs text-gray-500">Le tiret cadratin (—) est toujours supprimé : c'est l'un des signes les plus repérables d'un texte généré.</p>
         {language === "fr" || !language ? G("typography", (
           <Switch on={f.frenchStrict} onChange={(v) => set("frenchStrict", v)} label="Typographie française stricte" help="Guillemets « », espace insécable avant ; ! ? :, points de suspension en un seul caractère." />
         )) : null}
         {G("closing", <Row label="Comment finir un post ?">
-          <div className="flex flex-wrap gap-1.5">{CLOSINGS.map(([v, l]) => <button type="button" key={v} onClick={() => set("closing", v)} className={chip(f.closing === v)}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{CLOSINGS.map(([v, l]) => <button type="button" key={v} onClick={() => set("closing", v)} className={chip(f.closing === v, variant)}>{l}</button>)}</div>
           {f.closing === "resourcePointer" && <input value={f.resourceLabel} onChange={(e) => set("resourceLabel", e.target.value)} maxLength={LIMITS.resourceLabel} placeholder="ex : notre guide, en commentaire" className={`${input} mt-2`} />}
         </Row>)}
         {G("sourcing", <Switch on={f.strict} onChange={(v) => set("strict", v)} label="Sourcing strict" help="Aucun fait, chiffre ou exemple absent des connaissances que vous avez fournies. Le post sera plus court, jamais inventé." />)}
@@ -227,7 +237,7 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
           </div>
         </Row>)}
         {G("hashtags", <Row label="Hashtags">
-          <div className="flex flex-wrap gap-1.5">{HASHTAG_MODES.map(([v, l]) => <button type="button" key={v} onClick={() => set("hashMode", v)} className={chip(f.hashMode === v)}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{HASHTAG_MODES.map(([v, l]) => <button type="button" key={v} onClick={() => set("hashMode", v)} className={chip(f.hashMode === v, variant)}>{l}</button>)}</div>
           {f.hashMode === "closedList" && <textarea rows={2} value={f.hashList} onChange={(e) => set("hashList", e.target.value)} placeholder="#Vercea #B2B (la casse saisie est imposée)" className={`${input} mt-2`} />}
           {f.hashMode !== "none" && (
             <label className="text-xs text-gray-500 mt-2 flex items-center gap-2">Au plus
@@ -242,12 +252,13 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
           <input type="number" min={LIMITS.maxChars[0]} max={LIMITS.maxChars[1]} value={f.maxChars} onChange={(e) => set("maxChars", e.target.value)} className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm" />
         </Row>)}
       </Level>
+      </>}
 
       {!check.ok && (
         <ul className="text-xs text-red-600 list-disc pl-5" role="alert" data-testid="writing-profile-errors">{check.errors.map((e) => <li key={e}>{e}</li>)}</ul>
       )}
 
-      {check.ok && (
+      {check.ok && !essential && (
         <details className="text-xs text-gray-600">
           <summary className="cursor-pointer text-gray-500">Voir ce qui est envoyé à l'IA et corrigé après génération</summary>
           <div className="mt-2 space-y-2">
@@ -263,16 +274,18 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
         </details>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={saving || !check.ok || !dirty} onClick={() => (master ? saveMaster() : send({ writingProfile: raw }, "Réglages de rédaction enregistrés ✓"))} className="px-4 py-2 rounded-lg bg-[#ff5a5f] text-white text-sm font-medium disabled:opacity-40" data-testid="writing-profile-save">
-          {saving ? "Enregistrement…" : master ? "Enregistrer le profil maître" : "Enregistrer ces réglages"}
-        </button>
-        {profile && !master && (
-          <button type="button" disabled={saving} onClick={() => { setF(initial(null)); send({ writingProfile: null }, "Réglages avancés retirés"); }} className="text-xs text-gray-500 hover:text-red-500">
-            Retirer les réglages avancés
+      {master ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={saving || !check.ok || !dirty} onClick={saveMaster} className="px-4 py-2 rounded-lg bg-[#ff5a5f] text-white text-sm font-medium disabled:opacity-40" data-testid="writing-profile-save">
+            {saving ? "Enregistrement…" : "Enregistrer le profil maître"}
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
+          {essential && <span>Plus de réglages (typographie, chute, hashtags, graphies…) dans Paramètres, étape « Votre voix ».</span>}
+          {onReset && (profile || n1 + n2 + n3 > 0) && <button type="button" onClick={onReset} className="text-gray-500 hover:text-red-500" data-testid="writing-profile-reset">Réinitialiser ces réglages</button>}
+        </div>
+      )}
     </section>
   );
 }
