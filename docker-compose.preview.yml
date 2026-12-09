@@ -2,8 +2,10 @@
 # Instance isolée : autre dossier (/opt/postgenius-preview), autre projet Docker, autre fichier d'environnement (.env.preview), autre base
 # (une branche Neon dédiée, jamais la base de production), accès protégé par mot de passe dans Caddy. Mode d'emploi : docs/site-commercial/PREVISUALISATION.md.
 name: postgenius-preview
+# Le service ne s'appelle PAS « app » : joint au réseau de la production, il y serait aussi joignable sous le nom « app », celui que le Caddyfile
+# de production utilise. Les requêtes réelles pouvaient alors arriver sur la préproduction (autre base, sans clés), au hasard de la résolution DNS.
 services:
-  app:
+  preview:
     build: .
     restart: unless-stopped
     env_file: .env.preview

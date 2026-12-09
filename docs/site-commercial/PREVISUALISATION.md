@@ -26,6 +26,8 @@ Branche : `feature/vercea-commercial-website-v2`. Rien de ce document ne s'appli
 6. **Démarrage** : `docker compose -f docker-compose.preview.yml up -d --build`.
 7. **Caddy** : ajouter le bloc de `Caddyfile.preview.exemple` au Caddyfile du serveur (avec le hachage du mot de passe), valider puis recharger comme indiqué en tête de `Caddyfile`.
 
+> **Attention (corrigé le 9 décembre 2026)** : le service de ce fichier s'appelle `preview`, pas `app`. Sous le nom `app`, il répondait aussi sur le réseau de la production au nom que le Caddyfile de production utilise : des requêtes réelles pouvaient arriver sur la préproduction. Les commandes `docker compose -f docker-compose.preview.yml logs` se font avec `preview`.
+
 ## Mise à jour de la prévisualisation
 
 ```bash
