@@ -17827,6 +17827,16 @@ const PROFILE_STAGES = [
     ],
   },
   {
+    id: "vocabulary",
+    title: "Votre vocabulaire",
+    time: "2 min",
+    icon: Tags,
+    why: "Vos mots métier et vos expressions qui reviennent dans plusieurs de vos posts : c'est ce qui rend un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne vous ressemble pas, ajoutez vos propres mots.",
+    items: [
+      { label: "Vos mots et expressions retenus", bonus: true, done: (f, c) => c.vocabularyCount > 0 },
+    ],
+  },
+  {
     id: "sources",
     title: "Vos sources",
     time: "5 min",
@@ -19142,7 +19152,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
 }
 
 // Mon profil (maquette 11) : une page à part entière, avec des cartes. Les formulaires détaillés restent accessibles par « Modifier ».
-const PROFILE_STAGE_FIELD = { identity: "name", audience: "companyName", leads: "targetAudience", voice: "writingProfile", sources: "knowledge", rhythm: "publishDays" };
+const PROFILE_STAGE_FIELD = { identity: "name", audience: "companyName", leads: "targetAudience", voice: "writingProfile", vocabulary: "vocabulary", sources: "knowledge", rhythm: "publishDays" };
 const DAY_NAMES = { 1: "lundi", 2: "mardi", 3: "mercredi", 4: "jeudi", 5: "vendredi", 6: "samedi", 7: "dimanche", lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
 const THEME_COMPLETENESS = [
   { label: "une description", done: (t) => Boolean(t.description) },
@@ -19437,13 +19447,24 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
       if (d.profile) { onSaved(d.profile); setWpForm(initialWritingForm(d.profile.writingProfile ?? null, d.profile.tone)); setWpDirty(false); setWpReset(false); }
     } catch {}
   };
+  // Après un import d'anciens posts (étapes « Votre voix » et « Votre vocabulaire ») : le formulaire reprend les valeurs écrites côté serveur
+  const onImportApplied = async (p) => {
+    if (p.styleNotes !== undefined) set("styleNotes", p.styleNotes ?? "");
+    if (p.themes !== undefined) set("themes", p.themes ?? "");
+    if (p.postLanguage) set("postLanguage", p.postLanguage);
+    // Le parent garde une copie du profil : on la rafraîchit pour que la suite (génération) et la liste de vocabulaire la voient
+    try {
+      const d = await readJson(await fetch("/api/profile"));
+      if (d.profile) onSaved(d.profile);
+    } catch {}
+  };
   const onWpReset = () => { setWpForm(initialWritingForm(null, null)); setWpDirty(false); setWpReset(true); };
   // Lignes du style déduit qui contredisent un réglage (ou que le code garantit déjà) : ignorées à la rédaction, signalées ici
   const droppedNotes = (() => { const raw = writingFormToRaw(wpForm, fields.postLanguage); return wpDirty || profile?.writingProfile ? filterFreeNotes(fields.styleNotes, raw).dropped : []; })();
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [counts, setCounts] = useState({ knowledge: 0, remarks: 0 }); // alimentent l'indicateur du parcours
-  const ctx = { knowledgeCount: counts.knowledge, remarksCount: counts.remarks, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) || wpDirty };
+  const ctx = { knowledgeCount: counts.knowledge, remarksCount: counts.remarks, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) || wpDirty, vocabularyCount: profile?.writingProfile?.vocabulary?.length ?? 0 };
   const progress = PROFILE_STAGES.map((st) => stageProgress(st, fields, ctx));
   const strength = profileStrength(fields, ctx);
   // On ouvre la première étape à compléter (parcours progressif) ; un lien « Compléter » ouvre l'étape du champ visé
@@ -19745,16 +19766,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                       importedAt={profile?.styleImportedAt}
                       currentLanguage={fields.postLanguage}
                       showToast={showToast}
-                      onApplied={async (p) => {
-                        if (p.styleNotes !== undefined) set("styleNotes", p.styleNotes ?? "");
-                        if (p.themes !== undefined) set("themes", p.themes ?? "");
-                        if (p.postLanguage) set("postLanguage", p.postLanguage);
-                        // Le parent garde une copie du profil : on la rafraîchit pour que la suite (génération) la voie
-                        try {
-                          const d = await readJson(await fetch("/api/profile"));
-                          if (d.profile) onSaved(d.profile);
-                        } catch {}
-                      }}
+                      onApplied={onImportApplied}
                     />
                   </div>
                 <ProfileField label="Langue de rédaction des posts" why="Langue des posts générés par l'IA, modifiable à chaque post. L'interface reste en français.">
@@ -19774,9 +19786,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                     <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
                   </ProfileField>
                   <RemarksManager showToast={showToast} refreshKey={remarksKey} canMigrate={!wpDirty && !wpReset} onMigrated={onProfileChanged} onCount={(n) => setCounts((c) => ({ ...c, remarks: n }))} />
-                  {profile?.writingProfile && (
-                    <VocabularyEditor vocabulary={profile.writingProfile.vocabulary} showToast={showToast} onChange={(v) => onSaved({ ...profile, writingProfile: { ...profile.writingProfile, vocabulary: v } })} />
-                  )}
                   <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
                     <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
                     <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>
@@ -19787,6 +19796,21 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                       </ul>
                     )}
                   </details>
+                </div>
+              )}
+
+              {/* 3b · Votre vocabulaire */}
+              {stage.id === "vocabulary" && (
+                <div id="field-vocabulary" className="space-y-4" data-testid="profile-vocabulary-stage">
+                  <ImportPostsPanel importedAt={profile?.styleImportedAt} currentLanguage={fields.postLanguage} showToast={showToast} onApplied={onImportApplied} />
+                  {profile?.writingProfile ? (
+                    <VocabularyEditor vocabulary={profile.writingProfile.vocabulary} showToast={showToast} onChange={(v) => onSaved({ ...profile, writingProfile: { ...profile.writingProfile, vocabulary: v } })} />
+                  ) : (
+                    <p className="text-xs text-gray-500 border border-dashed border-gray-300 rounded-xl p-3" data-testid="vocabulary-needs-profile">
+                      Pour retirer ou ajouter des termes un par un, enregistrez d&apos;abord vos réglages d&apos;écriture à l&apos;étape « Votre voix ». Les termes repérés par l&apos;analyse sont, d&apos;ici là, ajoutés à vos notes de style.{" "}
+                      <button type="button" onClick={() => goTo(PROFILE_STAGES.findIndex((st) => st.id === "voice"))} className="text-[#ff5a5f] font-medium hover:underline">Aller à « Votre voix » →</button>
+                    </p>
+                  )}
                 </div>
               )}
 
