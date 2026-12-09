@@ -28,3 +28,9 @@ test("l'enregistrement est bloqué tant que le profil est invalide ou inchangé"
   assert.match(panel, /disabled=\{saving \|\| !check\.ok \|\| !dirty\}/);
   assert.match(panel, /validateWritingProfile\(raw\)/);
 });
+
+test("les gestionnaires du panneau sont définis (régression : `set` manquant rendait tous les clics inertes)", () => {
+  for (const name of ["set", "setLock", "setRule", "toggle", "saveMaster", "send"]) assert.match(panel, new RegExp(`const ${name} = `), name);
+  // tout appel set("…") du panneau pointe vers une définition locale
+  assert.ok(/set\("warmth"/.test(panel) && /const set = \(k, v\)/.test(panel));
+});
