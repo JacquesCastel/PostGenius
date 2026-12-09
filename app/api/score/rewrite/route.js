@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { stripAiDashes } from "@/lib/humanText";
+import { applyUserWritingRules } from "@/lib/writingRulesServer";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { logUsage } from "@/lib/usage";
@@ -96,7 +97,7 @@ Règles :${!feedback && (scope === "hook" || scope === "all") ? "\n- La premièr
   }
 
   const parsed = feedback ? parseFeedbackOutput(data?.content?.[0]?.text) : { text: (data?.content?.[0]?.text || "").trim(), note: null };
-  const out = stripAiDashes(parsed.text);
+  const out = await applyUserWritingRules(userId, stripAiDashes(parsed.text));
   if (!out) return NextResponse.json({ error: "Réécriture vide." }, { status: 502 });
 
   logUsage(userId, {
