@@ -46,3 +46,16 @@ test("l'import d'analyse ne renvoie jamais le bloc compilé à l'écran", () => 
   const r = fs.readFileSync("app/api/profile/import-posts/route.js", "utf8");
   assert.match(r, /publicStyleNotes\(profile\.styleNotes, writingProfile\)/);
 });
+
+test("vocabulaire : une étape à part, après « Votre voix » ; ni dans l'étape voix ni dans l'onboarding ; jamais bloquante", () => {
+  const ids = [...page.slice(page.indexOf("const PROFILE_STAGES = ["), page.indexOf("const PROFILE_STAGES = [") + 6000).matchAll(/\n    id: "(\w+)",/g)].map((m) => m[1]);
+  assert.deepEqual(ids.slice(ids.indexOf("voice"), ids.indexOf("voice") + 3), ["voice", "vocabulary", "sources"]);
+  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 3b · Votre vocabulaire */}"));
+  assert.ok(!/VocabularyEditor/.test(voice), "plus dans l'étape voix");
+  const vocab = view.slice(view.indexOf('stage.id === "vocabulary"'), view.indexOf("{/* 4 · Vos sources */}"));
+  assert.match(vocab, /<ImportPostsPanel/); assert.match(vocab, /<VocabularyEditor [^>]*vocabulary=\{profile\.writingProfile\.vocabulary\}/);
+  assert.match(vocab, /vocabulary-needs-profile/, "sans profil : explication et renvoi vers « Votre voix »");
+  assert.match(page, /label: "Vos mots et expressions retenus", bonus: true/, "ne bloque pas la complétude du profil");
+  assert.match(page, /vocabulary: "vocabulary", sources: "knowledge"/);
+  assert.ok(!/VocabularyEditor/.test(wizard), "pas dans l'onboarding");
+});
