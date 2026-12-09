@@ -1,36 +1,48 @@
-// Interface du profil de rédaction (niveaux 1 à 3) : branchement et garde-fous, sans navigateur.
+// Interface du profil de rédaction : branchement et garde-fous, sans navigateur (le comportement des clics est vérifié en navigateur : voir PR).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const panel = fs.readFileSync("components/app/WritingProfilePanel.js", "utf8");
 const page = fs.readFileSync("app/app/page.js", "utf8");
+const view = page.slice(page.indexOf("function ProfileView("));
+const wizard = page.slice(page.indexOf("function OnboardingWizard("), page.indexOf("function ProfileView("));
 
-test("le panneau est monté dans l'étape « voix » du profil, après les consignes libres", () => {
-  assert.match(page, /import WritingProfilePanel from "@\/components\/app\/WritingProfilePanel"/);
-  const i = page.indexOf('id="field-styleNotes"'), j = page.indexOf("<WritingProfilePanel");
-  assert.ok(i > 0 && j > i, "après le champ styleNotes");
+test("édition du profil : le panneau complet remplace le champ libre et les pastilles de ton ; un seul bouton enregistre tout", () => {
+  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 4 · Vos sources */}"));
+  assert.match(voice, /<WritingProfilePanel [^>]*form=\{wpForm\} onFormChange=\{onWpChange\}/);
+  assert.ok(!/Mon mode d'écriture/.test(voice) && !/Ton par défaut/.test(voice) && !/TONES\.map/.test(voice), "ni champ libre ni pastilles de ton");
+  assert.ok(!/Enregistrer ces réglages/.test(panel), "plus de bouton intermédiaire");
+  assert.match(view, /\.\.\.wpExtra,/);
+  assert.match(view, /wpReset\) wpExtra = \{ writingProfile: null \}/);
+  assert.match(view, /else if \(wpDirty\)/, "le profil de rédaction n'est envoyé que s'il a été touché");
 });
 
-test("trois niveaux, niveau 1 ouvert par défaut, niveaux 2 et 3 repliés", () => {
-  assert.match(panel, /useState\(\[true, false, false\]\)/);
-  for (const n of [1, 2, 3]) assert.match(panel, new RegExp(`<Level n=\\{${n}\\}`));
+test("onboarding : seulement l'essentiel (import, langue, niveau 1, longueur) ; ni thèmes, ni texte libre, ni pastilles de ton", () => {
+  const voice = wizard.slice(wizard.indexOf('kind === "voice" && ('), wizard.indexOf("{/* Navigation */}"));
+  assert.match(voice, /<WritingProfilePanel [^>]*essential variant="wizard"/);
+  assert.match(voice, /ImportPostsPanel/); assert.match(voice, /Langue de rédaction/); assert.match(voice, /Longueur par défaut/);
+  assert.ok(!/Thématiques|Mon mode|Son mode|Ton par défaut|TONES/.test(voice));
+  assert.match(wizard, /return save\(false, kind === "voice" \? writingExtra\(\) : null\)/);
+  assert.match(panel, /\{!essential && <>/, "niveaux 2 et 3 masqués à l'inscription");
 });
 
-test("couvre les six réglages et enregistre via /api/profile (writingProfile), jamais styleNotes", () => {
-  for (const k of ["warmth", "voice", "emoji", "frenchStrict", "allowEmDash", "orthography", "hashMode", "closing", "strict"]) assert.ok(panel.includes(k), k);
-  assert.match(panel, /fetch\("\/api\/profile", \{ method: "PUT"/);
-  assert.match(panel, /writingProfile: raw/);
-  assert.ok(!/styleNotes/.test(panel), "le panneau ne touche pas aux notes libres");
+test("édition : règles apprises avec badges et migration, style déduit replié, lignes ignorées signalées", () => {
+  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 4 · Vos sources */}"));
+  assert.match(voice, /<RemarksManager [^>]*refreshKey=\{remarksKey\}[^>]*onMigrated=\{onProfileChanged\}/);
+  assert.match(voice, /<details id="field-styleNotes"/);
+  assert.match(voice, /dropped-notes/);
+  assert.match(page, /import SuspendedRemarks from "@\/components\/app\/SuspendedRemarks"/);
+  assert.match(page, /\/api\/remarks\/\$\{id\}\/migrate/);
 });
 
-test("l'enregistrement est bloqué tant que le profil est invalide ou inchangé", () => {
-  assert.match(panel, /disabled=\{saving \|\| !check\.ok \|\| !dirty\}/);
-  assert.match(panel, /validateWritingProfile\(raw\)/);
+test("le ton reste enregistré : déduit de la température (plus de pastilles), et les gestionnaires du panneau sont définis", () => {
+  assert.match(page, /tone: toneFromWarmth\(nf\.warmth\)/);
+  for (const name of ["set", "setLock", "setRule", "toggle", "saveMaster"]) assert.match(panel, new RegExp(`const ${name} = `), name);
+  assert.match(panel, /set\("address"/); assert.match(panel, /Tutoiement/);
 });
 
-test("les gestionnaires du panneau sont définis (régression : `set` manquant rendait tous les clics inertes)", () => {
-  for (const name of ["set", "setLock", "setRule", "toggle", "saveMaster", "send"]) assert.match(panel, new RegExp(`const ${name} = `), name);
-  // tout appel set("…") du panneau pointe vers une définition locale
-  assert.ok(/set\("warmth"/.test(panel) && /const set = \(k, v\)/.test(panel));
+test("l'import d'analyse ne renvoie jamais le bloc compilé à l'écran", () => {
+  const r = fs.readFileSync("app/api/profile/import-posts/route.js", "utf8");
+  assert.match(r, /publicStyleNotes\(profile\.styleNotes, writingProfile\)/);
 });

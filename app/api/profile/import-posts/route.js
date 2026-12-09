@@ -4,7 +4,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { serializeExamples, cleanPost, MAX_POSTS } from "@/lib/postImport";
 import { MIN_CORPUS_CHARS } from "@/lib/styleCorpus";
-import { appendFreeNotes } from "@/lib/writingProfile/index.js";
+import { appendFreeNotes, publicStyleNotes } from "@/lib/writingProfile/index.js";
 
 // Applique la proposition d'analyse validée par l'utilisateur (POST) ou supprime les exemples
 // conservés (DELETE). On ne garde ni l'historique ni le fichier : seulement le portrait ajouté aux
@@ -54,7 +54,7 @@ export async function POST(req) {
     prisma.user.update({
       where: { id: userId },
       data,
-      select: { styleNotes: true, themes: true, postLanguage: true, styleImportedAt: true },
+      select: { styleNotes: true, writingProfile: true, themes: true, postLanguage: true, styleImportedAt: true },
     }),
     ...(corpus
       ? [
@@ -63,7 +63,9 @@ export async function POST(req) {
         ]
       : []),
   ]);
-  return NextResponse.json({ profile, kept: corpus?.length ?? 0 });
+  // L'écran ne reçoit que les notes libres (jamais le bloc compilé du profil de rédaction), comme GET /api/profile.
+  const { writingProfile, ...rest } = profile;
+  return NextResponse.json({ profile: { ...rest, styleNotes: publicStyleNotes(profile.styleNotes, writingProfile) || null }, kept: corpus?.length ?? 0 });
 }
 
 export async function DELETE(req) {
