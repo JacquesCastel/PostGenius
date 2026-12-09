@@ -4,7 +4,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { serializeExamples, cleanPost, MAX_POSTS } from "@/lib/postImport";
 import { MIN_CORPUS_CHARS } from "@/lib/styleCorpus";
-import { appendFreeNotes, withVocabulary, publicStyleNotes } from "@/lib/writingProfile/index.js";
+import { appendFreeNotes, withFreeNotes, withVocabulary, publicStyleNotes } from "@/lib/writingProfile/index.js";
 
 // Applique la proposition d'analyse validée par l'utilisateur (POST) ou supprime les exemples
 // conservés (DELETE). On ne garde ni l'historique ni le fichier : seulement le portrait ajouté aux
@@ -30,6 +30,8 @@ export async function POST(req) {
     // Le plafond ne porte que sur les notes libres : le bloc compilé du profil de rédaction est préservé.
     Object.assign(data, appendFreeNotes(user, added, STYLE_NOTES_MAX));
   }
+  // Le style déduit (texte libre) n'existe plus à l'écran : le vocabulaire le remplace. Avec un profil de rédaction, l'ancien texte est vidé à l'import.
+  if (!added && user.writingProfile) Object.assign(data, withFreeNotes(user, ""));
   // Vocabulaire retenu par l'utilisateur (termes repérés par comptage) : remplace les termes détectés d'un import précédent, garde les ajouts manuels.
   // Appliqué APRÈS les notes (même profil de base) : on repart de ce qui vient d'être écrit.
   if (Array.isArray(body.vocabulary) && body.vocabulary.length) {

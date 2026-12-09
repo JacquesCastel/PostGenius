@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
 import WritingProfilePanel, { initialWritingForm, writingFormToRaw, toneFromWarmth } from "@/components/app/WritingProfilePanel";
-import { validateWritingProfile, filterFreeNotes, voiceSummary } from "@/lib/writingProfile/index.js";
+import { validateWritingProfile, voiceSummary } from "@/lib/writingProfile/index.js";
 import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
@@ -8875,7 +8875,6 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null); // { count, stats, analysis }
-  const [notes, setNotes] = useState("");
   const [themes, setThemes] = useState([]);
   const [vocab, setVocab] = useState([]); // termes de vocabulaire retenus (comptés par le code)
   const [setLang, setSetLang] = useState(false);
@@ -8918,7 +8917,6 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
       const d = await readJson(res);
       if (!res.ok) throw new Error(d.error || "Erreur");
       setResult(d);
-      setNotes(d.analysis.styleNotes);
       setThemes(d.analysis.themes);
       setVocab((d.vocabulary?.terms ?? []).map((t) => t.term));
       setSetLang(Boolean(d.analysis.language) && d.analysis.language !== currentLanguage);
@@ -8937,7 +8935,6 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          styleNotes: notes,
           themes,
           vocabulary: (result.vocabulary?.terms ?? []).filter((t) => vocab.includes(t.term)),
           examples: result.analysis.examples,
@@ -8950,7 +8947,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
       if (!res.ok) throw new Error(d.error || "Erreur");
       setDoneAt(d.profile.styleImportedAt);
       onApplied?.(d.profile);
-      showToast("Style importé : consignes, thèmes et exemples ajoutés à votre profil ✓");
+      showToast("Posts analysés : vocabulaire, thèmes et exemples ajoutés à votre profil ✓");
       reset();
       setOpen(false);
     } catch (e) {
@@ -8979,7 +8976,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
     <div className="border border-dashed border-gray-300 rounded-xl p-3">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full text-left flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-gray-700">
-          Importer mes anciens posts <span className="text-gray-400 font-normal">(facultatif : l&apos;IA apprend votre style)</span>
+          Importer mes anciens posts <span className="text-gray-400 font-normal">(facultatif : repérer votre vocabulaire)</span>
         </span>
         <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -9034,10 +9031,6 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
           <p className="text-xs text-gray-500">
             {result.count} posts analysés · longueur médiane {result.stats.medianChars} caractères · émojis dans {result.stats.withEmojiPct} % · hashtags dans {result.stats.withHashtagsPct} % · question finale dans {result.stats.endsWithQuestionPct} % · appel à l&apos;action dans {result.stats.withCtaPct} %
           </p>
-          <div>
-            <label className="text-xs font-medium text-gray-700 block mb-1">Votre style, vu par l&apos;IA (modifiable) : ajouté à « Mon mode d&apos;écriture »</label>
-            <textarea rows={7} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
-          </div>
           <div data-testid="import-vocabulary">
             <p className="text-xs font-medium text-gray-700 mb-1">Votre vocabulaire : mots et expressions qui reviennent dans vos posts</p>
             {result.vocabulary?.insufficient ? (
@@ -9080,7 +9073,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
           </label>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={apply} disabled={busy || !notes.trim()} className="bg-[#ff5a5f] hover:bg-[#f63d44] disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg">
+            <button type="button" onClick={apply} disabled={busy} className="bg-[#ff5a5f] hover:bg-[#f63d44] disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg">
               {busy ? "Enregistrement…" : "Ajouter à mon profil"}
             </button>
             <button type="button" onClick={reset} className="text-gray-500 text-sm px-3 py-2 rounded-lg hover:bg-gray-100">Annuler</button>
@@ -17830,7 +17823,7 @@ const PROFILE_STAGES = [
     title: "Votre vocabulaire",
     time: "2 min",
     icon: Tags,
-    why: "Faites lire vos anciens posts au copilote : il en tire votre vocabulaire et votre rythme. Les mots métier et les expressions qui reviennent dans plusieurs de vos posts rendent un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne vous ressemble pas, ajoutez vos propres mots.",
+    why: "Faites lire vos anciens posts au copilote : il compte vos mots et expressions. Les mots métier et les expressions qui reviennent dans plusieurs de vos posts rendent un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne vous ressemble pas, ajoutez vos propres mots.",
     items: [
       { label: "Vos anciens posts importés", done: (f, c) => Boolean(c.styleImportedAt) },
       { label: "Vos mots et expressions retenus", bonus: true, done: (f, c) => c.vocabularyCount > 0 },
@@ -19340,7 +19333,7 @@ function ProfilePage({ user, plan, onGoView, ...props }) {
               </div>
             );
           })()}
-          <p className="text-xs text-gray-500 mt-2 leading-snug">{f.styleImportedAt ? "Vocabulaire et rythme appris de vos anciens posts." : "Importez d'anciens posts pour que le copilote apprenne votre vocabulaire."} Chaque thématique peut la nuancer.</p>
+          <p className="text-xs text-gray-500 mt-2 leading-snug">{f.styleImportedAt ? "Vocabulaire appris de vos anciens posts." : "Importez d'anciens posts pour que le copilote apprenne votre vocabulaire."} Chaque thématique peut la nuancer.</p>
           <div className="mt-auto pt-2 flex flex-wrap gap-x-4 gap-y-1">
             <button type="button" onClick={() => edit("voice")} data-testid="profile-edit-voice" className={`${link} text-left`}>Ajuster ma voix</button>
             <button type="button" onClick={() => edit("vocabulary")} data-testid="profile-edit-vocabulary" className={`${link} text-left`}>Mon vocabulaire</button>
@@ -19432,7 +19425,8 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
     themes: profile?.themes ?? "",
     tone: profile?.tone ?? "Professionnel",
     postLanguage: normalizeLanguage(profile?.postLanguage),
-    styleNotes: profile?.styleNotes ?? "",
+    // Le style déduit n'est plus affiché (le vocabulaire le remplace) : avec un profil de rédaction, l'ancien texte est vidé au prochain enregistrement
+    styleNotes: profile?.writingProfile ? "" : (profile?.styleNotes ?? ""),
     editorialNote: profile?.editorialNote ?? "",
     defaultMaxChars: profile?.defaultMaxChars ?? 1300,
     publishDays: profile?.publishDays ?? "",
@@ -19455,7 +19449,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
   };
   // Après un import d'anciens posts (étapes « Votre voix » et « Votre vocabulaire ») : le formulaire reprend les valeurs écrites côté serveur
   const onImportApplied = async (p) => {
-    if (p.styleNotes !== undefined) set("styleNotes", p.styleNotes ?? "");
     if (p.themes !== undefined) set("themes", p.themes ?? "");
     if (p.postLanguage) set("postLanguage", p.postLanguage);
     // Le parent garde une copie du profil : on la rafraîchit pour que la suite (génération) et la liste de vocabulaire la voient
@@ -19465,8 +19458,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
     } catch {}
   };
   const onWpReset = () => { setWpForm(initialWritingForm(null, null)); setWpDirty(false); setWpReset(true); };
-  // Lignes du style déduit qui contredisent un réglage (ou que le code garantit déjà) : ignorées à la rédaction, signalées ici
-  const droppedNotes = (() => { const raw = writingFormToRaw(wpForm, fields.postLanguage); return wpDirty || profile?.writingProfile ? filterFreeNotes(fields.styleNotes, raw).dropped : []; })();
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [counts, setCounts] = useState({ knowledge: 0, remarks: 0 }); // alimentent l'indicateur du parcours
@@ -19480,7 +19471,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
     const first = PROFILE_STAGES.findIndex((st, i) => stageProgress(st, {
       name: profile?.name ?? "", headline: profile?.headline ?? "", companyName: profile?.companyName ?? "", expertise: profile?.expertise ?? "",
       businessDescription: profile?.businessDescription ?? "", targetAudience: profile?.targetAudience ?? "", market: profile?.market ?? "", commGoals: profile?.commGoals ?? "",
-      themes: profile?.themes ?? "", styleNotes: profile?.styleNotes ?? "", editorialNote: profile?.editorialNote ?? "", publishDays: profile?.publishDays ?? "",
+      themes: profile?.themes ?? "", styleNotes: profile?.writingProfile ? "" : (profile?.styleNotes ?? ""), editorialNote: profile?.editorialNote ?? "", publishDays: profile?.publishDays ?? "",
     }, { knowledgeCount: 0, remarksCount: 0, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) }).status !== "done");
     return first === -1 ? 0 : first;
   });
@@ -19796,16 +19787,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                       <button type="button" onClick={() => goTo(PROFILE_STAGES.findIndex((st) => st.id === "voice"))} className="text-[#ff5a5f] font-medium hover:underline">Aller à « Votre voix » →</button>
                     </p>
                   )}
-                  <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
-                    <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
-                    <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>
-                    <textarea rows={4} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="Rien pour l'instant. Importez vos anciens posts ci-dessus pour le remplir." className={input} />
-                    {droppedNotes.length > 0 && (
-                      <ul className="mt-2 space-y-1" data-testid="dropped-notes">
-                        {droppedNotes.map((d) => <li key={d.line} className="text-xs text-gray-500"><span className="line-through">{d.line}</span> <span className="ml-1 text-[11px] bg-gray-100 rounded-full px-2 py-0.5">{d.reason}</span></li>)}
-                      </ul>
-                    )}
-                  </details>
                 </div>
               )}
 

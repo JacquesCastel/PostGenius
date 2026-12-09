@@ -27,12 +27,11 @@ test("onboarding : seulement l'essentiel (import, langue, niveau 1, longueur) ; 
   assert.match(panel, /\{!essential && <>/, "niveaux 2 et 3 masqués à l'inscription");
 });
 
-test("édition : règles apprises avec badges et migration, style déduit replié, lignes ignorées signalées", () => {
+test("édition : règles apprises avec badges et migration ; le style déduit n'est plus affiché", () => {
   const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 3b · Votre vocabulaire */}"));
   const vocab = view.slice(view.indexOf('stage.id === "vocabulary"'), view.indexOf("{/* 4 · Vos sources */}"));
   assert.match(voice, /<RemarksManager [^>]*refreshKey=\{remarksKey\}[^>]*onMigrated=\{onProfileChanged\}/);
-  assert.match(vocab, /<details id="field-styleNotes"/);
-  assert.match(vocab, /dropped-notes/);
+  assert.ok(!/field-styleNotes|dropped-notes/.test(vocab) && !/field-styleNotes|dropped-notes/.test(voice), "le style déduit n'est plus affiché");
   assert.match(page, /import SuspendedRemarks from "@\/components\/app\/SuspendedRemarks"/);
   assert.match(page, /\/api\/remarks\/\$\{id\}\/migrate/);
 });
@@ -61,11 +60,13 @@ test("vocabulaire : une étape à part, après « Votre voix » ; ni dans l'éta
   assert.ok(!/VocabularyEditor/.test(wizard), "pas dans l'onboarding");
 });
 
-test("étape « Votre voix » : ni import des posts ni style déduit (ils sont à l'étape vocabulaire) ; progression et liens suivent", () => {
+test("étape « Votre voix » : ni import des posts ni style déduit ; l'import est à l'étape vocabulaire ; progression et liens suivent", () => {
   const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 3b · Votre vocabulaire */}"));
   assert.ok(!/ImportPostsPanel|field-styleNotes|dropped-notes|VocabularyEditor/.test(voice));
   const vocab = view.slice(view.indexOf('stage.id === "vocabulary"'), view.indexOf("{/* 4 · Vos sources */}"));
-  assert.match(vocab, /<ImportPostsPanel/); assert.match(vocab, /<details id="field-styleNotes"/);
+  assert.match(vocab, /<ImportPostsPanel/);
+  assert.ok(!/field-styleNotes|profile-learned-style|dropped-notes/.test(page), "plus de zone de style déduit nulle part");
+  assert.match(page, /styleNotes: profile\?\.writingProfile \? "" : \(profile\?\.styleNotes \?\? ""\)/, "l'ancien texte est vidé au prochain enregistrement d'un profil de rédaction");
   assert.match(page, /styleNotes: "vocabulary", vocabulary: "vocabulary"/, "« Compléter » ouvre la bonne étape");
   const stages = page.slice(page.indexOf("const PROFILE_STAGES = ["), page.indexOf("// Champ du profil → étape"));
   const voiceItems = stages.slice(stages.indexOf('id: "voice"'), stages.indexOf('id: "vocabulary"'));

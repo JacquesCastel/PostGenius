@@ -43,7 +43,7 @@ test("styleNotes allongé : notes libres + bloc, bloc borné, aller-retour sans 
 test("limites des autres lecteurs de styleNotes (documentées, pas modifiées)", () => {
   assert.match(read("lib/mcp.js"), /clip\(extractFreeNotes\(u\?\.styleNotes\), 600\)/);
   assert.ok(!/styleNotes|Ton par défaut/.test(read("lib/profileCompanion.js")), "le compagnon ne propose plus ni consignes libres ni ton : ils passent par les réglages");
-  assert.match(read("lib/styleAnalysis.js"), /\.slice\(0, 1200\)/);
+  assert.ok(!/styleNotes/.test(read("lib/styleAnalysis.js")), "l'analyse ne produit plus de texte de style : le vocabulaire est compté par le code");
 });
 
 // ── Stockage : aucun écrivain de styleNotes ne perd ni ne coupe le bloc ─────
