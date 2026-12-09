@@ -97,14 +97,13 @@ test("enregistrer les réglages ne vide pas le vocabulaire ; le maître d'agence
   assert.equal("vocabulary" in W.deriveClientProfile({ id: "a", version: 1, profile: m.master.profile, locks: {} }), false);
 });
 
-test("câblage : l'analyse compte le vocabulaire dans le code, l'import l'enregistre, l'IA ne cite plus de règles de forme", () => {
+test("câblage : l'analyse compte le vocabulaire dans le code, l'import l'enregistre, l'IA ne rédige plus de consignes", () => {
   const analyze = fs.readFileSync(new URL("../app/api/profile/import-posts/analyze/route.js", import.meta.url), "utf8");
   assert.match(analyze, /extractVocabulary\(posts\.map/);
   const imp = fs.readFileSync(new URL("../app/api/profile/import-posts/route.js", import.meta.url), "utf8");
   assert.match(imp, /withVocabulary\(base, items\)/);
   const prompt = fs.readFileSync(new URL("../lib/styleAnalysis.js", import.meta.url), "utf8");
-  assert.match(prompt, /NE DIS RIEN sur la personne grammaticale/);
-  assert.match(prompt, /comptés à part par le code/);
+  assert.ok(!/"styleNotes"/.test(prompt), "l'IA ne rédige plus de consignes de style : thèmes, langue et posts types seulement");
   assert.ok(fs.existsSync(new URL("../app/api/profile/vocabulary/route.js", import.meta.url)));
 });
 
@@ -122,4 +121,13 @@ test("carte « Ma voix, partout » : résumé des réglages et du vocabulaire, j
   assert.ok(!/f\.styleNotes/.test(card), "la carte ne montre plus le texte brut");
   assert.match(card, /edit\("voice"\)/); assert.match(card, /edit\("vocabulary"\)/);
   assert.ok(!/setPopin\("voice"\)/.test(page));
+});
+
+test("import : avec un profil de rédaction, l'ancien style déduit est vidé ; sans profil, rien n'est touché", () => {
+  const imp = fs.readFileSync(new URL("../app/api/profile/import-posts/route.js", import.meta.url), "utf8");
+  assert.match(imp, /if \(!added && user\.writingProfile\) Object\.assign\(data, withFreeNotes\(user, ""\)\)/);
+  const p0 = W.validateWritingProfile({ freeNotes: "Écris au nous, jamais je." }).profile;
+  const cleared = W.withFreeNotes({ styleNotes: W.compileStyleNotes(p0), writingProfile: p0 }, "");
+  assert.equal(cleared.writingProfile.freeNotes, "");
+  assert.ok(!cleared.styleNotes.includes("Écris au nous"));
 });
