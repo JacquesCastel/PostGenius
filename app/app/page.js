@@ -18342,6 +18342,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                     <p className="text-xs text-gray-500">
                       Connecté{instagram.igUsername ? ` en tant que @${instagram.igUsername}` : ""}
                       {instagram.igName ? ` (${instagram.igName})` : ""}
+                      {instagram.jeton === "expire" && <span className="block text-red-600" data-testid="ig-jeton-expire">La connexion a expiré : reconnectez votre compte pour reprendre la publication.</span>}
                     </p>
                   ) : (
                     <p className="text-xs text-gray-400">Compte Business requis · publiez vos posts avec image sur Instagram</p>
