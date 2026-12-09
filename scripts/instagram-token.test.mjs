@@ -1,3 +1,5 @@
+// Clé de test propre à ce fichier : la CI en pose une qui n'est pas au format attendu.
+process.env.TOKEN_ENCRYPTION_KEY = "ab".repeat(32);
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
