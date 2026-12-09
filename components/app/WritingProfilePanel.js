@@ -47,7 +47,7 @@ function toRaw(f, language) {
     tone: { warmth: f.warmth },
     persona: { voice: f.voice, ...(f.entityName.trim() && { entityName: f.entityName.trim() }), ...(f.authorRole.trim() && { authorRole: f.authorRole.trim() }) },
     emoji: { policy: f.emoji, maxPerPost: Number(f.emojiMax) },
-    typography: { frenchStrict: f.frenchStrict, allowEmDash: f.allowEmDash },
+    typography: { frenchStrict: f.frenchStrict, allowEmDash: false }, // le moteur supprime toujours le tiret cadratin (règle de la maison) : pas de réglage trompeur
     orthography: f.orthography.filter((r) => r.write.trim() && split(r.never).length).map((r) => ({ write: r.write.trim(), neverWrite: split(r.never) })),
     hashtags: { mode: f.hashMode, list: tags(f.hashList), max: Number(f.hashMax) },
     closing: { style: f.closing, ...(f.resourceLabel.trim() && { resourceLabel: f.resourceLabel.trim() }) },
@@ -63,7 +63,7 @@ function toRaw(f, language) {
 function counts(f) {
   const d = initial(null);
   const n1 = [f.warmth !== d.warmth, f.voice !== d.voice, f.emoji !== d.emoji].filter(Boolean).length;
-  const n2 = [f.frenchStrict !== d.frenchStrict, f.allowEmDash !== d.allowEmDash, f.closing !== d.closing, f.strict !== d.strict].filter(Boolean).length;
+  const n2 = [f.frenchStrict !== d.frenchStrict, f.closing !== d.closing, f.strict !== d.strict].filter(Boolean).length;
   const n3 = [f.orthography.length > 0, f.hashMode !== d.hashMode, f.banned.trim() !== "", f.maxChars !== ""].filter(Boolean).length;
   return [n1, n2, n3];
 }
@@ -158,7 +158,7 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
       </Level>
 
       <Level n={2} title="Voix fine" subtitle="Typographie, chute, sourcing" count={n2} open={open[1]} onToggle={() => toggle(1)}>
-        <Switch on={!f.allowEmDash} onChange={(v) => set("allowEmDash", !v)} label="Bannir le tiret cadratin (—)" help="Recommandé : l'un des signes les plus repérables d'un texte généré. Supprimé automatiquement." />
+        <p className="text-xs text-gray-500">Le tiret cadratin (—) est toujours supprimé : c'est l'un des signes les plus repérables d'un texte généré.</p>
         {language === "fr" || !language ? (
           <Switch on={f.frenchStrict} onChange={(v) => set("frenchStrict", v)} label="Typographie française stricte" help="Guillemets « », espace insécable avant ; ! ? :, points de suspension en un seul caractère." />
         ) : null}
