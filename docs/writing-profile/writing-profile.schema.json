@@ -36,6 +36,11 @@
     "length": { "type": "object", "additionalProperties": false, "properties": { "defaultMaxChars": { "type": "integer", "minimum": 300, "maximum": 3000 } } },
     "bannedPhrases": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 80 } },
     "freeNotes": { "type": "string", "maxLength": 3000 },
+    "vocabulary": {
+      "type": "array", "maxItems": 30,
+      "items": { "type": "object", "additionalProperties": false, "required": ["term"],
+        "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 60 }, "posts": { "type": "integer", "minimum": 0 }, "of": { "type": "integer", "minimum": 0 }, "manual": { "type": "boolean" } } }
+    },
     "inheritance": {
       "type": "object", "additionalProperties": false,
       "properties": {
