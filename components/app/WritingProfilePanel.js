@@ -140,6 +140,7 @@ export default function WritingProfilePanel({ profile, language, onSaved, showTo
   const [open, setOpen] = useState([true, false, false]);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setDirty(true); };
   const [locks, setLocks] = useState(masterLocks ?? {});
   const setLock = (path, v) => { setLocks((l) => ({ ...l, [path]: v })); setDirty(true); };
   // Client lié à un profil maître : verrous hérités (enregistrés dans son propre profil)
