@@ -17818,11 +17818,10 @@ const PROFILE_STAGES = [
     title: "Votre voix",
     time: "5 min",
     icon: PenLine,
-    why: "Cette étape parle de votre façon d'écrire, en tant que personne : c'est ce qui fait que vos posts vous ressemblent. Décrivez votre façon d'écrire, ou faites-la découvrir au copilote à partir de vos anciens posts : c'est l'étape qui change le plus le résultat.",
+    why: "Cette étape parle de votre façon d'écrire, en tant que personne : c'est ce qui fait que vos posts vous ressemblent. Réglez votre température, qui parle, les émojis, les hashtags et la chute : ce sont des règles que le code applique. Vos anciens posts se trouvent à l'étape suivante.",
     items: [
       { label: "Vos thèmes favoris", done: (f) => hasText(f.themes) },
       { label: "Vos réglages d'écriture", done: (f, ctx) => hasText(f.styleNotes) || Boolean(ctx?.hasWritingProfile) },
-      { label: "Vos anciens posts importés", done: (f, c) => Boolean(c.styleImportedAt) },
       { label: "Une première remarque retenue", bonus: true, done: (f, c) => c.remarksCount > 0 },
     ],
   },
@@ -17831,8 +17830,9 @@ const PROFILE_STAGES = [
     title: "Votre vocabulaire",
     time: "2 min",
     icon: Tags,
-    why: "Vos mots métier et vos expressions qui reviennent dans plusieurs de vos posts : c'est ce qui rend un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne vous ressemble pas, ajoutez vos propres mots.",
+    why: "Faites lire vos anciens posts au copilote : il en tire votre vocabulaire et votre rythme. Les mots métier et les expressions qui reviennent dans plusieurs de vos posts rendent un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne vous ressemble pas, ajoutez vos propres mots.",
     items: [
+      { label: "Vos anciens posts importés", done: (f, c) => Boolean(c.styleImportedAt) },
       { label: "Vos mots et expressions retenus", bonus: true, done: (f, c) => c.vocabularyCount > 0 },
     ],
   },
@@ -17865,7 +17865,7 @@ const PROFILE_FIELD_STAGE = {
   name: "identity", headline: "identity", expertise: "identity",
   companyName: "audience", website: "audience", brandVoice: "audience", editorialLine: "audience", businessDescription: "audience", market: "audience", commGoals: "audience",
   targetAudience: "leads", leadIcp: "leads",
-  themes: "voice", styleNotes: "voice", remarks: "voice",
+  themes: "voice", remarks: "voice", styleNotes: "vocabulary", vocabulary: "vocabulary",
   knowledge: "sources", editorialNote: "sources",
   publishDays: "rhythm",
 };
@@ -19758,17 +19758,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
               {/* 3 · Votre voix */}
               {stage.id === "voice" && (
                 <div className="space-y-5" data-testid="profile-voice-stage">
-                  <div className="space-y-3">
-                    <p className="text-xs text-gray-500">
-                      <strong className="text-gray-700">Le plus efficace :</strong> faire découvrir votre style à partir de vos anciens posts, plutôt que de le décrire.
-                    </p>
-                    <ImportPostsPanel
-                      importedAt={profile?.styleImportedAt}
-                      currentLanguage={fields.postLanguage}
-                      showToast={showToast}
-                      onApplied={onImportApplied}
-                    />
-                  </div>
                 <ProfileField label="Langue de rédaction des posts" why="Langue des posts générés par l'IA, modifiable à chaque post. L'interface reste en français.">
                   <div className="flex flex-wrap gap-1.5">
                     {LANGUAGES.map((l) => (
@@ -19786,16 +19775,6 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                     <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
                   </ProfileField>
                   <RemarksManager showToast={showToast} refreshKey={remarksKey} canMigrate={!wpDirty && !wpReset} onMigrated={onProfileChanged} onCount={(n) => setCounts((c) => ({ ...c, remarks: n }))} />
-                  <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
-                    <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
-                    <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>
-                    <textarea rows={4} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="Rien pour l'instant. Importez vos anciens posts ci-dessus pour le remplir." className={input} />
-                    {droppedNotes.length > 0 && (
-                      <ul className="mt-2 space-y-1" data-testid="dropped-notes">
-                        {droppedNotes.map((d) => <li key={d.line} className="text-xs text-gray-500"><span className="line-through">{d.line}</span> <span className="ml-1 text-[11px] bg-gray-100 rounded-full px-2 py-0.5">{d.reason}</span></li>)}
-                      </ul>
-                    )}
-                  </details>
                 </div>
               )}
 
@@ -19811,6 +19790,16 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                       <button type="button" onClick={() => goTo(PROFILE_STAGES.findIndex((st) => st.id === "voice"))} className="text-[#ff5a5f] font-medium hover:underline">Aller à « Votre voix » →</button>
                     </p>
                   )}
+                  <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
+                    <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
+                    <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>
+                    <textarea rows={4} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="Rien pour l'instant. Importez vos anciens posts ci-dessus pour le remplir." className={input} />
+                    {droppedNotes.length > 0 && (
+                      <ul className="mt-2 space-y-1" data-testid="dropped-notes">
+                        {droppedNotes.map((d) => <li key={d.line} className="text-xs text-gray-500"><span className="line-through">{d.line}</span> <span className="ml-1 text-[11px] bg-gray-100 rounded-full px-2 py-0.5">{d.reason}</span></li>)}
+                      </ul>
+                    )}
+                  </details>
                 </div>
               )}
 

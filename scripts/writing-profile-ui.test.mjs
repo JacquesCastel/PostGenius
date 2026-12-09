@@ -28,10 +28,11 @@ test("onboarding : seulement l'essentiel (import, langue, niveau 1, longueur) ; 
 });
 
 test("édition : règles apprises avec badges et migration, style déduit replié, lignes ignorées signalées", () => {
-  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 4 · Vos sources */}"));
+  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 3b · Votre vocabulaire */}"));
+  const vocab = view.slice(view.indexOf('stage.id === "vocabulary"'), view.indexOf("{/* 4 · Vos sources */}"));
   assert.match(voice, /<RemarksManager [^>]*refreshKey=\{remarksKey\}[^>]*onMigrated=\{onProfileChanged\}/);
-  assert.match(voice, /<details id="field-styleNotes"/);
-  assert.match(voice, /dropped-notes/);
+  assert.match(vocab, /<details id="field-styleNotes"/);
+  assert.match(vocab, /dropped-notes/);
   assert.match(page, /import SuspendedRemarks from "@\/components\/app\/SuspendedRemarks"/);
   assert.match(page, /\/api\/remarks\/\$\{id\}\/migrate/);
 });
@@ -58,4 +59,16 @@ test("vocabulaire : une étape à part, après « Votre voix » ; ni dans l'éta
   assert.match(page, /label: "Vos mots et expressions retenus", bonus: true/, "ne bloque pas la complétude du profil");
   assert.match(page, /vocabulary: "vocabulary", sources: "knowledge"/);
   assert.ok(!/VocabularyEditor/.test(wizard), "pas dans l'onboarding");
+});
+
+test("étape « Votre voix » : ni import des posts ni style déduit (ils sont à l'étape vocabulaire) ; progression et liens suivent", () => {
+  const voice = view.slice(view.indexOf('stage.id === "voice"'), view.indexOf("{/* 3b · Votre vocabulaire */}"));
+  assert.ok(!/ImportPostsPanel|field-styleNotes|dropped-notes|VocabularyEditor/.test(voice));
+  const vocab = view.slice(view.indexOf('stage.id === "vocabulary"'), view.indexOf("{/* 4 · Vos sources */}"));
+  assert.match(vocab, /<ImportPostsPanel/); assert.match(vocab, /<details id="field-styleNotes"/);
+  assert.match(page, /styleNotes: "vocabulary", vocabulary: "vocabulary"/, "« Compléter » ouvre la bonne étape");
+  const stages = page.slice(page.indexOf("const PROFILE_STAGES = ["), page.indexOf("// Champ du profil → étape"));
+  const voiceItems = stages.slice(stages.indexOf('id: "voice"'), stages.indexOf('id: "vocabulary"'));
+  assert.ok(!/Vos anciens posts importés/.test(voiceItems));
+  assert.match(stages.slice(stages.indexOf('id: "vocabulary"'), stages.indexOf('id: "sources"')), /Vos anciens posts importés/);
 });
