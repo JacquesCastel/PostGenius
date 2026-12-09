@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
 import WritingProfilePanel, { initialWritingForm, writingFormToRaw, toneFromWarmth } from "@/components/app/WritingProfilePanel";
-import { validateWritingProfile, filterFreeNotes } from "@/lib/writingProfile/index.js";
+import { validateWritingProfile, filterFreeNotes, voiceSummary } from "@/lib/writingProfile/index.js";
 import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
@@ -19258,7 +19258,7 @@ function ProfilePage({ user, plan, onGoView, ...props }) {
   const [stageField, setStageField] = useState(focusField ?? null);
   const [counts, setCounts] = useState({ knowledge: 0, remarks: 0 });
   const [themes, setThemes] = useState(null);
-  const [popin, setPopin] = useState(null); // « voice » | « goals » : texte complet d'une carte
+  const [popin, setPopin] = useState(null); // « goals » : liste complète des objectifs
   useEffect(() => {
     fetch("/api/knowledge").then(readJson).then((d) => setCounts((c) => ({ ...c, knowledge: d.sources?.length ?? 0 }))).catch(() => {});
     fetch("/api/remarks").then(readJson).then((d) => setCounts((c) => ({ ...c, remarks: d.remarks?.length ?? 0 }))).catch(() => {});
@@ -19326,17 +19326,25 @@ function ProfilePage({ user, plan, onGoView, ...props }) {
         <div className={`${card} flex flex-col`} data-testid="profile-card-voice">
           <p className={label}>Ma voix, partout</p>
           {(() => {
-            const text = f.styleNotes?.trim() || `Ton ${String(f.tone || "professionnel").toLowerCase()}. Aucune consigne d'écriture pour l'instant.`;
-            const long = text.length > 220;
+            const vs = voiceSummary(f.writingProfile);
+            if (!vs.hasProfile) return <p className="text-sm text-gray-700 leading-relaxed" data-testid="profile-voice-text">{`Ton ${String(f.tone || "professionnel").toLowerCase()}. Aucun réglage d'écriture enregistré pour l'instant.`}</p>;
             return (
-              <>
-                <p className="text-sm text-gray-700 leading-relaxed" style={{ display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }} data-testid="profile-voice-text">{text}</p>
-                {long && <button type="button" onClick={() => setPopin("voice")} data-testid="profile-voice-more" className={`${link} text-left mt-1`}>Voir tout</button>}
-              </>
+              <div data-testid="profile-voice-text">
+                {vs.rows.map((r) => <Row key={r.k} k={r.k} v={r.v} />)}
+                <div className="text-sm text-gray-700 py-1.5 border-t border-gray-100" data-testid="profile-voice-vocabulary">
+                  <span>Vocabulaire</span>
+                  {vs.vocabulary.length > 0
+                    ? <p className="font-semibold text-gray-900 mt-0.5 leading-snug" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} title={vs.vocabulary.join(", ")}>{vs.vocabulary.length} terme{vs.vocabulary.length > 1 ? "s" : ""} : {vs.vocabulary.join(", ")}</p>
+                    : <p className="text-xs text-gray-500 mt-0.5">Aucun terme pour l&apos;instant.</p>}
+                </div>
+              </div>
             );
           })()}
-          <p className="text-xs text-gray-500 mt-2 leading-snug">{f.styleImportedAt ? "Apprise à partir de vos anciens posts." : "Importez d'anciens posts pour que le copilote apprenne votre façon d'écrire."} Chaque thématique peut la nuancer.</p>
-          <button type="button" onClick={() => edit("voice")} data-testid="profile-edit-voice" className={`${link} mt-auto pt-2 text-left`}>Ajuster ma voix</button>
+          <p className="text-xs text-gray-500 mt-2 leading-snug">{f.styleImportedAt ? "Vocabulaire et rythme appris de vos anciens posts." : "Importez d'anciens posts pour que le copilote apprenne votre vocabulaire."} Chaque thématique peut la nuancer.</p>
+          <div className="mt-auto pt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" onClick={() => edit("voice")} data-testid="profile-edit-voice" className={`${link} text-left`}>Ajuster ma voix</button>
+            <button type="button" onClick={() => edit("vocabulary")} data-testid="profile-edit-vocabulary" className={`${link} text-left`}>Mon vocabulaire</button>
+          </div>
         </div>
         <div className={`${card} flex flex-col`} data-testid="profile-card-goals">
           <p className={label}>Mes objectifs</p>
@@ -19388,19 +19396,17 @@ function ProfilePage({ user, plan, onGoView, ...props }) {
       <McpKeysCard allowed={Boolean(plan?.campaigns)} showToast={props.showToast} />
       {popin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => setPopin(null)} data-testid="profile-popin">
-          <div role="dialog" aria-modal="true" aria-label={popin === "voice" ? "Ma voix, partout" : "Mes objectifs"} className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Mes objectifs" className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-lg font-extrabold">{popin === "voice" ? "Ma voix, partout" : "Mes objectifs"}</h2>
+              <h2 className="text-lg font-extrabold">Mes objectifs</h2>
               <button type="button" onClick={() => setPopin(null)} aria-label="Fermer" data-testid="profile-popin-close" className="text-gray-400 hover:text-gray-700"><X size={18} /></button>
             </div>
             <div className="px-6 py-4 overflow-y-auto">
-              {popin === "voice"
-                ? <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line" data-testid="profile-popin-text">{f.styleNotes?.trim()}</p>
-                : <div className="flex gap-1.5 flex-wrap" data-testid="profile-popin-text">{goals.map((g) => (<span key={g} className={`${tag} bg-[#e8f1fb] text-[#084a8d]`}>{g}</span>))}</div>}
+              <div className="flex gap-1.5 flex-wrap" data-testid="profile-popin-text">{goals.map((g) => (<span key={g} className={`${tag} bg-[#e8f1fb] text-[#084a8d]`}>{g}</span>))}</div>
             </div>
             <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-4">
               <button type="button" onClick={() => setPopin(null)} className="text-sm text-gray-500 hover:text-gray-800">Fermer</button>
-              <button type="button" onClick={() => { setPopin(null); edit(popin === "voice" ? "voice" : "audience"); }} data-testid="profile-popin-edit" className="bg-[#d63b42] hover:bg-[#c2343a] text-white text-sm font-bold px-4 py-2 rounded-lg">{popin === "voice" ? "Ajuster ma voix" : "Modifier mes objectifs"}</button>
+              <button type="button" onClick={() => { setPopin(null); edit("audience"); }} data-testid="profile-popin-edit" className="bg-[#d63b42] hover:bg-[#c2343a] text-white text-sm font-bold px-4 py-2 rounded-lg">Modifier mes objectifs</button>
             </div>
           </div>
         </div>
