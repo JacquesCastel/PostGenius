@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { asMaster, deriveClientProfile, withWritingProfile } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope, MAX_AGENCY_CLIENTS } from "@/lib/agency";
 import { notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
@@ -83,6 +84,15 @@ export async function POST(req) {
       },
       select: { id: true, name: true, email: true, companyName: true, headline: true, createdAt: true },
     });
+
+    // Profil de rédaction maître de l'agence : copié dans le nouvel espace (puis lien de traçabilité). Jamais bloquant pour la création.
+    try {
+      const ag = await prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { writingMaster: true } });
+      if (ag?.writingMaster) {
+        const wp = deriveClientProfile(asMaster(auth.agencyId, ag.writingMaster));
+        await prisma.user.update({ where: { id: client.id }, data: withWritingProfile({ styleNotes: styleNotes?.trim() || null }, wp) });
+      }
+    } catch (e) { console.error("Profil de rédaction maître non copié:", e); }
 
     // Le collaborateur qui crée un client y est affecté (utile quand l'agence cloisonne ses clients)
     if (auth.role !== "owner") await prisma.clientAccess.create({ data: { agencyId: auth.agencyId, clientId: client.id, memberId: auth.userId } });
