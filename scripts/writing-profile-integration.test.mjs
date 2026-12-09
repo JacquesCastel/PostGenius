@@ -41,7 +41,46 @@ test("styleNotes allongé : notes libres + bloc, bloc borné, aller-retour sans 
 });
 
 test("limites des autres lecteurs de styleNotes (documentées, pas modifiées)", () => {
-  assert.match(read("lib/mcp.js"), /clip\(u\?\.styleNotes, 600\)/);
+  assert.match(read("lib/mcp.js"), /clip\(extractFreeNotes\(u\?\.styleNotes\), 600\)/);
   assert.match(read("lib/profileCompanion.js"), /styleNotes: \{ label: "Consignes d'écriture", max: 600 \}/);
   assert.match(read("lib/styleAnalysis.js"), /\.slice\(0, 1200\)/);
+});
+
+// ── Stockage : aucun écrivain de styleNotes ne perd ni ne coupe le bloc ─────
+import { withFreeNotes, appendFreeNotes, withWritingProfile, publicStyleNotes, blockOf } from "../lib/writingProfile/index.js";
+
+test("store : un profil enregistré écrit notes libres + bloc ; l'interface ne voit que les notes libres", () => {
+  const w = withWritingProfile({ styleNotes: "Écris court." }, { tone: { warmth: 3 }, sourcing: { strict: true } });
+  assert.ok(w.styleNotes.startsWith("Écris court.") && w.styleNotes.includes(BLOCK_START));
+  assert.equal(w.writingProfile.freeNotes, "Écris court.");
+  assert.equal(publicStyleNotes(w.styleNotes), "Écris court.");
+});
+
+test("store : modifier les notes libres recompile le bloc, sans doublon ni perte", () => {
+  const cur = withWritingProfile({ styleNotes: "" }, full);
+  const n = withFreeNotes(cur, "Nouvelle consigne.");
+  assert.equal(publicStyleNotes(n.styleNotes), "Nouvelle consigne.");
+  assert.equal(n.styleNotes.split(BLOCK_START).length, 2, "un seul bloc");
+  assert.equal(blockOf(n.styleNotes), blockOf(cur.styleNotes));
+  assert.equal(n.writingProfile.freeNotes, "Nouvelle consigne.");
+});
+
+test("store : sans profil, un bloc orphelin est recopié tel quel ; sans bloc, comportement historique", () => {
+  const orphan = `Avant.\n\n${BLOCK_START}\nx\n${BLOCK_END}`;
+  assert.equal(withFreeNotes({ styleNotes: orphan }, "Après.").styleNotes, `Après.\n\n${BLOCK_START}\nx\n${BLOCK_END}`);
+  assert.deepEqual(withFreeNotes({ styleNotes: "a" }, "b c"), { styleNotes: "b c" });
+  assert.deepEqual(withFreeNotes({ styleNotes: "a" }, "  "), { styleNotes: null });
+});
+
+test("store : l'import d'analyse plafonne les notes libres seules, le bloc survit", () => {
+  const cur = withWritingProfile({ styleNotes: "A." }, full);
+  const n = appendFreeNotes(cur, "x".repeat(2000), 1400);
+  assert.ok(publicStyleNotes(n.styleNotes).length <= 1400);
+  assert.ok(n.styleNotes.includes(BLOCK_END));
+});
+
+test("store : profil invalide refusé avec code, retrait du profil conserve les notes libres sans bloc", () => {
+  assert.throws(() => withWritingProfile({}, { couleur: 1 }), (e) => e.code === "invalid_writing_profile");
+  const cur = withWritingProfile({ styleNotes: "Garde-moi." }, { ...full, freeNotes: undefined });
+  assert.deepEqual(withWritingProfile(cur, null), { styleNotes: "Garde-moi.", writingProfile: null });
 });

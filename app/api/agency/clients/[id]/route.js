@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withFreeNotes } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
 import { requireAgency, ownClient } from "@/lib/agency";
 
@@ -36,6 +37,15 @@ export async function PATCH(req, { params }) {
     "styleNotes", "website", "businessDescription", "targetAudience"];
   const data = {};
   for (const k of allowed) if (body[k] !== undefined) data[k] = body[k];
+  // Notes libres : le bloc compilé du profil de rédaction du client est préservé (jamais écrasé par ce champ).
+  if (data.styleNotes !== undefined) {
+    try {
+      const cur = await prisma.user.findUnique({ where: { id: clientId }, select: { styleNotes: true, writingProfile: true } });
+      Object.assign(data, withFreeNotes(cur, data.styleNotes));
+    } catch (e) {
+      return NextResponse.json({ error: `Profil de rédaction invalide : ${e.message}` }, { status: 400 });
+    }
+  }
   // Profil personnel à gérer pour ce client (en plus de sa page entreprise) : un simple booléen
   if (typeof body.personalProfile === "boolean") data.personalProfile = body.personalProfile;
 

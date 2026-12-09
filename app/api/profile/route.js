@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { RISK_FEATURES, featureEnabled } from "@/lib/compliance";
+import { publicStyleNotes, withFreeNotes, withWritingProfile } from "@/lib/writingProfile/index.js";
 
 const STRING_FIELDS = [
   "name",
@@ -28,7 +29,7 @@ const INT_FIELDS = { defaultMaxChars: [300, 3000], postsPerWeek: [1, 7], autoPub
 const BOOL_FIELDS = ["requireValidation", "autoGenerate"];
 
 const SELECT = Object.fromEntries(
-  [...STRING_FIELDS, ...Object.keys(INT_FIELDS), ...BOOL_FIELDS, "postLanguage", "onboardedAt", "email", "styleImportedAt"].map(
+  [...STRING_FIELDS, ...Object.keys(INT_FIELDS), ...BOOL_FIELDS, "postLanguage", "onboardedAt", "email", "styleImportedAt", "writingProfile"].map(
     (k) => [k, true]
   )
 );
@@ -40,6 +41,8 @@ export async function GET(req) {
   const profile = await prisma.user.findUnique({ where: { id: userId }, select: SELECT });
   // Disponibilité réelle des fonctions soumises à la passerelle de conformité : même décision que le middleware (featureEnabled), jamais un second réglage.
   const features = Object.fromEntries(Object.keys(RISK_FEATURES).map((id) => [id, featureEnabled(id)]));
+  // L'interface ne voit que les notes libres ; le bloc compilé reste interne (moteur de génération).
+  if (profile) profile.styleNotes = publicStyleNotes(profile.styleNotes) || null;
   return NextResponse.json({ profile, features });
 }
 
@@ -79,6 +82,20 @@ export async function PUT(req) {
     if (u?.agencyId) data.autoPublishThreshold = null;
   }
 
+  // Notes libres et profil de rédaction : jamais écrits à la main dans styleNotes, toujours via le helper (le bloc compilé est préservé).
+  if ("styleNotes" in data || "writingProfile" in body) {
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { styleNotes: true, writingProfile: true } });
+    try {
+      let next = current;
+      let upd = {};
+      if ("writingProfile" in body) { upd = withWritingProfile(next, body.writingProfile); next = { ...next, ...upd }; }
+      if ("styleNotes" in data) { upd = { ...upd, ...withFreeNotes(next, data.styleNotes) }; }
+      Object.assign(data, upd);
+    } catch (e) {
+      return NextResponse.json({ error: `Profil de rédaction invalide : ${e.message}`, code: "invalid_writing_profile" }, { status: 400 });
+    }
+  }
+
   const profile = await prisma.user.update({ where: { id: userId }, data, select: SELECT });
-  return NextResponse.json({ profile });
+  return NextResponse.json({ profile: { ...profile, styleNotes: publicStyleNotes(profile.styleNotes) || null } });
 }

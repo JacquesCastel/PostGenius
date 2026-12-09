@@ -107,7 +107,8 @@ model User {
   postLanguage    String  @default("fr") // langue de génération des posts (fr, en, es, de, it, pt, nl)
   styleExamples   String? // JSON : 3 posts types de l'auteur (import de ses anciens posts), servent d'exemples de voix
   styleImportedAt DateTime? // date du dernier import d'anciens posts
-  styleNotes      String? // consignes libres : tutoiement, emojis, longueur de phrases...
+  styleNotes      String? // consignes libres + bloc compilé du profil de rédaction (lib/writingProfile/store.js) : lu tel quel par le moteur
+  writingProfile  Json? // profil de rédaction avancé (source de vérité du bloc compilé), voir docs/writing-profile
   defaultMaxChars Int? // longueur par défaut des posts
   onboardedAt     DateTime? // null = doit passer par l'onboarding en étapes
 

@@ -4,6 +4,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { serializeExamples, cleanPost, MAX_POSTS } from "@/lib/postImport";
 import { MIN_CORPUS_CHARS } from "@/lib/styleCorpus";
+import { appendFreeNotes } from "@/lib/writingProfile/index.js";
 
 // Applique la proposition d'analyse validée par l'utilisateur (POST) ou supprime les exemples
 // conservés (DELETE). On ne garde ni l'historique ni le fichier : seulement le portrait ajouté aux
@@ -18,7 +19,7 @@ export async function POST(req) {
   if (!userId) return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   const body = await req.json().catch(() => ({}));
 
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { styleNotes: true, themes: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { styleNotes: true, writingProfile: true, themes: true } });
   if (!user) return NextResponse.json({ error: "Compte introuvable." }, { status: 404 });
 
   const data = { styleImportedAt: new Date() };
@@ -26,8 +27,8 @@ export async function POST(req) {
   // Le portrait s'AJOUTE aux consignes existantes : on n'écrase jamais ce que l'utilisateur a écrit
   const added = typeof body.styleNotes === "string" ? body.styleNotes.replace(/\r\n?/g, "\n").trim() : "";
   if (added) {
-    const current = user.styleNotes?.trim();
-    data.styleNotes = (current ? `${current}\n\n${added}` : added).slice(0, STYLE_NOTES_MAX);
+    // Le plafond ne porte que sur les notes libres : le bloc compilé du profil de rédaction est préservé.
+    Object.assign(data, appendFreeNotes(user, added, STYLE_NOTES_MAX));
   }
   if (Array.isArray(body.themes)) {
     const list = (user.themes ?? "").split(",").map((t) => t.trim()).filter(Boolean);
