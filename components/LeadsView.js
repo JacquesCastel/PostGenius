@@ -19,7 +19,7 @@ function csv(leads) {
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\n");
 }
 
-function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main" }) {
+function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main", scoringAvailable = true }) {
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ name: lead.name ?? "", headline: lead.headline ?? "", company: lead.company ?? "", profileUrl: lead.profileUrl ?? "" });
   const [note, setNote] = useState(lead.note ?? "");
@@ -71,7 +71,7 @@ function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main" }) {
             {scopes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
-        <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Rédaction…" : ap?.message ? "Régénérer l'approche" : "Préparer l'approche"}</button>
+        {scoringAvailable && <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Rédaction…" : ap?.message ? "Régénérer l'approche" : "Préparer l'approche"}</button>}
         {!fromLinkedIn && <button type="button" onClick={() => setEdit((v) => !v)} className="text-gray-500 flex items-center gap-1" data-testid="lead-edit"><Pencil size={12} /> {edit ? "Fermer" : "Modifier"}</button>}
         <button type="button" onClick={() => onDelete(lead.id)} className="text-gray-400 hover:text-red-500 flex items-center gap-1 ml-auto" data-testid="lead-delete"><Trash2 size={12} /> Supprimer</button>
       </div>
@@ -147,6 +147,7 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
   };
   useEffect(() => { load(scope).catch(() => setError("Chargement impossible")); }, [scope]);
   const scopes = data?.scopes ?? [];
+  const scoringAvailable = data?.scoringAvailable !== false; // faux : qualification IA et messages d'approche indisponibles (conformité)
   const scopeName = scopes.find((s) => s.id === scope)?.name ?? "";
 
   const saveIcp = async () => {
@@ -215,7 +216,9 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
             return [
               ["Nouveaux", String(leads.filter((l) => l.status === "new").length), "à traiter", "#9e3157"],
               ["Contactés", String(leads.filter((l) => l.status === "contacted").length), "par vos soins", "#2b5340"],
-              ["Niveau le plus fréquent", top ? LEVEL_LABEL[top[0]] : "–", top ? `${top[1]} lead${top[1] > 1 ? "s" : ""} noté${top[1] > 1 ? "s" : ""}` : "pas encore de lead noté", "#8a3b12"],
+              scoringAvailable
+                ? ["Niveau le plus fréquent", top ? LEVEL_LABEL[top[0]] : "–", top ? `${top[1]} lead${top[1] > 1 ? "s" : ""} noté${top[1] > 1 ? "s" : ""}` : "pas encore de lead noté", "#8a3b12"]
+                : ["Contacts suivis", String(leads.length), "dans votre base", "#8a3b12"],
             ].map(([label, value, sub, color]) => (
               <section key={label} className="app-card px-5 py-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
@@ -226,13 +229,15 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
           })()}
         </div>
       )}
-      <div className={`bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 ${v2 ? "order-6" : ""}`} data-testid="leads-retention-notice">
+      {leads.some(isLinkedInLead) && <div className={`bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 ${v2 ? "order-6" : ""}`} data-testid="leads-retention-notice">
         <p className="font-semibold mb-1">Données reçues de LinkedIn : conservation limitée</p>
         <p>Les règles de LinkedIn n&apos;autorisent à garder le profil d&apos;un commentateur que <strong>24 heures</strong> et son commentaire que <strong>48 heures</strong>. Passé ce délai, Vercéa les efface automatiquement, avec la note de l&apos;IA, et ne permet pas de les exporter. Les leads que vous saisissez vous-même sont conservés tant que vous le souhaitez.</p>
-      </div>
+      </div>}
       <div className={`${card} ${v2 ? "order-5" : ""}`}>
-        <p className="text-sm font-semibold flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /> {v2 ? "Qualifier vos leads" : "Base de leads"}</p>
-        <p className="text-xs text-gray-400 mt-1">Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. L&apos;IA les note selon votre client idéal. Vercéa n&apos;envoie aucun message : le contact reste entre vos mains.</p>
+        <p className="text-sm font-semibold flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /> {v2 ? "Suivre vos contacts" : "Base de contacts"}</p>
+        <p className="text-xs text-gray-400 mt-1">{scoringAvailable
+          ? "Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. L'IA les note selon votre client idéal. Vercéa n'envoie aucun message : le contact reste entre vos mains."
+          : "Ajoutez à la main les personnes qui comptent pour vous, avec un statut et des notes, et exportez-les quand vous voulez. Vercéa n'envoie aucun message : le contact reste entre vos mains."}</p>
         {scopes.length > 1 && (
           <div className="flex flex-wrap gap-1.5 mt-4" data-testid="leads-scopes" role="tablist" aria-label="Thématique">
             {scopes.map((s) => (
@@ -242,13 +247,14 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
         )}
         <label className="block text-xs font-medium text-gray-500 mt-4 mb-1">{scopes.length > 1 ? `Ce qu'est un bon lead pour « ${scopeName} »` : "Ce qu'est un bon lead pour vous"}</label>
         <textarea value={icp} onChange={(e) => { setIcp(e.target.value); setIcpSaved(false); }} rows={3} maxLength={800} placeholder="Ex. : dirigeants de PME de 20 à 200 salariés en France, qui veulent développer leur marque employeur" className={field} data-testid="leads-icp" />
-        {target && <p className="text-[11px] text-gray-400 mt-1" data-testid="leads-target">{scopes.length > 1 ? "La cible de cette thématique" : "Votre cible sur LinkedIn"} est aussi prise en compte : « {target} ». Elle se modifie dans le Profil, étape « Vos leads » (ou dans « Mes thématiques »).</p>}
+        {target && <p className="text-[11px] text-gray-400 mt-1" data-testid="leads-target">{scopes.length > 1 ? "La cible de cette thématique" : "Votre cible sur LinkedIn"} est aussi prise en compte : « {target} ». Elle se modifie dans le Profil, étape « Vos contacts » (ou dans « Mes thématiques »).</p>}
         <div className="flex flex-wrap gap-2 mt-3">
           <button type="button" onClick={saveIcp} disabled={busy || icpSaved} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 disabled:opacity-40" data-testid="leads-icp-save">Enregistrer</button>
-          <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Qualifier avec l'IA (${unscored})` : "Tout est qualifié"}</button>
+          {scoringAvailable && <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Qualifier avec l'IA (${unscored})` : "Tout est qualifié"}</button>}
           <button type="button" onClick={() => setAdding((v) => !v)} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-add"><Plus size={14} /> Ajouter une personne</button>
           {leads.some((l) => !isLinkedInLead(l)) && <button type="button" onClick={download} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-csv"><Download size={14} /> Exporter mes leads saisis</button>}
         </div>
+        {!scoringAvailable && <p className="text-xs text-gray-500 mt-2" data-testid="leads-scoring-off">La qualification par IA et la rédaction de messages d'approche ne sont pas disponibles pour le moment. Vous pouvez suivre vos contacts à la main : statut, notes, export.</p>}
         {error && <p className="text-xs text-red-600 mt-2" data-testid="leads-error">{error}</p>}
       </div>
 
@@ -277,7 +283,9 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
 
       {data && !leads.length && (
         <div className={`${card} text-sm text-gray-500 ${v2 ? "order-3" : ""}`} data-testid="leads-empty">
-          Aucun lead pour l&apos;instant. {data.pageConnected ? "Dès qu'une personne commente votre page, elle apparaît ici (lecture toutes les 30 minutes environ)." : "Connectez votre page entreprise (écran Connexions) pour récupérer automatiquement les commentaires, ou ajoutez une personne à la main."}
+          {scoringAvailable
+            ? <>Aucun lead pour l&apos;instant. {data.pageConnected ? "Dès qu'une personne commente votre page, elle apparaît ici (lecture toutes les 30 minutes environ)." : "Connectez votre page entreprise (écran Connexions) pour récupérer automatiquement les commentaires, ou ajoutez une personne à la main."}</>
+            : <>Aucun contact pour l&apos;instant. Ajoutez à la main les personnes que vous voulez suivre : statut, notes, export.</>}
         </div>
       )}
       {v2 ? (
@@ -286,12 +294,12 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
             {shown.map((l, i) => (
               <div key={l.id}>
                 <LeadRowV2 lead={l} index={i} open={openLead === l.id} onToggle={() => setOpenLead(openLead === l.id ? null : l.id)} />
-                <div className={openLead === l.id ? "pb-4" : "hidden"}><LeadCard lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} /></div>
+                <div className={openLead === l.id ? "pb-4" : "hidden"}><LeadCard lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} scoringAvailable={scoringAvailable} /></div>
               </div>
             ))}
           </section>
         )
-      ) : shown.map((l) => <LeadCard key={l.id} lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} />)}
+      ) : shown.map((l) => <LeadCard key={l.id} lead={l} onChange={change} onDelete={remove} scopes={scopes} scope={scope} scoringAvailable={scoringAvailable} />)}
       {v2 && <p className="text-xs text-gray-500 order-7">Un lead est un signal, pas une promesse de vente. Vercéa ne contacte personne à votre place.</p>}
     </main>
   );

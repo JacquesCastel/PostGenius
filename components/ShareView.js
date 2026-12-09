@@ -11,7 +11,7 @@ import { cleanShare, shareKind, MIN_NOTE_CHARS, MIN_SOURCE_CHARS } from "@/lib/s
 
 const json = async (res) => res.json().catch(() => ({}));
 
-export default function ShareView({ v2 = false, onPickMode, payload, activeContextId = null, showToast, onEngage, onWrite, onGoDatalake, onDone }) {
+export default function ShareView({ v2 = false, onPickMode, payload, activeContextId = null, showToast, onEngage, canEngage = false, onWrite, onGoDatalake, onDone }) {
   const init = cleanShare(payload ?? {});
   const [url, setUrl] = useState(init.url);
   const [title, setTitle] = useState(init.title);
@@ -200,7 +200,7 @@ export default function ShareView({ v2 = false, onPickMode, payload, activeConte
       <div className={card}>
         <p className="text-xs font-medium uppercase tracking-wide text-gray-400 mb-3">Que voulez-vous en faire ?</p>
         <div className="space-y-3">
-          {kind === "linkedin-post" && (
+          {kind === "linkedin-post" && canEngage && (
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <p className="text-sm text-gray-700 max-w-md"><strong>Commenter ou réagir.</strong> Ouvre « Interagir » avec ce post déjà renseigné.</p>
               <button type="button" onClick={() => onEngage(url.trim())} className={`${btn} bg-[#0a66c2] hover:bg-[#084d92] text-white`} data-testid="share-engage"><ThumbsUp size={14} /> Commenter</button>

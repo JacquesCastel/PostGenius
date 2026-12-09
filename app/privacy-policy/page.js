@@ -2,6 +2,8 @@ import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import { getFooterPage } from "@/lib/footer-pages";
 import { BRAND_NAME, BRAND_ANCIEN, BRAND_DOMAINE } from "@/lib/brand";
+import { siteV2Actif } from "@/lib/sitePreview";
+import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -34,10 +36,26 @@ const SECTIONS = [
 export default async function PrivacyPolicy() {
   const fr = await getFooterPage("confidentialite");
   const controller = fr?.sections?.[0]?.body;
+  if (siteV2Actif()) {
+    return (
+      <PageJuridique courant="/privacy-policy" kicker="Legal" titre="Privacy Policy" lang="en" sousTitre={<p className="text-[15px] text-[#6B5A70] mt-3">Version française : <Link href="/confidentialite" className="font-semibold text-[#9E3157] underline">Politique de confidentialité</Link></p>}>
+        {controller && (
+          <CarteJuridique titre="Data controller and contact">
+            {controller.split("\n").map((line, j) => <p key={j} className="text-[15px] leading-[1.7] text-[#4A3A50]">{line}</p>)}
+          </CarteJuridique>
+        )}
+        {SECTIONS.map(([heading, body]) => (
+          <CarteJuridique key={heading} titre={heading}>
+            <p className="text-[15px] leading-[1.7] text-[#4A3A50]">{body}</p>
+          </CarteJuridique>
+        ))}
+      </PageJuridique>
+    );
+  }
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" lang="en">
-        <div className="entete-centre">
+        <div className={siteV2Actif() ? "" : "entete-centre"}>
 <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mb-3">Legal</p>
         <h1 className="font-display text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.02em]">Privacy Policy</h1>
         <p className="text-[15px] text-[#6B5A70] mt-3">Version française : <Link href="/confidentialite" className="font-semibold text-[#9E3157] underline">Politique de confidentialité</Link></p>

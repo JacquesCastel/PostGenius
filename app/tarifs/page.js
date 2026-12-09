@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Acc from "@/components/site/Accroche";
 import { Check, Minus, ChevronRight } from "lucide-react";
 import { getLanding } from "@/lib/landing";
 import { PLANS, PLAN_IDS } from "@/lib/plans";
@@ -9,15 +10,31 @@ import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
 import { produitOuvert } from "@/lib/siteProduit";
 import { agencesOuvert } from "@/lib/siteAgences";
+import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataAvant = {
   title: "Tarifs — Vercéa",
   description:
     "Trois offres pour des posts LinkedIn écrits à partir de votre matière : Essentiel, Pro et Agence. " + pick("Accès sur invitation pendant la bêta fermée.", "14 jours d'essai gratuit, sans carte bancaire."),
   alternates: { canonical: "/tarifs" },
 };
+
+// Descripteurs de la refonte (offres, prix et quotas inchangés).
+const DESC_V2 = {
+  essentiel: "Donnez une expression régulière à votre expertise.",
+  pro: "Développez et pilotez votre communication éditoriale.",
+  agence: "Capitalisez sur vos connaissances clients et organisez votre production.",
+};
+
+export async function generateMetadata() {
+  if (!siteV2Actif()) return metadataAvant;
+  return {
+    ...metadataAvant,
+    description: "Trois offres pour votre communication éditoriale : Essentiel, Pro et Agence. " + pick("Accès sur invitation pendant la bêta fermée.", "14 jours d'essai gratuit, sans carte bancaire."),
+  };
+}
 
 function Cell({ v }) {
   if (v === true) return <Check size={18} className="text-[#C2456F] mx-auto" />;
@@ -34,22 +51,35 @@ export default async function TarifsPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className="entete-centre">
+        <div className={siteV2Actif() ? "" : "entete-centre"}>
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F]">Tarifs</p>
           <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em] mt-3">{liaisons("Une offre pour chaque ambition")}</h1>
-          <p className="text-[19px] leading-relaxed text-[#4A3A50] mt-5 max-w-2xl mx-auto">
+          <p className={`text-[19px] leading-relaxed text-[#4A3A50] mt-5 max-w-2xl ${siteV2Actif() ? "" : "mx-auto"}`}><Acc actif={siteV2Actif()}>
             {pick("Pendant la bêta fermée, l'accès est offert aux testeurs invités, sans carte bancaire. Tarifs prévus à l'ouverture publique.", "14 jours d'essai gratuit sur tous les plans, sans carte bancaire. Sans engagement, résiliable à tout moment.")}
-          </p>
-          <p className="text-[15px] leading-relaxed text-[#6B5A70] mt-3 max-w-2xl mx-auto">
+          </Acc></p>
+          <p className={`text-[15px] leading-relaxed text-[#6B5A70] mt-3 max-w-2xl ${siteV2Actif() ? "" : "mx-auto"}`}>
             Les offres se distinguent par le volume de posts et de sources que vous pouvez déposer, et par les outils autour : campagnes, veille, pages entreprise, équipe.
           </p>
           {agencesOuvert() && <p className="mt-4 text-[16px] text-[#4A3A50]" data-testid="tarifs-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Découvrir l&apos;offre pour les agences</Link></p>}
           {produitOuvert() && <p className="mt-2 text-[16px] text-[#4A3A50]">Avant de choisir : <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">comment l&apos;outil fonctionne, étape par étape →</Link></p>}
         </div>
 
+        {siteV2Actif() && (
+          <section className="mt-10 max-w-[960px]" data-testid="tarifs-univers">
+            <h2 className="font-display text-[26px] sm:text-[30px]">{liaisons("Quelle offre pour quel univers ?")}</h2>
+            <ul className="mt-5 grid gap-4 md:grid-cols-3">
+              <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Expert</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Essentiel pour démarrer, Pro pour les campagnes, la veille et le contrôle de forme. <Link href="/consultants-experts" className="font-semibold text-[#9E3157]">Voir l&apos;univers Expert</Link></span></li>
+              <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Agence</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">L&apos;offre Agence : un espace par client, une équipe, la validation client. <Link href="/agences" className="font-semibold text-[#9E3157]">Voir l&apos;univers Agence</Link></span></li>
+              <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Entreprise</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Pas d&apos;offre tarifée à ce jour : un programme pilote. <Link href="/entreprises" className="font-semibold text-[#9E3157]">Participer au pilote</Link></span></li>
+            </ul>
+            <p className="text-[13px] text-[#6B5A70] mt-3">Les univers ne sont pas des abonnements : ils décrivent des usages. Les offres et les prix sont ceux ci-dessous.</p>
+          </section>
+        )}
+
         {/* Cartes d'offres avec bascule mensuel / annuel */}
         <PricingCards
           variant="v2"
+          masquerBadge={siteV2Actif()}
           plans={PLAN_IDS.map((id) => {
             const plan = PLANS[id];
             const card = cardByName[id] || {};
@@ -57,7 +87,7 @@ export default async function TarifsPage() {
               id,
               name: card.name || plan.name,
               price: card.price ?? plan.price,
-              desc: card.desc || "",
+              desc: (siteV2Actif() && DESC_V2[id]) || card.desc || "",
               highlight: card.highlight ?? id === "pro",
             };
           })}
@@ -65,7 +95,7 @@ export default async function TarifsPage() {
 
         {/* Comparatif détaillé */}
         <div className="mt-20">
-          <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] text-center">{liaisons("Comparer les offres en détail")}</h2>
+          <h2 className={`font-display text-[30px] sm:text-[40px] tracking-[-0.015em] ${siteV2Actif() ? "" : "text-center"}`}>{liaisons("Comparer les offres en détail")}</h2>
           <div className="mt-8 bg-white rounded-[28px] border border-[#EFE4E0] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
@@ -81,7 +111,7 @@ export default async function TarifsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1E8E4]">
-                  {COMPARE.map((row) => (
+                  {COMPARE.filter((row) => !(siteV2Actif() && /^Interactions LinkedIn/.test(row.label))).map((row) => (
                     <tr key={row.label}>
                       <td className="p-4 text-[#2E1F33]">{row.label}</td>
                       {PLAN_IDS.map((id) => (
@@ -95,7 +125,7 @@ export default async function TarifsPage() {
               </table>
             </div>
           </div>
-          <p className="text-xs text-[#6B5A70] text-center mt-4">
+          <p className={`text-xs text-[#6B5A70] mt-4 ${siteV2Actif() ? "" : "text-center"}`}>
             * « Illimité » s'entend dans le cadre d'un usage individuel raisonnable.
           </p>
         </div>

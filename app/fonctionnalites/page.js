@@ -6,13 +6,15 @@ import {
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import PiedDePage from "@/components/site/PiedDePage";
+import { siteV2Actif } from "@/lib/sitePreview";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { redirigerSiNecessaire } from "@/lib/siteNavServer";
 
 export const metadata = {
   title: "Fonctionnalités — Vercéa",
   description:
-    "Dictée vocale, base de connaissances, seconde vie d'un contenu (article, document, vidéo), campagnes guidées, coach, accès par assistant IA (Claude, ChatGPT), base de leads, veille, images et vidéos, programmation, statistiques, équipe et clients : toutes les fonctions de Vercéa.",
+    "Dictée vocale, base de connaissances, seconde vie d'un contenu (article, document, vidéo), campagnes guidées, coach, accès par assistant IA (Claude, ChatGPT), suivi de contacts, veille, images et vidéos, programmation, statistiques, équipe et clients : toutes les fonctions de Vercéa.",
   alternates: { canonical: "/fonctionnalites" },
 };
 
@@ -24,8 +26,8 @@ const PIPELINE = [
   { icon: Sparkles, label: "Génération IA" },
   { icon: CalendarDays, label: "Planning" },
   { icon: Send, label: "Publication" },
-  { icon: ThumbsUp, label: "Interactions" },
-  { icon: Users, label: "Leads" },
+  { icon: ThumbsUp, label: "Retours" },
+  { icon: Users, label: "Contacts" },
   { icon: BarChart3, label: "Statistiques" },
   { icon: Gauge, label: "Coach" },
 ];
@@ -481,15 +483,12 @@ export default async function FonctionnalitesPage() {
         {/* Interactions */}
         <Feature
           reverse
-          tag="Interactions"
-          title="Commentez et réagissez sans quitter Vercéa"
-          text="Une présence LinkedIn, ce n'est pas que publier. Depuis l'écran Interagir, commentez et réagissez à n'importe quel post LinkedIn, et gardez un journal de vos interactions. Les compteurs de commentaires et de réactions de vos posts publiés rejoignent vos statistiques."
+          tag="Retours sur vos posts"
+          title="Répondez aux commentaires de vos posts, suivez les retours"
+          text="Une présence LinkedIn, ce n'est pas que publier. Depuis Vercéa, vous pouvez répondre aux commentaires reçus sous vos posts publiés. Les compteurs de commentaires et de réactions de vos posts rejoignent vos statistiques."
           points={[
-            "Commenter et réagir à n'importe quel post LinkedIn par son lien",
-            "Offres Pro et Agence : alerte (cloche, e-mail, notification) quand quelqu'un commente la page entreprise, avec son commentaire",
-            "Offres Pro et Agence : réponse directement sous le commentaire, au nom de la page, avec une suggestion dans votre voix",
-            "Journal de vos commentaires et réactions",
-            "Compteurs d'interactions de vos posts dans les statistiques",
+            "Répondre à un commentaire sous l'un de vos posts publiés depuis Vercéa",
+            "Compteurs de commentaires et de réactions de vos posts dans les statistiques",
           ]}
         >
           <Card>
@@ -498,32 +497,30 @@ export default async function FonctionnalitesPage() {
             </div>
             <div className="space-y-2">
               <div className="rounded-xl bg-gray-50 border border-gray-100 p-3 text-xs text-[#5a6b85]">Merci pour ce retour d&apos;expérience, très parlant !</div>
-              <div className="text-xs text-gray-400">Envoyé via Vercéa · journalisé</div>
+              <div className="text-xs text-gray-400">Envoyé depuis Vercéa</div>
             </div>
           </Card>
         </Feature>
 
         {/* Leads */}
         <Feature
-          tag="Leads et matching · alimentation automatique : offres Pro et Agence"
-          title="Vos commentateurs deviennent des leads, comparés à votre client idéal"
-          text="Chaque commentaire lu sur votre page entreprise ajoute son auteur à votre base de leads, avec son commentaire et le lien du post. Dès la création du compte, une étape « Leads » vous demande votre cible et ce qu'est un bon lead pour vous : c'est la base du matching. L'IA compare chaque personne à cette description (son commentaire, et son nom et son poste repris de LinkedIn), la note (excellent, bon, moyen, faible) et explique pourquoi. Vous suivez ensuite chaque contact. Conformément aux règles de LinkedIn, les données reçues d'un commentateur sont effacées automatiquement (profil après 24 h, commentaire après 48 h). Vercéa ne contacte personne à votre place, et ne lit que ce que l'API officielle de LinkedIn fournit."
+          tag="Suivi de contacts · toutes les offres"
+          title="Gardez la trace des personnes qui comptent pour vous"
+          text="Ajoutez à la main les personnes que vous voulez suivre, donnez-leur un statut, notez ce qui a été dit, filtrez et exportez en CSV. Vous gardez la main sur chaque contact : Vercéa ne contacte personne à votre place."
           points={[
-            "Alimentation automatique à partir des commentaires de la page entreprise (offres Pro et Agence) ; ajout à la main sur toutes les offres",
-            "Étape Leads à la création du compte et dans le Profil : cible, fonction, taille d'entreprise, secteur, signaux d'intérêt",
-            "Matching par l'IA entre la personne et cette description, avec la raison de la note ; un besoin exprimé ou une question sur l'offre compte comme un signal fort",
-            "Statut (nouveau, à contacter, contacté, gagné, perdu), notes, ajout à la main",
-            "Données LinkedIn effacées automatiquement (profil après 24 h, commentaire après 48 h) ; leads saisis à la main conservés, avec filtres et export CSV",
+            "Ajout à la main, sur toutes les offres",
+            "Statut (nouveau, à contacter, contacté, gagné, perdu) et notes",
+            "Filtres et export CSV",
           ]}
         >
           <Card>
             <div className="flex items-center justify-between mb-3">
-              <p className="font-bold text-sm flex items-center gap-1.5"><Users size={15} className="text-[#ff5a5f]" /> Base de leads</p>
+              <p className="font-bold text-sm flex items-center gap-1.5"><Users size={15} className="text-[#ff5a5f]" /> Vos contacts</p>
               <span className="text-xs text-gray-400">2 sur 2</span>
             </div>
             {[
-              { n: "Claire Martin", d: "DRH · Acme · « On peut échanger ? »", l: "Excellent", c: "bg-green-100 text-green-800" },
-              { n: "Personne LinkedIn", d: "« Bravo ! »", l: "Faible", c: "bg-gray-100 text-gray-500" },
+              { n: "Claire Martin", d: "DRH · Acme · rencontrée au salon", l: "À contacter", c: "bg-green-100 text-green-800" },
+              { n: "Marc Dupont", d: "Consultant · recommandation", l: "Contacté", c: "bg-gray-100 text-gray-500" },
             ].map((x) => (
               <div key={x.n} className="flex items-center justify-between text-xs border-b border-gray-50 py-2">
                 <span><span className="font-semibold">{x.n}</span> <span className="text-gray-400">{x.d}</span></span>
@@ -668,7 +665,7 @@ export default async function FonctionnalitesPage() {
             "Tableau de bord d'agence : l'état de tous les clients d'un coup d'œil, et gestion des clients",
             "Planning d'agence avec filtres par client",
             "LinkedIn par client : profil et/ou page",
-            "Notifications d'équipe, dans l'application et par e-mail : client affecté, nouveau membre, erreur de publication, récapitulatif quotidien, commentaires de page",
+            "Notifications d'équipe, dans l'application et par e-mail : client affecté, nouveau membre, erreur de publication, récapitulatif quotidien",
           ]}
         >
           <Card>
@@ -742,7 +739,7 @@ export default async function FonctionnalitesPage() {
           </div>
         </section>
 
-        <SiteFooter />
+        {siteV2Actif() ? <PiedDePage /> : <SiteFooter />}
       </div>
     </div>
   );

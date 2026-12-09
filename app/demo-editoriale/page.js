@@ -1,5 +1,7 @@
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import PiedDePage from "@/components/site/PiedDePage";
+import { siteV2Actif } from "@/lib/sitePreview";
 import DemoEditoriale from "@/components/DemoEditoriale";
 import { loadDemo } from "@/lib/demoEditorial";
 import { JOIN_HREF, pick } from "@/lib/access";
@@ -28,7 +30,7 @@ export default function DemoEditorialePage() {
             <p className="max-w-3xl mx-auto px-6 py-24 text-center text-[#5a6b85]" data-testid="demo-error">La démonstration est momentanément indisponible. Réessayez dans quelques minutes.</p>
           )}
         </main>
-        <SiteFooter />
+        {siteV2Actif() ? <PiedDePage /> : <SiteFooter />}
       </div>
     </div>
   );

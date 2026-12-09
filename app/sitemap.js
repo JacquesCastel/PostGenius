@@ -3,6 +3,7 @@ import { memo, MEMO_TTL } from "@/lib/memoCache";
 import { chargerOuvertures } from "@/lib/siteNavServer";
 import { pagesPlanDuSite } from "@/lib/siteNav";
 import { cibleRedirection } from "@/lib/redirections";
+import { previewActif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ const PAGES = [
 
 // Pages publiques + articles de blog publiés
 export default async function sitemap() {
+  if (previewActif()) return []; // prévisualisation : aucune adresse annoncée aux moteurs
   // Base indisponible : le plan du site reste valable avec les pages fixes
   const articles = await memo("sitemap:articles", MEMO_TTL, () => prisma.article.findMany({ where: { published: true }, select: { slug: true, updatedAt: true }, orderBy: { publishedAt: "desc" } }), []);
   const ouvertures = await chargerOuvertures();

@@ -21,6 +21,10 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
+import WritingProfilePanel, { initialWritingForm, writingFormToRaw, toneFromWarmth } from "@/components/app/WritingProfilePanel";
+import { validateWritingProfile, filterFreeNotes } from "@/lib/writingProfile/index.js";
+import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
+import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
@@ -1121,6 +1125,8 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
   const [sending, setSending] = useState(false);
   // Suggestions de réponse par l'IA : proposées pour un commentaire, jamais envoyées sans clic
   const [suggest, setSuggest] = useState(null); // { id, loading, replies, error }
+  const { features = {} } = useContext(EntreprisesCtx);
+  const canSuggest = features.comment_reply_ai === true; // suggestion de réponse par l'IA : fonction soumise à la passerelle de conformité
   const [replyTo, setReplyTo] = useState(null); // commentaire auquel la réponse en cours répond (fil de discussion)
   // Profil personnel : LinkedIn ne permet pas de lire les commentaires. On répond depuis le lien du commentaire (copié sur LinkedIn)
   // et, si on colle aussi son texte, l'IA propose des réponses.
@@ -1253,8 +1259,8 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
                 {link.trim() && (linkUrn
                   ? <p className="text-[11px] text-green-700 flex items-center gap-1" data-testid="comment-link-ok"><Check size={12} /> Commentaire reconnu : votre réponse partira juste en dessous.</p>
                   : <p className="text-[11px] text-red-600" data-testid="comment-link-bad">Lien non reconnu : copiez le lien du <em>commentaire</em> (« … » à côté de lui), pas celui du post.</p>)}
-                <textarea value={pasted} onChange={(e) => setPasted(e.target.value.slice(0, 1250))} rows={2} placeholder="Texte du commentaire (pour proposer des réponses)" data-testid="comment-pasted" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] resize-y" />
-                <button type="button" onClick={() => suggestReplies({ id: "manual", text: pasted })} disabled={!pasted.trim() || suggest?.loading} data-testid="comment-suggest-manual" className="text-xs font-semibold text-[#ff5a5f] hover:underline disabled:opacity-40">Proposer des réponses</button>
+                {canSuggest && <textarea value={pasted} onChange={(e) => setPasted(e.target.value.slice(0, 1250))} rows={2} placeholder="Texte du commentaire (pour proposer des réponses)" data-testid="comment-pasted" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] resize-y" />}
+                {canSuggest && <button type="button" onClick={() => suggestReplies({ id: "manual", text: pasted })} disabled={!pasted.trim() || suggest?.loading} data-testid="comment-suggest-manual" className="text-xs font-semibold text-[#ff5a5f] hover:underline disabled:opacity-40">Proposer des réponses</button>}
                 {suggest?.id === "manual" && (
                   <div className="space-y-1.5" data-testid="comment-suggestions">
                     {suggest.loading && <p className="text-[11px] text-gray-400 flex items-center gap-1.5"><RefreshCw size={11} className="animate-spin" /> Rédaction des réponses…</p>}
@@ -1282,7 +1288,7 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
               )}
               <div className="flex gap-3 flex-wrap">
                 {onIntegrate && <button type="button" onClick={() => onIntegrate(c.text)} data-testid="comment-integrate" className="mt-1.5 text-[11px] text-[#0a66c2] hover:underline">Intégrer dans le post →</button>}
-                <button type="button" onClick={() => suggestReplies(c)} disabled={suggest?.loading} data-testid="comment-suggest" className="mt-1.5 text-[11px] text-[#ff5a5f] hover:underline disabled:opacity-50">Proposer une réponse</button>
+                {canSuggest && <button type="button" onClick={() => suggestReplies(c)} disabled={suggest?.loading} data-testid="comment-suggest" className="mt-1.5 text-[11px] text-[#ff5a5f] hover:underline disabled:opacity-50">Proposer une réponse</button>}
               </div>
               {suggest?.id === c.id && (
                 <div className="mt-2 space-y-1.5" data-testid="comment-suggestions">
@@ -9065,8 +9071,10 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
   );
 }
 
-function RemarksManager({ showToast, onCount }) {
+function RemarksManager({ showToast, onCount, refreshKey = 0, canMigrate = true, onMigrated }) {
   const [remarks, setRemarks] = useState(null);
+  const [suspended, setSuspended] = useState([]); // remarques remplacées par un réglage de rédaction (badge + suppression)
+  const [migratable, setMigratable] = useState({}); // id → réglage que la remarque pourrait devenir
   const [max, setMax] = useState(10);
   const [text, setText] = useState("");
   const [adding, setAdding] = useState(false);
@@ -9075,15 +9083,35 @@ function RemarksManager({ showToast, onCount }) {
     if (remarks) onCount?.(remarks.length);
   }, [remarks]);
 
-  useEffect(() => {
+  const load = () =>
     fetch("/api/remarks")
       .then(readJson)
       .then((d) => {
         setRemarks(d.remarks ?? []);
+        setSuspended(d.suspended ?? []);
+        setMigratable(Object.fromEntries((d.migratable ?? []).map((m) => [m.id, m])));
         if (d.max) setMax(d.max);
       })
       .catch(() => setRemarks([]));
-  }, []);
+  useEffect(() => { load(); }, [refreshKey]);
+
+  const migrate = async (id) => {
+    try {
+      const res = await fetch(`/api/remarks/${id}/migrate`, { method: "POST" });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      showToast(`Déplacée vers ${d.setting} ✓`);
+      await load();
+      await onMigrated?.();
+    } catch (e) { showToast(e.message); }
+  };
+  const removeSuspended = async (id) => {
+    try {
+      const res = await fetch(`/api/remarks/suspended/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Suppression impossible");
+      setSuspended((l) => l.filter((x) => x.id !== id));
+    } catch (e) { showToast(e.message); }
+  };
 
   const add = async () => {
     const remark = text.trim();
@@ -9096,7 +9124,11 @@ function RemarksManager({ showToast, onCount }) {
         body: JSON.stringify({ text: remark }),
       });
       const data = await readJson(res);
-      if (!res.ok) throw new Error(data.error || "Erreur");
+      if (!res.ok) {
+        // Contredit un réglage de rédaction : la remarque est mise de côté (visible plus bas avec son motif)
+        if (data.code === "suspended") { await load(); setText(""); }
+        throw new Error(data.error || "Erreur");
+      }
       setRemarks((r) => [...(r ?? []), data.remark]);
       setText("");
     } catch (e) {
@@ -9119,7 +9151,7 @@ function RemarksManager({ showToast, onCount }) {
   return (
     <div id="field-remarks">
       <p className="text-sm font-medium text-gray-700">
-        Remarques pour vos futurs posts{" "}
+        Règles apprises : remarques pour vos futurs posts{" "}
         <span className="text-gray-400 font-normal">
           ({remarks?.length ?? 0}/{max})
         </span>
@@ -9134,7 +9166,17 @@ function RemarksManager({ showToast, onCount }) {
         <ul className="space-y-1.5 mb-2">
           {remarks.map((r) => (
             <li key={r.id} className="flex items-start justify-between gap-2 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700">
-              <span className="min-w-0 break-words">{r.text}</span>
+              <span className="min-w-0 break-words">
+                {r.text}
+                {migratable[r.id] && (
+                  <span className="block mt-1" data-testid="remark-migrate">
+                    <button type="button" disabled={!canMigrate} onClick={() => migrate(r.id)} title={canMigrate ? undefined : "Enregistrez d'abord vos modifications de réglages"} className="text-xs text-[#ff5a5f] hover:underline disabled:text-gray-300 disabled:no-underline">
+                      Déplacer vers {migratable[r.id].setting}
+                    </button>
+                    {migratable[r.id].note && <span className="text-[11px] text-gray-400 ml-2">{migratable[r.id].note}</span>}
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 onClick={() => remove(r.id)}
@@ -9148,6 +9190,7 @@ function RemarksManager({ showToast, onCount }) {
           {remarks.length === 0 && <li className="text-xs text-gray-400">Aucune remarque pour l'instant.</li>}
         </ul>
       )}
+      <SuspendedRemarks items={suspended} onDelete={removeSuspended} />
       <div className="flex flex-wrap gap-2">
         <input
           type="text"
@@ -9779,7 +9822,7 @@ function BillingView({ user, showToast, focus = null }) {
                       <p className="text-amber-700 bg-amber-50 rounded-lg px-2.5 py-2">Vous n&apos;auriez plus : {lost.join(", ")}.</p>
                     )}
                     {!gains.length && !lost.length && id === "essentiel" && (
-                      <ul className="space-y-1">{["15 posts par mois", "Profil de rédaction et publication sur profil", "Programmation et interactions LinkedIn"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
+                      <ul className="space-y-1">{["15 posts par mois", "Profil de rédaction et publication sur profil", "Programmation de vos publications"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
                     )}
                   </div>
                 );
@@ -13344,6 +13387,7 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
   const [pLoading, setPLoading] = useState(false);
   const [inter, setInter] = useState(null); // résumé des commentaires/réactions envoyés
   const [showEngage, setShowEngage] = useState(false);
+  const { features = {} } = useContext(EntreprisesCtx);
   const [commentsFor, setCommentsFor] = useState(null); // post dont on ouvre les commentaires
   const [social, setSocial] = useState(null); // compteurs réactions/commentaires du profil perso, via l'API v2
 
@@ -13783,15 +13827,15 @@ function StatsView({ v2 = false, linkedin, orgs, profile, drafts, showToast, onC
           <h3 className="font-semibold text-base flex items-center gap-2">
             <MessageSquare size={16} className="text-[#ff5a5f]" /> Commentaires et réactions
           </h3>
-          <button
+          {features.auto_engagement === true && <button
             onClick={() => setShowEngage((v) => !v)}
             className="text-xs bg-[#ff5a5f] hover:bg-[#f63d44] text-white font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
           >
             <ThumbsUp size={12} /> {showEngage ? "Masquer" : "Réagir ou commenter un post"}
-          </button>
+          </button>}
         </div>
 
-        {showEngage && (
+        {showEngage && features.auto_engagement === true && (
           <div className="mb-4">
             <EngageView embedded linkedin={linkedin} showToast={showToast} onConnect={onConnect} onSent={loadInter} />
           </div>
@@ -14170,7 +14214,7 @@ function OnboardingFirstPost({ fields, saving, showToast, onFinish, onBack, forC
 const ONBOARDING_STEPS = [
   { kind: "identity", stageId: "identity", short: "Vous", title: "Bienvenue ! Qui êtes-vous ?" },
   { kind: "company", stageId: "audience", short: "Vos sites", title: "Vos sites internet et votre entreprise" },
-  { kind: "lead", stageId: "leads", short: "Cible et leads", title: "Qui voulez-vous atteindre ?" },
+  { kind: "lead", stageId: "leads", short: "Votre cible", title: "Qui voulez-vous atteindre ?" },
   { kind: "voice", stageId: "voice", short: "Votre voix", title: "Votre façon d'écrire" },
   { kind: "where", stageId: null, short: "Où publier", title: "Où voulez-vous publier ?" }, // maquette 2 : profil, page entreprise facultative
   { kind: "firstpost", stageId: null, short: "Premier post", title: "Votre premier post" }, // écran final : le copilote écrit sous les yeux du client
@@ -14179,7 +14223,7 @@ const ONBOARDING_STEPS = [
 // Agence : un client est d'abord une entreprise (sa page LinkedIn) ; la personne éventuelle vient en dernier.
 const ONBOARDING_CLIENT_STEPS = [
   { kind: "company", stageId: "audience", short: "Entreprise", title: "Son entreprise" },
-  { kind: "lead", stageId: "leads", short: "Leads", title: "Qui veut-il atteindre ?" },
+  { kind: "lead", stageId: "leads", short: "Contacts", title: "Qui veut-il atteindre ?" },
   { kind: "voice", stageId: "voice", short: "Sa voix", title: "Sa façon d'écrire" },
   { kind: "page", stageId: null, short: "Page LinkedIn", title: "Sa page LinkedIn" },
   { kind: "firstpost", stageId: null, short: "Premier post", title: "Son premier post" },
@@ -14254,7 +14298,7 @@ function PublishWhereStep({ onBack, onNext, planAllowsOrg = true }) {
               <div className="min-w-0"><p className="text-lg font-extrabold">La page de mon entreprise</p><p className="text-[13px] text-[#6B5A70]">Facultatif · 1 page incluse en offre Pro</p></div>
               {state.orgConnected && <span className="ml-auto text-xs font-bold bg-[#e5f6ea] text-[#14602b] px-2.5 py-1.5 rounded-full">Connectée</span>}
             </div>
-            <p className="text-sm text-[#33415c] leading-relaxed">C&apos;est <strong>la marque</strong> qui parle : actualités, cas clients validés. Les commentaires de la page alimentent aussi votre base de leads.</p>
+            <p className="text-sm text-[#33415c] leading-relaxed">C&apos;est <strong>la marque</strong> qui parle : actualités, cas clients validés. Vous pouvez y répondre et suivre à la main les contacts qui comptent.</p>
             {state.orgConnected
               ? <p className="text-[13px] text-green-700 font-semibold mt-auto">{state.pages.length ? state.pages.map((x) => x.name).join(", ") : "Page connectée"}</p>
               : planAllowsOrg
@@ -14420,7 +14464,7 @@ function OnboardingRecap({ fields, user, linkedinConnected, pageConnected, onDon
     ["Votre entreprise", [texte(fields.companyName), texte(fields.website)].filter(Boolean).join(" · ")],
     ["Votre activité", texte(fields.businessDescription)],
     ["Votre cible", texte(fields.targetAudience)],
-    ["Un bon lead pour vous", texte(fields.leadIcp)],
+    ["Un bon contact pour vous", texte(fields.leadIcp)],
     ["Vos thématiques", texte(fields.themes)],
     ["Votre voix", [texte(fields.tone), texte(fields.styleNotes, 120)].filter(Boolean).join(" · ")],
     ["LinkedIn", [linkedinConnected ? "Profil connecté" : "Profil à connecter plus tard", pageConnected ? "Page connectée" : null].filter(Boolean).join(" · ")],
@@ -14509,6 +14553,12 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
     const v = String(value);
     set(key, (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).join(","));
   };
+
+  // Réglages d'écriture essentiels (niveau 1) : brouillon enregistré avec l'étape « Voix », jamais forcé s'il n'est pas touché
+  const [wpForm, setWpForm] = useState(() => initialWritingForm(profile?.writingProfile ?? null, profile?.tone));
+  const [wpDirty, setWpDirty] = useState(false);
+  const onWpChange = (nf) => { setWpForm(nf); setWpDirty(true); setFields((f) => ({ ...f, tone: toneFromWarmth(nf.warmth) })); };
+  const writingExtra = () => (wpDirty ? { writingProfile: writingFormToRaw(wpForm, fields.postLanguage) } : {});
 
   // Analyse du site internet : pré-remplit l'étape « entreprise » (et le reste du profil). Les champs déjà remplis à la main sont gardés.
   const [analyzing, setAnalyzing] = useState(false);
@@ -14658,7 +14708,14 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
       setSaving(false);
     }
   };
-  const advance = () => save(false); // une étape de questions : on enregistre puis on passe à la suivante
+  const advance = () => {
+    // une étape de questions : on enregistre puis on passe à la suivante
+    if (kind === "voice" && wpDirty) {
+      const check = validateWritingProfile(writingFormToRaw(wpForm, fields.postLanguage));
+      if (!check.ok) { showToast(`Réglages d'écriture : ${check.errors[0]}`); return; }
+    }
+    return save(false, kind === "voice" ? writingExtra() : null);
+  };
 
   const inputCls =
     "w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2456F]";
@@ -14926,11 +14983,11 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-1.5">{me("Votre cible sur LinkedIn", "Sa cible sur LinkedIn")}</label>
                 <input type="text" value={fields.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} placeholder="ex : dirigeants de PME industrielles 50-500 salariés, DAF, DSI" className={inputCls} data-testid="wizard-target" />
-                <p className="text-[11px] text-gray-400 mt-1">{me("Elle oriente vos posts et sert de point de départ pour repérer vos leads.", "Elle oriente ses posts et sert de point de départ pour repérer ses leads.")}</p>
+                <p className="text-[11px] text-gray-400 mt-1">{me("Elle oriente vos posts et sert de point de départ pour repérer vos contacts.", "Elle oriente ses posts et sert de point de départ pour repérer ses contacts.")}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 block mb-1.5">
-                  {me("Qu'est-ce qu'un bon lead pour vous ?", "Qu'est-ce qu'un bon lead pour lui ?")} <span className="text-gray-400 font-normal">(facultatif)</span>
+                  {me("Qu'est-ce qu'un bon contact pour vous ?", "Qu'est-ce qu'un bon contact pour lui ?")} <span className="text-gray-400 font-normal">(facultatif)</span>
                 </label>
                 <textarea
                   rows={3}
@@ -14940,16 +14997,16 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                   className={inputCls}
                   data-testid="wizard-leadicp"
                 />
-                <p className="text-[11px] text-gray-400 mt-1">Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Quand quelqu&apos;un commente votre page, l&apos;IA compare la personne à cette description et la note (excellent, bon, moyen, faible) dans votre base de leads. Aucun message n&apos;est envoyé.</p>
+                <p className="text-[11px] text-gray-400 mt-1">Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Elle sert de repère pour suivre vos contacts à la main. Aucun message n&apos;est envoyé.</p>
               </div>
             </div>
           )}
 
           {kind === "voice" && (
-            <div className="space-y-4">
+            <div className="space-y-4" data-testid="wizard-voice-step">
               <div>
                 <p className="text-sm font-medium text-gray-700 mb-1.5">{me("Le plus efficace : faire lire vos anciens posts à l'IA", "Le plus efficace : faire lire ses anciens posts à l'IA")}</p>
-                <p className="text-xs text-gray-400 mb-2">{me("Elle en tire votre ton, vos tournures et vos thèmes, puis s'en sert d'exemples à chaque post. Sans anciens posts, décrivez simplement votre style ci-dessous.", "Elle en tire son ton, ses tournures et ses thèmes, puis s'en sert d'exemples à chaque post. Sans anciens posts, décrivez simplement son style ci-dessous.")}</p>
+                <p className="text-xs text-gray-400 mb-2">{me("Elle en tire votre ton, vos tournures et vos thèmes, puis s'en sert d'exemples à chaque post. Sans anciens posts, réglez simplement votre style ci-dessous.", "Elle en tire son ton, ses tournures et ses thèmes, puis s'en sert d'exemples à chaque post. Sans anciens posts, décrivez simplement son style ci-dessous.")}</p>
                 <ImportPostsPanel
                   importedAt={profile?.styleImportedAt}
                   currentLanguage={fields.postLanguage}
@@ -14962,34 +15019,6 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1.5">
-                  {me("Mon mode d'écriture", "Son mode d'écriture")} <span className="text-gray-400 font-normal">(consignes pour l&apos;IA)</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={fields.styleNotes}
-                  onChange={(e) => set("styleNotes", e.target.value)}
-                  placeholder={"ex : je tutoie mon audience, pas d'emojis,\nphrases courtes, une anecdote en ouverture"}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1.5">
-                  {me("Vos thématiques favorites", "Ses thématiques favorites")} <span className="text-gray-400 font-normal">(séparées par des virgules)</span>
-                </label>
-                <input type="text" value={fields.themes} onChange={(e) => set("themes", e.target.value)} placeholder="ex : SEO, prospection LinkedIn, freelancing" className={inputCls} />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">Ton par défaut</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {TONES.map((t) => (
-                    <button type="button" key={t} onClick={() => set("tone", t)} className={chip(fields.tone === t)}>
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
                 <label className="text-sm font-medium text-gray-700 block mb-2">Langue de rédaction des posts</label>
                 <div className="flex flex-wrap gap-1.5">
                   {LANGUAGES.map((l) => (
@@ -14999,6 +15028,12 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                   ))}
                 </div>
                 <p className="text-[11px] text-gray-400 mt-1">Modifiable à chaque post. L&apos;interface reste en français.</p>
+              </div>
+              <WritingProfilePanel profile={profile?.writingProfile ?? null} language={fields.postLanguage} form={wpForm} onFormChange={onWpChange} essential variant="wizard" showToast={showToast} />
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-1.5">Longueur par défaut <span className="text-gray-400 font-normal">: {fields.defaultMaxChars} caractères</span></label>
+                <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#C2456F]" />
+                <p className="text-[11px] text-gray-400 mt-1">Réglage de départ, modifiable à chaque post.</p>
               </div>
             </div>
           )}
@@ -15028,7 +15063,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
         )}
 
         {!isFirstPost && (
-          <button type="button" onClick={() => save(true)} disabled={saving} className="text-xs text-gray-400 hover:text-gray-600 mt-4 block mx-auto">
+          <button type="button" onClick={() => save(true, validateWritingProfile(writingFormToRaw(wpForm, fields.postLanguage)).ok ? writingExtra() : null)} disabled={saving} className="text-xs text-gray-400 hover:text-gray-600 mt-4 block mx-auto">
             Passer la configuration (modifiable ensuite dans « Profil »)
           </button>
         )}
@@ -15944,6 +15979,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
 
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "team" && <TeamPanel showToast={showToast} />}
+        {section === "team" && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
         {section === "clients" && queueCounts["à valider"] + queueCounts.erreur > 0 && (
@@ -17702,13 +17738,13 @@ const PROFILE_STAGES = [
   },
   {
     id: "leads",
-    title: "Vos leads",
+    title: "Vos contacts",
     time: "1 min",
     icon: Users,
-    why: "Dites à qui vous voulez parler et ce qu'est un bon lead pour vous : vos posts visent la bonne cible, et les personnes qui commentent votre page sont comparées à cette description pour être notées dans votre base de leads.",
+    why: "Dites à qui vous voulez parler et ce qu'est un bon contact pour vous : vos posts visent la bonne cible, et cette description vous sert de repère pour suivre vos contacts.",
     items: [
       { label: "Sa cible sur LinkedIn", done: (f) => hasText(f.targetAudience) },
-      { label: "Ce qu'est un bon lead", bonus: true, done: (f) => hasText(f.leadIcp) },
+      { label: "Ce qu'est un bon contact", bonus: true, done: (f) => hasText(f.leadIcp) },
     ],
   },
   {
@@ -17719,7 +17755,7 @@ const PROFILE_STAGES = [
     why: "Cette étape parle de votre façon d'écrire, en tant que personne : c'est ce qui fait que vos posts vous ressemblent. Décrivez votre façon d'écrire, ou faites-la découvrir au copilote à partir de vos anciens posts : c'est l'étape qui change le plus le résultat.",
     items: [
       { label: "Vos thèmes favoris", done: (f) => hasText(f.themes) },
-      { label: "Vos consignes d'écriture", done: (f) => hasText(f.styleNotes) },
+      { label: "Vos réglages d'écriture", done: (f, ctx) => hasText(f.styleNotes) || Boolean(ctx?.hasWritingProfile) },
       { label: "Vos anciens posts importés", done: (f, c) => Boolean(c.styleImportedAt) },
       { label: "Une première remarque retenue", bonus: true, done: (f, c) => c.remarksCount > 0 },
     ],
@@ -18339,6 +18375,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                     <p className="text-xs text-gray-500">
                       Connecté{instagram.igUsername ? ` en tant que @${instagram.igUsername}` : ""}
                       {instagram.igName ? ` (${instagram.igName})` : ""}
+                      {instagram.jeton === "expire" && <span className="block text-red-600" data-testid="ig-jeton-expire">La connexion a expiré : reconnectez votre compte pour reprendre la publication.</span>}
                     </p>
                   ) : (
                     <p className="text-xs text-gray-400">Compte Business requis · publiez vos posts avec image sur Instagram</p>
@@ -18635,7 +18672,7 @@ function ThemeChooser({ themes, full, showToast, onClose, onStart, onMomentCreat
               <h3 className="text-xl font-extrabold">Une entreprise</h3>
               <p className="text-sm text-gray-700 leading-relaxed">Une société dont vous parlez sur LinkedIn. Vous donnez son site internet, le copilote le lit, vous confirmez.</p>
               <p className="text-[13px] text-gray-500 italic">Ex. : Atelier RH, mon cabinet, une société que je dirige aussi.</p>
-              <p className="text-[13px] text-gray-500">On vous demande : le site, la cible, le « bon lead », vos posts.</p>
+              <p className="text-[13px] text-gray-500">On vous demande : le site, la cible, le « bon contact », vos posts.</p>
               <button type="button" onClick={() => onStart("activity", copy)} data-testid="context-kind-activity" className="mt-auto self-start bg-[#d63b42] hover:bg-[#b3282f] text-white font-bold text-sm px-5 py-2.5 rounded-xl">Saisir le site internet</button>
             </div>
             <div className="border border-gray-200 rounded-2xl p-5 flex flex-col gap-2.5">
@@ -18835,7 +18872,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
           </button>
         );
       })}
-      <p className="mx-2.5 mt-2.5 mb-1 text-xs text-gray-500 leading-snug">{personal ? "Mêmes cinq étapes, questions adaptées : ni entreprise, ni cible commerciale." : "Rien n'est perdu par rapport au parcours actuel : site, cible, bon lead, anciens posts, analyse."}</p>
+      <p className="mx-2.5 mt-2.5 mb-1 text-xs text-gray-500 leading-snug">{personal ? "Mêmes cinq étapes, questions adaptées : ni entreprise, ni cible commerciale." : "Rien n'est perdu par rapport au parcours actuel : site, cible, bon contact, anciens posts, analyse."}</p>
     </div>
   );
   const card = "bg-white border border-gray-100 rounded-2xl p-5";
@@ -18918,7 +18955,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <>
                 <div>
                   <h1 className="text-2xl font-extrabold">{personal ? "Votre audience" : "Cible et leads"}</h1>
-                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon lead ? Les commentaires de vos posts sont notés par rapport à lui."}</p>
+                  <p className="text-sm text-gray-500 mt-1">{personal ? "À qui parlez-vous quand vous parlez de ce sujet ? Une phrase suffit." : "À qui parlez-vous, et qu'est-ce qu'un bon contact ? Cette description vous sert de repère pour suivre vos contacts."}</p>
                 </div>
                 <div>
                   <label className={lbl}>{personal ? "Votre audience" : "Cible sur LinkedIn"}</label>
@@ -18927,7 +18964,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
                 </div>
                 {!personal && (
                   <div>
-                    <label className={lbl}>Qu&apos;est-ce qu&apos;un bon lead pour cette entreprise ? <span className="font-normal text-gray-400">(facultatif)</span></label>
+                    <label className={lbl}>Qu&apos;est-ce qu&apos;un bon contact pour cette entreprise ? <span className="font-normal text-gray-400">(facultatif)</span></label>
                     <textarea rows={3} value={f.leadIcp} onChange={(e) => set("leadIcp", e.target.value)} placeholder="DRH ou dirigeant d'une PME de 20 à 200 salariés, qui parle de marque employeur ou pose une question sur l'offre" className={inputCls} data-testid="context-leadicp" />
                     <p className={exCls}>Fonction, taille d&apos;entreprise, secteur, signaux d&apos;intérêt. Quand quelqu&apos;un commente un post publié pour cette entreprise, l&apos;IA le compare à cette description et à la cible, et le note. Aucun message n&apos;est envoyé.</p>
                   </div>
@@ -19010,7 +19047,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
           {step === "about" && !personal && (
             <>
               <div className={card}><p className={sideTitle}>Ce que le copilote comprend</p><p className="text-[13px] text-gray-700 leading-relaxed">{f.name && f.businessDescription ? `« ${f.name} : ${f.businessDescription.slice(0, 160)}${f.businessDescription.length > 160 ? "…" : ""} »` : "Il se complète en direct à mesure que vous écrivez."}</p></div>
-              <div className={card}><p className={sideTitle}>Étape 3 : cible et leads</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon lead ? ». Les commentaires de vos posts sont notés par rapport à lui.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
+              <div className={card}><p className={sideTitle}>Étape 3 : votre cible</p><p className="text-[13px] text-gray-700 leading-relaxed">La cible (pré-remplie par l&apos;analyse du site) et « Qu&apos;est-ce qu&apos;un bon contact ? ». Cette description vous sert de repère pour suivre vos contacts.<br /><br /><em>Ex. : DRH et dirigeants de PME de 50 à 500 salariés.</em></p></div>
             </>
           )}
           {step === "about" && personal && (
@@ -19024,7 +19061,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
               <div className={card}><p className={sideTitle}>Étape 3 : votre audience</p><p className="text-[13px] text-gray-700 leading-relaxed">Votre réseau, d&apos;autres indépendants, d&apos;anciens collègues ? Une phrase suffit.</p></div>
             </>
           )}
-          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon lead » sert à noter les personnes qui commentent."}</p></div>}
+          {step === "target" && <div className={card}><p className={sideTitle}>À quoi ça sert</p><p className="text-[13px] text-gray-700 leading-relaxed">{personal ? "Le copilote adapte le ton et les exemples à ceux qui vous lisent." : "La cible oriente vos posts ; le « bon contact » vous sert de repère pour suivre vos contacts."}</p></div>}
           {step === "voice" && <div className={card}><p className={sideTitle}>À savoir</p><p className="text-[13px] text-gray-700 leading-relaxed">Vos anciens posts valent pour toutes vos thématiques. La ligne éditoriale{!personal ? " et la voix de la marque" : ""} sont propres à celle-ci.</p></div>}
           {step === "data" && (id || isMain) && (
             <div className={card} data-testid="theme-engine">
@@ -19039,7 +19076,7 @@ function ThemeWizard({ wiz, theme, themes, profile, showToast, onClose, onChange
 }
 
 // Mon profil (maquette 11) : une page à part entière, avec des cartes. Les formulaires détaillés restent accessibles par « Modifier ».
-const PROFILE_STAGE_FIELD = { identity: "name", audience: "companyName", leads: "targetAudience", voice: "styleNotes", sources: "knowledge", rhythm: "publishDays" };
+const PROFILE_STAGE_FIELD = { identity: "name", audience: "companyName", leads: "targetAudience", voice: "writingProfile", sources: "knowledge", rhythm: "publishDays" };
 const DAY_NAMES = { 1: "lundi", 2: "mardi", 3: "mercredi", 4: "jeudi", 5: "vendredi", 6: "samedi", 7: "dimanche", lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
 const THEME_COMPLETENESS = [
   { label: "une description", done: (t) => Boolean(t.description) },
@@ -19321,10 +19358,26 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
     requireValidation: profile?.requireValidation ?? true,
     autoPublishThreshold: profile?.autoPublishThreshold ?? null,
   });
+  // Réglages avancés de rédaction : brouillon dans ce formulaire, enregistré avec tout le reste par le même bouton
+  const [wpForm, setWpForm] = useState(() => initialWritingForm(profile?.writingProfile ?? null, profile?.tone));
+  const [wpDirty, setWpDirty] = useState(false);
+  const [wpReset, setWpReset] = useState(false); // « Réinitialiser » : à l'enregistrement, le profil de rédaction est retiré
+  const [remarksKey, setRemarksKey] = useState(0); // incrémenté quand des remarques sont suspendues ou restaurées
+  const onWpChange = (nf) => { setWpForm(nf); setWpDirty(true); setWpReset(false); setFields((f) => ({ ...f, tone: toneFromWarmth(nf.warmth) })); };
+  // Une remarque déplacée vers un réglage modifie le profil côté serveur : on le relit pour que l'écran ne l'écrase pas à l'enregistrement
+  const onProfileChanged = async () => {
+    try {
+      const d = await readJson(await fetch("/api/profile"));
+      if (d.profile) { onSaved(d.profile); setWpForm(initialWritingForm(d.profile.writingProfile ?? null, d.profile.tone)); setWpDirty(false); setWpReset(false); }
+    } catch {}
+  };
+  const onWpReset = () => { setWpForm(initialWritingForm(null, null)); setWpDirty(false); setWpReset(true); };
+  // Lignes du style déduit qui contredisent un réglage (ou que le code garantit déjà) : ignorées à la rédaction, signalées ici
+  const droppedNotes = (() => { const raw = writingFormToRaw(wpForm, fields.postLanguage); return wpDirty || profile?.writingProfile ? filterFreeNotes(fields.styleNotes, raw).dropped : []; })();
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [counts, setCounts] = useState({ knowledge: 0, remarks: 0 }); // alimentent l'indicateur du parcours
-  const ctx = { knowledgeCount: counts.knowledge, remarksCount: counts.remarks, styleImportedAt: profile?.styleImportedAt, linkedin };
+  const ctx = { knowledgeCount: counts.knowledge, remarksCount: counts.remarks, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) || wpDirty };
   const progress = PROFILE_STAGES.map((st) => stageProgress(st, fields, ctx));
   const strength = profileStrength(fields, ctx);
   // On ouvre la première étape à compléter (parcours progressif) ; un lien « Compléter » ouvre l'étape du champ visé
@@ -19335,7 +19388,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
       name: profile?.name ?? "", headline: profile?.headline ?? "", companyName: profile?.companyName ?? "", expertise: profile?.expertise ?? "",
       businessDescription: profile?.businessDescription ?? "", targetAudience: profile?.targetAudience ?? "", market: profile?.market ?? "", commGoals: profile?.commGoals ?? "",
       themes: profile?.themes ?? "", styleNotes: profile?.styleNotes ?? "", editorialNote: profile?.editorialNote ?? "", publishDays: profile?.publishDays ?? "",
-    }, { knowledgeCount: 0, remarksCount: 0, styleImportedAt: profile?.styleImportedAt, linkedin }).status !== "done");
+    }, { knowledgeCount: 0, remarksCount: 0, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) }).status !== "done");
     return first === -1 ? 0 : first;
   });
   const stage = PROFILE_STAGES[stageIdx];
@@ -19411,6 +19464,14 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
 
   // Enregistre le profil ; renvoie true si l'enregistrement a réussi
   const persist = async () => {
+    // Réglages de rédaction : envoyés seulement s'ils ont été touchés (jamais de profil forcé à chaque enregistrement)
+    let wpExtra = {};
+    if (wpReset) wpExtra = { writingProfile: null };
+    else if (wpDirty) {
+      const check = validateWritingProfile(writingFormToRaw(wpForm, fields.postLanguage));
+      if (!check.ok) { showToast(`Réglages de rédaction : ${check.errors[0]}`); return false; }
+      wpExtra = { writingProfile: writingFormToRaw(wpForm, fields.postLanguage) };
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -19418,13 +19479,18 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...fields,
+          ...wpExtra,
           postsPerWeek: (fields.publishDays ?? "").split(",").filter(Boolean).length || null,
         }),
       });
       const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Erreur");
       onSaved(data.profile);
-      showToast("Profil enregistré ✓");
+      setWpDirty(false);
+      setWpReset(false);
+      const rc = data.remarkChanges;
+      if (rc?.suspended?.length || rc?.restored?.length) setRemarksKey((k) => k + 1);
+      showToast(rc?.suspended?.length ? `Profil enregistré ✓ · ${rc.suspended.length} remarque${rc.suspended.length > 1 ? "s" : ""} remplacée${rc.suspended.length > 1 ? "s" : ""} par vos réglages` : "Profil enregistré ✓");
       return true;
     } catch (err) {
       showToast(err.message);
@@ -19590,13 +19656,13 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                 </div>
               )}
 
-              {/* Leads : la cible et ce qui fait un bon lead (la note des leads de la page s'appuie dessus) */}
+              {/* Contacts : la cible et ce qui fait un bon contact (repère pour le suivi manuel) */}
               {stage.id === "leads" && (
                 <div className="space-y-4">
                   <ProfileField id="field-targetAudience" label="Cible sur LinkedIn" why="Un post écrit pour « tout le monde » ne touche personne. Précisez la fonction et le secteur de ceux que vous voulez atteindre." example="DRH et directeurs de la communication d'ETI industrielles">
                     <input type="text" value={fields.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} placeholder="ex : dirigeants de PME, DAF, DSI" className={input} />
                   </ProfileField>
-                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon lead" hint="(facultatif)" why="Quand quelqu'un commente votre page, l'IA compare la personne à cette description et la note dans votre base de leads : fonction, taille d'entreprise, secteur, signaux d'intérêt." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
+                  <ProfileField id="field-leadIcp" label="Ce qu'est un bon contact" hint="(facultatif)" why="La personne que vous aimeriez voir devenir cliente : fonction, taille d'entreprise, secteur, signaux d'intérêt. Elle sert de repère pour suivre vos contacts." example="DRH ou dirigeant de PME de 20 à 200 salariés qui parle de recrutement, ou qui pose une question sur l'offre">
                     <textarea rows={3} value={fields.leadIcp} onChange={(e) => set("leadIcp", e.target.value)} maxLength={800} placeholder="ex : DRH de PME qui cherchent à développer leur marque employeur" className={input} />
                   </ProfileField>
                 </div>
@@ -19604,37 +19670,8 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
 
               {/* 3 · Votre voix */}
               {stage.id === "voice" && (
-                <div className="space-y-4">
-                  <ProfileField label="Thématiques favorites" hint="(séparées par des virgules, la première compte le plus)" why="Ce sont vos sujets de prédilection : le copilote y puise ses idées en priorité." example="SEO, prospection LinkedIn, freelancing">
-                    <input type="text" value={fields.themes} onChange={(e) => set("themes", e.target.value)} placeholder="ex : SEO, prospection LinkedIn, freelancing" className={input} />
-                  </ProfileField>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <ProfileField label="Langue de rédaction des posts" why="Langue des posts générés par l'IA, modifiable à chaque post. L'interface reste en français.">
-                      <div className="flex flex-wrap gap-1.5">
-                        {LANGUAGES.map((l) => (
-                          <button type="button" key={l.code} onClick={() => set("postLanguage", l.code)} className={chipCls(fields.postLanguage === l.code)}>
-                            {l.label}
-                          </button>
-                        ))}
-                      </div>
-                    </ProfileField>
-                    <ProfileField label="Ton par défaut" why="Le registre de départ de vos posts. Chaque post peut en changer.">
-                      <div className="flex flex-wrap gap-1.5">
-                        {TONES.map((t) => (
-                          <button type="button" key={t} onClick={() => set("tone", t)} className={chipCls(fields.tone === t)}>
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    </ProfileField>
-                  </div>
-                  <ProfileField id="field-styleNotes" label="Mon mode d'écriture" hint="(consignes pour l'IA)" why="Vos règles d'écriture, appliquées à chaque post. Soyez concret : une consigne vérifiable vaut mieux qu'un adjectif." example="Je tutoie mon audience, phrases courtes, pas d'émojis, une question pour finir">
-                    <textarea rows={3} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="ex : je tutoie mon audience, pas d'emojis, phrases courtes" className={input} />
-                  </ProfileField>
-                  <ProfileField label="Longueur par défaut" hint={`: ${fields.defaultMaxChars} caractères`} why="Réglage de départ, modifiable à chaque post.">
-                    <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
-                  </ProfileField>
-                  <div className="pt-1 space-y-4">
+                <div className="space-y-5" data-testid="profile-voice-stage">
+                  <div className="space-y-3">
                     <p className="text-xs text-gray-500">
                       <strong className="text-gray-700">Le plus efficace :</strong> faire découvrir votre style à partir de vos anciens posts, plutôt que de le décrire.
                     </p>
@@ -19653,8 +19690,34 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                         } catch {}
                       }}
                     />
-                    <RemarksManager showToast={showToast} onCount={(n) => setCounts((c) => ({ ...c, remarks: n }))} />
                   </div>
+                <ProfileField label="Langue de rédaction des posts" why="Langue des posts générés par l'IA, modifiable à chaque post. L'interface reste en français.">
+                  <div className="flex flex-wrap gap-1.5">
+                    {LANGUAGES.map((l) => (
+                      <button type="button" key={l.code} onClick={() => set("postLanguage", l.code)} className={chipCls(fields.postLanguage === l.code)}>
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </ProfileField>
+                  <ProfileField label="Thématiques favorites" hint="(séparées par des virgules, la première compte le plus)" why="Ce sont vos sujets de prédilection : le copilote y puise ses idées en priorité." example="SEO, prospection LinkedIn, freelancing">
+                    <input type="text" value={fields.themes} onChange={(e) => set("themes", e.target.value)} placeholder="ex : SEO, prospection LinkedIn, freelancing" className={input} />
+                  </ProfileField>
+                  <WritingProfilePanel profile={profile?.writingProfile ?? null} language={fields.postLanguage} form={wpForm} onFormChange={onWpChange} onReset={wpReset ? undefined : onWpReset} showToast={showToast} />
+                  <ProfileField label="Longueur par défaut" hint={`: ${fields.defaultMaxChars} caractères`} why="Réglage de départ, modifiable à chaque post.">
+                    <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
+                  </ProfileField>
+                  <RemarksManager showToast={showToast} refreshKey={remarksKey} canMigrate={!wpDirty && !wpReset} onMigrated={onProfileChanged} onCount={(n) => setCounts((c) => ({ ...c, remarks: n }))} />
+                  <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
+                    <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
+                    <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>
+                    <textarea rows={4} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="Rien pour l'instant. Importez vos anciens posts ci-dessus pour le remplir." className={input} />
+                    {droppedNotes.length > 0 && (
+                      <ul className="mt-2 space-y-1" data-testid="dropped-notes">
+                        {droppedNotes.map((d) => <li key={d.line} className="text-xs text-gray-500"><span className="line-through">{d.line}</span> <span className="ml-1 text-[11px] bg-gray-100 rounded-full px-2 py-0.5">{d.reason}</span></li>)}
+                      </ul>
+                    )}
+                  </details>
                 </div>
               )}
 
@@ -20656,6 +20719,8 @@ export default function Home() {
   const [pair, setPair] = useState(null); // [{ target, result, history }] une fois générées
   const [pairTab, setPairTab] = useState(0);
   const [profile, setProfile] = useState(null);
+  // Disponibilité réelle des fonctions soumises à la passerelle de conformité (calculée côté serveur par featureEnabled) ; absent = indisponible.
+  const [features, setFeatures] = useState({});
   // Plusieurs thématiques : « Mon activité » est celle du profil, les autres viennent de /api/contexts
   const [contexts, setContexts] = useState([]);
   const [activeContextId, setActiveContextId] = useState(null); // null = mon activité
@@ -20855,6 +20920,7 @@ export default function Home() {
     fetch("/api/profile")
       .then((r) => r.json())
       .then((d) => {
+        setFeatures(d.features ?? {});
         if (!d.profile) return;
         setProfile(d.profile);
         // Pré-remplissage du générateur depuis le profil
@@ -22132,8 +22198,8 @@ export default function Home() {
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
         { id: "history", label: "Posts", icon: History, badge: drafts.length || null, group: "Piloter" },
-        { id: "engage", label: "Interagir", icon: ThumbsUp, group: "Piloter" },
-        { id: "leads", label: "Leads", icon: Users, group: "Piloter" },
+        { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
+        { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
         { id: "profile", label: "Profil du client", icon: UserRound, group: "Client" },
@@ -22148,8 +22214,8 @@ export default function Home() {
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
         { id: "history", label: "Mes posts", icon: History, badge: drafts.length || null, group: "Piloter" },
-        { id: "engage", label: "Interagir", icon: ThumbsUp, group: "Piloter" },
-        { id: "leads", label: "Leads", icon: Users, group: "Piloter" },
+        { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
+        { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
         ...(user.plan === "agence"
@@ -22192,13 +22258,13 @@ export default function Home() {
     repurpose: "Seconde vie d'un contenu",
     create: "Créer un post",
     history: "Mes posts",
-    engage: v2Shell ? "Réponses à traiter" : "Interagir sur LinkedIn",
+    engage: v2Shell ? "Réponses à traiter" : (features.auto_engagement === true ? "Interagir sur LinkedIn" : "Commentaires"),
     campaigns: "Campagnes",
     datalake: v2Shell ? "Mes sources" : "Datalake éditorial",
     interview: "Interview guidée",
     events: "Événements",
     stats: v2Shell ? "Mes résultats" : "Statistiques",
-    ...(v2Shell ? { copilot: "Mon copilote", leads: "Leads" } : {}),
+    ...(v2Shell ? { copilot: "Mon copilote", leads: "Contacts" } : { leads: "Contacts" }),
     billing: "Abonnement",
     profile: "Mon profil",
     themes: "Mes thématiques",
@@ -22347,7 +22413,7 @@ export default function Home() {
   // overflow-x-clip et non -hidden : hidden ferait de la racine un conteneur de défilement et
   // casserait position: sticky (barre latérale, barres d'actions).
   return (
-    <EntreprisesCtx.Provider value={{ contexts, moments, activeContextId, activeContext, chooseContext }}>
+    <EntreprisesCtx.Provider value={{ contexts, moments, activeContextId, activeContext, chooseContext, features }}>
     <div className={`min-h-screen flex overflow-x-clip ${v2Shell ? "app-v2" : ""}`}>
       <MaintenanceBanner />
       {/* Tutoriel de première connexion */}
@@ -24691,7 +24757,7 @@ export default function Home() {
           payload={sharePayload}
           activeContextId={activeContextId}
           showToast={showToast}
-          onEngage={(u) => { setEngagePost(u); setEngageComment(""); closeShare("engage"); }}
+          canEngage={features.auto_engagement === true} onEngage={(u) => { setEngagePost(u); setEngageComment(""); closeShare("engage"); }}
           onWrite={(data) => { setSource(data); setSourceMode("link"); setGenMode("single"); closeShare("create"); showToast("Matière chargée ✓"); }}
           onGoDatalake={() => closeShare("datalake")}
           onDone={() => closeShare("dashboard")}
@@ -24699,7 +24765,11 @@ export default function Home() {
       ) : view === "engage" ? (
         <>
         {v2Shell && <CommentsToHandleV2 drafts={drafts} linkedin={linkedin} orgs={orgs} userKey={user?.id ?? user?.email} onReply={(d) => setCommentsDraft(d)} onGoConnections={() => setView("connections")} />}
+        {features.auto_engagement === true ? (
         <EngageView linkedin={linkedin} showToast={showToast} onConnect={() => setView("connections")} initialPost={engagePost} initialComment={engageComment} initialQuote={engageQuote} onPostUsed={() => { setEngagePost(""); setEngageComment(""); setEngageQuote(""); }} />
+        ) : (
+        <p className="max-w-5xl mx-auto px-6 pt-4 text-sm text-gray-600" data-testid="engage-off">Réagir ou commenter les publications d&apos;autres personnes n&apos;est pas disponible pour le moment. Pour répondre à un commentaire reçu sous l&apos;un de vos posts, ouvrez ce post dans « Mes posts ».</p>
+        )}
         </>
       ) : view === "stats" ? (
         <StatsView v2={v2Shell} linkedin={linkedin} orgs={orgs} profile={profile} drafts={drafts} showToast={showToast} onConnect={() => setView("connections")} />

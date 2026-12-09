@@ -59,3 +59,4 @@ test("le plan du site retire les adresses qui redirigent, et seulement elles", (
   const s = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
   assert.match(s, /PAGES\.filter\(\(\[path\]\) => !cibleRedirection\(path, ouvertures\)\)/);
 });
+

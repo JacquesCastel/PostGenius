@@ -107,7 +107,8 @@ model User {
   postLanguage    String  @default("fr") // langue de génération des posts (fr, en, es, de, it, pt, nl)
   styleExamples   String? // JSON : 3 posts types de l'auteur (import de ses anciens posts), servent d'exemples de voix
   styleImportedAt DateTime? // date du dernier import d'anciens posts
-  styleNotes      String? // consignes libres : tutoiement, emojis, longueur de phrases...
+  styleNotes      String? // consignes libres + bloc compilé du profil de rédaction (lib/writingProfile/store.js) : lu tel quel par le moteur
+  writingProfile  Json? // profil de rédaction avancé (source de vérité du bloc compilé), voir docs/writing-profile
   defaultMaxChars Int? // longueur par défaut des posts
   onboardedAt     DateTime? // null = doit passer par l'onboarding en étapes
 
@@ -182,6 +183,7 @@ model User {
   // --- Copilote éditorial ---
   editorialPillars   EditorialPillar[]
   postRemarks        PostRemark[]
+  postRemarksSuspended PostRemarkSuspended[]
   remarkSuggestions  RemarkSuggestion[]
   languageElements   LanguageElement[]
   languageProposals  LanguageProposal[]
@@ -211,6 +213,8 @@ model Agency {
   // Cloisonnement : si vrai, un collaborateur (non propriétaire) ne voit que les clients qui lui sont affectés (ClientAccess)
   // Par défaut (nouvelles agences) : cloisonné, chacun ne voit que les clients qui lui sont affectés ; les agences existantes gardent leur réglage
   restrictClients Boolean @default(true)
+  // Profil de rédaction maître de l'agence : { version, profile, locks, updatedAt } (lib/writingProfile/master.js). Les clients en héritent à la création.
+  writingMaster   Json?
   accesses        ClientAccess[]
   notifications   AgencyNotification[]
 }
@@ -789,6 +793,22 @@ model PostRemark {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// Remarque suspendue : elle contredit (ou répète) un réglage structuré du profil de rédaction (lib/writingProfile/conflicts.js).
+// Déplacée hors de PostRemark pour que le moteur de génération ne la voie plus, restaurée si le réglage change (lib/remarkRules.js).
+model PostRemarkSuspended {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text             String
+  decision         String // conflict | redundant
+  path             String // réglage concerné (ex : emoji, persona.voice)
+  reason           String // motif affiché (« Remplacée par votre réglage Niveau 1 · Emojis »)
+  originalCreatedAt DateTime // date de la remarque d'origine (conservée à la restauration)
+  suspendedAt      DateTime @default(now())
+
+  @@index([userId, suspendedAt])
 }
 
 // Suggestion de remarque déduite des modifications que l'utilisateur apporte aux posts

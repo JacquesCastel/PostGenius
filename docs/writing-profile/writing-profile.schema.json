@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vercea.app/schemas/writing-profile-1.json",
+  "title": "WritingProfile",
+  "description": "Profil de rédaction (réglages éditoriaux). La validation faisant foi est lib/writingProfile/schema.js ; ce fichier documente le format et est contrôlé par un test.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "language": { "enum": ["fr", "en", "es", "de", "it", "pt", "nl", "ar", "pl"] },
+    "tone": { "type": "object", "additionalProperties": false, "properties": { "warmth": { "type": "integer", "minimum": 0, "maximum": 4, "description": "0 institutionnel et analytique, 2 équilibré, 4 incarné et conversationnel" } } },
+    "persona": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "voice": { "enum": ["je", "nous", "tierce"] }, "address": { "enum": ["tu", "vous"] }, "entityName": { "type": "string", "maxLength": 80 }, "authorRole": { "type": "string", "maxLength": 80 } },
+      "if": { "properties": { "voice": { "const": "tierce" } }, "required": ["voice"] }, "then": { "required": ["entityName"] }
+    },
+    "emoji": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "policy": { "enum": ["none", "symbols", "moderate"] }, "symbolsAllowed": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 2 }, "default": ["→", "•"] }, "maxPerPost": { "type": "integer", "minimum": 0, "maximum": 6, "default": 2 } }
+    },
+    "typography": { "type": "object", "additionalProperties": false, "properties": { "frenchStrict": { "type": "boolean", "default": false }, "allowEmDash": { "type": "boolean", "default": false } } },
+    "orthography": {
+      "type": "array", "maxItems": 50,
+      "items": { "type": "object", "required": ["write", "neverWrite"], "additionalProperties": false, "properties": { "write": { "type": "string", "maxLength": 60 }, "neverWrite": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string", "maxLength": 60 } }, "caseSensitive": { "type": "boolean", "default": true } } }
+    },
+    "hashtags": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "mode": { "enum": ["free", "closedList", "none"] }, "list": { "type": "array", "maxItems": 30, "items": { "type": "string", "pattern": "^#[\\p{L}\\p{N}_]+$" } }, "max": { "type": "integer", "minimum": 0, "maximum": 10, "default": 3 }, "position": { "enum": ["end", "none"] } }
+    },
+    "closing": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "style": { "enum": ["reflectiveQuestion", "conclusiveStatement", "resourcePointer"] }, "resourceLabel": { "type": "string", "maxLength": 120 } },
+      "if": { "properties": { "style": { "const": "resourcePointer" } }, "required": ["style"] }, "then": { "required": ["resourceLabel"] }
+    },
+    "sourcing": { "type": "object", "additionalProperties": false, "properties": { "strict": { "type": "boolean", "default": false } } },
+    "length": { "type": "object", "additionalProperties": false, "properties": { "defaultMaxChars": { "type": "integer", "minimum": 300, "maximum": 3000 } } },
+    "bannedPhrases": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 80 } },
+    "freeNotes": { "type": "string", "maxLength": 1500 },
+    "inheritance": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "templateId": { "type": ["string", "null"] },
+        "templateVersion": { "type": ["integer", "null"] },
+        "locks": { "type": "object", "description": "Chemin de champ (section ou section.champ) vers l'état du verrou", "additionalProperties": { "enum": ["locked", "suggested", "free"] } },
+        "overrides": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

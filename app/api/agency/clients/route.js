@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { reconcileRemarks } from "@/lib/remarkRules";
+import { asMaster, deriveClientProfile, withWritingProfile } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope, MAX_AGENCY_CLIENTS } from "@/lib/agency";
 import { notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
@@ -74,7 +76,7 @@ export async function POST(req) {
         targetAudience:      targetAudience?.trim()       || null,
         tone:                tone?.trim()                 || "Professionnel",
         themes:              themes?.trim()               || null,
-        styleNotes:          styleNotes?.trim()           || null,
+        styleNotes:          styleNotes?.trim()           || null, // notes libres ; le profil de rédaction se pose ensuite via /api/profile
         plan: "agence",
         agencyId: auth.agencyId,
         // Création guidée : le profil est complété ensuite avec le parcours d'onboarding, dans l'espace du client
@@ -83,6 +85,17 @@ export async function POST(req) {
       },
       select: { id: true, name: true, email: true, companyName: true, headline: true, createdAt: true },
     });
+
+    // Profil de rédaction maître de l'agence : copié dans le nouvel espace (puis lien de traçabilité). Jamais bloquant pour la création.
+    try {
+      const ag = await prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { writingMaster: true } });
+      if (ag?.writingMaster) {
+        const wp = deriveClientProfile(asMaster(auth.agencyId, ag.writingMaster));
+        const upd = withWritingProfile({ styleNotes: styleNotes?.trim() || null }, wp);
+        await prisma.user.update({ where: { id: client.id }, data: upd });
+        await reconcileRemarks(client.id, { profile: upd.writingProfile });
+      }
+    } catch (e) { console.error("Profil de rédaction maître non copié:", e); }
 
     // Le collaborateur qui crée un client y est affecté (utile quand l'agence cloisonne ses clients)
     if (auth.role !== "owner") await prisma.clientAccess.create({ data: { agencyId: auth.agencyId, clientId: client.id, memberId: auth.userId } });

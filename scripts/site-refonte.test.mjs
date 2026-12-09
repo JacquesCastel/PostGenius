@@ -1,0 +1,251 @@
+// Refonte du site commercial (branche feature/vercea-commercial-website-v2) : isolation et socle (lot S0), accueil (lot S1).
+// Lancer : node --test scripts/site-refonte.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { previewActif, siteV2Actif, ouvert } from "../lib/sitePreview.js";
+import { pagesOuvertes, navEntete, colonnesPied, pagesPlanDuSite, pourQui } from "../lib/siteNav.js";
+import { accueilV3Ouvert, accueilV2Ouvert } from "../lib/siteAccueil.js";
+import { consultantsOuvert, demosOuvert, entreprisesOuvert } from "../lib/siteNouvellesPages.js";
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const liens = (nav) => nav.map(([h]) => h);
+
+test("sans interrupteur : rien de nouveau n'est ouvert, le site est celui d'avant", () => {
+  assert.equal(previewActif({}), false);
+  assert.equal(siteV2Actif({}), false);
+  assert.equal(accueilV3Ouvert({}), false);
+  assert.equal(accueilV2Ouvert({}), false);
+  assert.equal(consultantsOuvert({}) || demosOuvert({}) || entreprisesOuvert({}), false);
+  const o = pagesOuvertes({ env: {} });
+  assert.deepEqual(liens(navEntete(o)), ["/fonctionnalites", "/tarifs", "/blog", "/contact"]);
+  assert.deepEqual(pagesPlanDuSite(o), []);
+  // un interrupteur propre ne change pas la navigation d'avant tant que le nouveau site n'est pas actif
+  assert.deepEqual(liens(navEntete(pagesOuvertes({ env: { SITE_CONSULTANTS: "1" } }))), ["/fonctionnalites", "/tarifs", "/blog", "/contact"]);
+});
+
+test("SITE_PREVIEW et SITE_V2 ouvrent tout le nouveau site ; seul SITE_V2 est la mise en production", () => {
+  for (const env of [{ SITE_PREVIEW: "1" }, { SITE_V2: "1" }]) {
+    assert.equal(siteV2Actif(env), true);
+    assert.equal(accueilV3Ouvert(env), true);
+    assert.ok(consultantsOuvert(env) && demosOuvert(env) && entreprisesOuvert(env));
+  }
+  assert.equal(previewActif({ SITE_V2: "1" }), false, "SITE_V2 ne rend pas le site non indexable");
+  assert.equal(ouvert({ SITE_DEMOS: "1" }, "SITE_DEMOS"), true);
+  assert.equal(ouvert({ SITE_DEMOS: "0" }, "SITE_DEMOS"), false);
+});
+
+test("navigation de la refonte : Produit · Pour qui · Démonstrations · Preuves · Tarifs · Blog · Contact ; Expert, Agence, Entreprise dans cet ordre", () => {
+  const o = pagesOuvertes({ env: { SITE_V2: "1" }, aPropos: undefined });
+  const nav = navEntete({ ...o, apropos: false });
+  assert.deepEqual(liens(nav), ["/produit", "/consultants-experts", "/demonstrations", "/preuves", "/tarifs", "/blog", "/contact"]);
+  const pq = nav[1];
+  assert.equal(pq[1], "Pour qui");
+  assert.deepEqual(pq[2], [["/consultants-experts", "Expert"], ["/agences", "Agence"], ["/entreprises", "Entreprise"]]);
+  assert.deepEqual(pourQui({ consultants: false, agences: true, entreprises: false }), [["/agences", "Agence"]]);
+});
+
+test("le plan du site et le pied de page n'annoncent que les pages ouvertes", () => {
+  const o = pagesOuvertes({ env: { SITE_V2: "1" } });
+  const plan = pagesPlanDuSite(o).map(([h]) => h);
+  for (const h of ["/consultants-experts", "/agences", "/entreprises", "/demonstrations"]) assert.ok(plan.includes(h), h);
+  assert.ok(!pagesPlanDuSite(pagesOuvertes({ env: {} })).length);
+  const c = colonnesPied(o).produit.map(([h]) => h);
+  assert.ok(c.includes("/consultants-experts") && c.includes("/demonstrations"));
+});
+
+test("prévisualisation non indexable : robots.txt, plan du site vide, balise robots, aucun effet sur la production sans interrupteur", () => {
+  assert.match(read("app/robots.js"), /if \(previewActif\(\)\) return \{ rules: \[\{ userAgent: "\*", disallow: "\/" \}\] \}/);
+  assert.match(read("app/sitemap.js"), /if \(previewActif\(\)\) return \[\]/);
+  assert.match(read("app/layout.js"), /previewActif\(\) \? \{ robots: \{ index: false/);
+  assert.match(read("Caddyfile.preview.exemple"), /X-Robots-Tag "noindex/);
+  assert.match(read("Caddyfile.preview.exemple"), /basic_auth/);
+});
+
+test("l'instance de prévisualisation est isolée de la production", () => {
+  const c = read("docker-compose.preview.yml");
+  assert.match(c, /name: postgenius-preview/);
+  assert.match(c, /env_file: \.env\.preview/);
+  assert.match(c, /SITE_PREVIEW: "1"/);
+  assert.doesNotMatch(c, /\.\/data:/, "pas de volume de données partagé avec la production");
+  assert.match(c, /services:\n  preview:/, "le service ne s'appelle pas « app » : sur le réseau de la production il y répondrait au nom utilisé par le Caddyfile");
+  assert.doesNotMatch(c, /services:\n  app:/);
+  assert.match(c, /aliases: \["app-preview"\]/);
+  assert.doesNotMatch(read("Caddyfile"), /preview/, "le Caddyfile de production n'est pas modifié");
+});
+
+test("les pages de la refonte répondent 404 tant que leur page n'est pas ouverte", () => {
+  for (const [dir, fn] of [["consultants-experts", "consultantsOuvert"], ["demonstrations", "demosOuvert"], ["entreprises", "entreprisesOuvert"]]) {
+    assert.match(read(`app/${dir}/page.js`), new RegExp(`if \\(!${fn}\\(\\)\\) notFound\\(\\);`), dir);
+  }
+});
+
+test("accueil : l'ancienne accueil reste servie sans interrupteur ; la nouvelle porte l'accroche et le cadre de marque", () => {
+  const page = read("app/page.js");
+  assert.match(page, /if \(accueilV3Ouvert\(\)\) return <HomeV3 \/>;\s*return accueilV2Ouvert\(\) \? <HomeV2 \/> : <LegacyHome \/>;/);
+  const h = read("components/home/HomeV3.js");
+  assert.match(h, /Vous avez beaucoup plus à transmettre que vous ne l'imaginez\./);
+  assert.match(h, /Et si nous commencions par ce que vous savez \?/);
+  for (const t of ["est le métier.", "est l'outil.", "est la matière première.", "est la valeur recherchée."]) assert.ok(h.includes(t), t);
+  // Expert, Agence, Entreprise dans cet ordre ; Entreprise présenté comme pilote
+  const i = ["Expert", "Agence", "Entreprise"].map((n) => h.indexOf(`nom: "${n}"`));
+  assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2]);
+  assert.match(h, /Programme pilote/);
+  assert.doesNotMatch(h, /\bSSO\b|gouvernance|viral|gain de temps|10 ?x|productivité/i);
+});
+
+test("accueil : l'exemple « 37 % » reste dans la section des contrôles, pas dans l'illustration principale", () => {
+  assert.doesNotMatch(read("components/site/CapitalIllustration.js"), /37/);
+  assert.match(read("components/home/HomeV3.js"), /data-testid="accueil-exemple"/);
+});
+
+test("S2 Expert : accroche, cinq axes, démonstration signalée fictive, offre lue dans lib/plans.js", () => {
+  const e = read("app/consultants-experts/page.js");
+  assert.match(e, /if \(!consultantsOuvert\(\)\) notFound\(\);/);
+  assert.match(e, /Votre expertise mérite d'être entendue\./);
+  assert.match(e, /Valoriser mon expertise/);
+  for (const t of ["première matière éditoriale", "documents et vos expériences", "singularité mérite d'être préservée", "mobilisent progressivement", "maîtrise de vos contenus"]) assert.ok(e.includes(t), t);
+  assert.match(e, /données entièrement fictives/);
+  assert.match(e, /ce n&apos;est pas un résultat de test/);
+  assert.match(e, /PLANS\.essentiel/);
+  assert.doesNotMatch(e, /\b(19|49) ?€/, "aucun prix recopié");
+});
+
+test("S3 Agences : la page d'avant reste servie sans SITE_V2 ; la refonte porte les quatre dimensions et l'offre lue dans le code", () => {
+  const p = read("app/agences/page.js");
+  assert.match(p, /if \(!agencesOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <AgencesV3 \/>;/);
+  assert.match(p, /const metadataAvant = \{/);
+  const a = read("components/site/AgencesV3.js");
+  assert.match(a, /Faites de votre connaissance client le socle de chaque prise de parole\./);
+  assert.match(a, /D'une mission à l'autre, ne repartez pas de zéro\./);
+  assert.match(a, /Plusieurs clients\. Plusieurs identités\. Un environnement de travail\./);
+  assert.match(a, /La fiabilité fait aussi partie de votre métier\./);
+  assert.match(a, /Et si nous partions de votre manière de travailler \?/);
+  const dims = ["Capitalisez", "Concevez", "Produisez", "Pilotez"].map((n) => a.indexOf(`nom: "${n}"`));
+  assert.ok(dims[0] > 0 && dims.every((x, i) => i === 0 || x > dims[i - 1]));
+  assert.match(a, /PLANS\.agence/);
+  assert.match(a, /MAX_AGENCY_CLIENTS/);
+  assert.doesNotMatch(a, /\b129 ?€/, "aucun prix recopié");
+  assert.doesNotMatch(a, /rentabilit|gagnez|économis|viral/i, "aucune promesse de gain");
+  // les problèmes d'abord : constat avant dimensions, dimensions avant organisation et offre
+  assert.ok(a.indexOf("agences-probleme") < a.indexOf("agences-dimensions") && a.indexOf("agences-dimensions") < a.indexOf("agences-multiclient") && a.indexOf("agences-multiclient") < a.indexOf("agences-offre"));
+});
+
+test("S4 Produit et Méthode : pages d'avant servies sans SITE_V2 ; la refonte suit les cinq pôles dans l'ordre", () => {
+  const p = read("app/produit/page.js");
+  assert.match(p, /if \(!produitOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <ProduitV3 \/>;/);
+  assert.match(p, /const metadataAvant = \{/);
+  const m = read("app/produit/methode/page.js");
+  assert.match(m, /if \(!produitOuvert\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <MethodeV3 \/>;/);
+  const a = read("components/site/ProduitV3.js");
+  const ids = ["Connaissance", "Orientation éditoriale", "Conception", "Production et contrôle", "Pilotage"].map((n) => a.indexOf(`nom: "${n}"`));
+  assert.ok(ids[0] > 0 && ids.every((x, i) => i === 0 || x > ids[i - 1]), "cinq pôles, dans l'ordre");
+  assert.match(a, /Ce que Vercéa ne fait pas \(ou pas encore\)/);
+  assert.match(a, /Il note la mise en forme, pas la pertinence/);
+  assert.doesNotMatch(a, /gagnez|viral|\bdeux fois\b|\bx ?\d\b/i);
+  const v = read("components/site/MethodeV3.js");
+  const k = ["Pôle 1", "Pôle 2", "Pôle 3", "Pôle 4 · Production", "Pôle 4 · Contrôle", "Pôle 5"].map((n) => v.indexOf(n));
+  assert.ok(k.every((x, i) => x > 0 && (i === 0 || x > k[i - 1])), "méthode par pôle, dans l'ordre");
+  assert.match(v, /lib\/produitMethode/);
+  assert.match(v, /Ce que l'outil ne fait pas/);
+});
+
+test("S5 Preuves, Vérification, Scoring : pages d'avant servies sans SITE_V2 ; quatre niveaux distincts, E4 intégral, scoring ≠ pertinence", () => {
+  const p = read("app/preuves/page.js");
+  assert.match(p, /if \(!preuvesOuvertes\(\)\) notFound\(\);\s*if \(siteV2Actif\(\)\) return <PreuvesV3 \/>;/);
+  const v = read("components/site/PreuvesV3.js");
+  const niv = ["Résultats expérimentaux disponibles", "Mécanismes de contrôle existants", "Corrections publiées", "Expériences à venir"];
+  const pos = niv.map((n) => v.indexOf(`<h2 className="font-display text-[28px] sm:text-[32px] tracking-[-0.01em] mb-3`) >= 0 && v.indexOf(`liaisons("${n}")`));
+  assert.ok(pos.every((x, i) => x > 0 && (i === 0 || x > pos[i - 1])), "quatre niveaux dans l'ordre");
+  // aucune preuve retirée : tout l'existant est conservé
+  for (const m of ["E4.empreinte", "E4.gists.gel", "annexe-textes.md", "Figé avant", "Publié en entier", "Limites écrites", "Le défavorable aussi", "Ce qu'on publie ici", "Ce qu'on n'y met pas", "Une empreinte prouve qu'un texte n'a pas changé", "/preuves/test-e4"]) assert.ok(v.includes(m), `conservé : ${m}`);
+  assert.match(v, /Rien ici n&apos;est un résultat/);
+  assert.match(v, /C\.ETAT_TEST/);
+  // le test E4 lui-même n'est pas touché
+  { const e4 = read("app/preuves/test-e4/page.js"); assert.doesNotMatch(e4, /<BandeauNiveau/); // contenu historique intact : seuls l'alignement de l'en-tête et la note datée (V2.1) suivent le nouveau site
+    assert.equal((e4.match(/siteV2Actif\(\) &&/g) || []).length, 2); assert.match(e4, /siteV2Actif\(\) && <NoteE4 \/>/); }
+  const b = read("components/site/BandeauNiveau.js");
+  assert.match(b, /Il ne mesure pas la pertinence stratégique d'une prise de parole et ne prédit pas sa performance/);
+  assert.match(read("app/scoring/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="forme"/);
+  assert.match(read("app/produit/verification/page.js"), /siteV2Actif\(\) && <BandeauNiveau type="fond"/);
+});
+
+test("S6 Démonstrations : deux scénarios (Expert puis Agence), données fictives signalées, aucune génération", () => {
+  const p = read("app/demonstrations/page.js");
+  assert.match(p, /if \(!demosOuvert\(\)\) notFound\(\);\s*return <DemonstrationsV3 \/>;/);
+  const d = read("components/site/DemonstrationsV3.js");
+  assert.ok(d.indexOf('id: "expert"') > 0 && d.indexOf('id: "agence"') > d.indexOf('id: "expert"'));
+  assert.match(d, /Des scénarios préparés, avec des données fictives/);
+  assert.match(d, /aucune génération n&apos;a lieu sur cette page/);
+  assert.match(d, /Exemple fictif · scénario préparé/);
+  assert.doesNotMatch(d, /fetch\(|generate|openai|anthropic/i, "aucun appel IA public");
+  assert.doesNotMatch(d, /\b\d+ ?€|gagnez|économis|viral|x ?\d\b/i);
+});
+
+test("S7 Entreprises : page de recrutement du pilote, sans promesse SSO/gouvernance/tarif", () => {
+  const p = read("app/entreprises/page.js");
+  assert.match(p, /if \(!entreprisesOuvert\(\)\) notFound\(\);\s*return <EntreprisesV3 \/>;/);
+  const e = read("components/site/EntreprisesV3.js");
+  const ids = ["entreprises-probleme", "entreprises-capacites", "entreprises-cadre", "entreprises-objectifs", "entreprises-conditions", "entreprises-securite"].map((i) => e.indexOf(i));
+  assert.ok(ids.every((x, i) => x > 0 && (i === 0 || x > ids[i - 1])), "ordre : problématique, capacités, cadre, objectifs, conditions, sécurité");
+  assert.match(e, /Participer au programme pilote/);
+  assert.match(e, /Pas de connexion unique \(SSO\)/);
+  assert.match(e, /ni ISO 27001/);
+  assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance, certification ou tarif");
+  assert.match(e, /précisées lors de l'échange/);
+});
+
+test("S8 Tarifs, À propos, Contact : ajouts seulement avec le nouveau site ; prix et comparatif inchangés", () => {
+  const t = read("app/tarifs/page.js");
+  assert.match(t, /siteV2Actif\(\) && \(\s*<section[^>]*data-testid="tarifs-univers"/);
+  assert.match(t, /Les univers ne sont pas des abonnements/);
+  assert.match(t, /<PricingCards/); assert.match(t, /COMPARE\.filter/); // offres et comparatif conservés
+  assert.doesNotMatch(t.slice(t.indexOf("tarifs-univers"), t.indexOf("PricingCards")), /\b\d+ ?€/, "aucun prix recopié dans la section ajoutée");
+  const a = read("app/a-propos/page.js");
+  assert.match(a, /Bien communiquer commence par bien comprendre\./);
+  for (const m of ["La communication est le métier.", "L'intelligence est l'outil.", "La connaissance est la matière première.", "La pertinence est la valeur recherchée."]) assert.ok(a.includes(m), m);
+  assert.match(a, /siteV2Actif\(\) && \(\s*<section[^>]*data-testid="apropos-principes"/);
+  const c = read("app/contact/page.js");
+  assert.match(c, /siteV2Actif\(\) && \(\s*<p[^>]*data-testid="contact-pilote"/);
+  assert.doesNotMatch(c, /force-dynamic/, "dynamique via Shell/connection(), comme avant");
+  // les pages institutionnelles suivent l'interrupteur de la refonte, tout en gardant le garde-fou des champs à compléter
+  const i = read("lib/siteInstitutionnel.js");
+  assert.match(i, /ouvert\(env, "SITE_APROPOS"\) && manquants\.length === 0/);
+});
+
+// Deuxième passe éditoriale V2 : textes validés présents, promesses non défendables absentes.
+test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les textes de la deuxième passe", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const demo = lire("components/site/DemonstrationsV3.js");
+  assert.match(demo, /BROUILLON_EXPERT/); assert.match(demo, /Source fictive/); assert.match(demo, /demo-identites/);
+  assert.doesNotMatch(demo + lire("components/site/demoExpert.js"), /arbitrer sur des impressions/);
+  assert.doesNotMatch(lire("app/consultants-experts/page.js"), /arbitrer sur des impressions/);
+  const pr = lire("components/site/PreuvesV3.js");
+  assert.match(pr, /La confiance se construit/); assert.match(pr, /articleCorrectionPublie/); assert.match(lire("lib/articleCorrection.js"), /correction-ce-que-fait-reellement-le-controle-des-chiffres-de-vercea/); assert.match(lire("lib/articleCorrection.js"), /published: true/);
+  assert.match(pr, /analyse de sensibilité/); assert.match(pr, /moteur historique/);
+  const ta = lire("app/tarifs/page.js");
+  assert.match(ta, /Donnez une expression régulière à votre expertise\./); assert.match(ta, /masquerBadge=\{siteV2Actif\(\)\}/);
+  assert.match(lire("components/PricingCards.js"), /masquerBadge = false/); // défaut inchangé
+  const ct = lire("app/contact/page.js");
+  assert.match(ct, /Parlons de votre/); assert.match(ct, /Programme pilote Entreprise/); assert.doesNotMatch(ct.split("const POINTS_V2")[1].split("const POINTS =")[0], /24 h/);
+  assert.doesNotMatch(ct, /force-dynamic/);
+  assert.match(lire("components/site/EntreprisesV3.js"), /Expérimentons de nouvelles façons de valoriser/);
+  assert.match(lire("app/a-propos/page.js"), /Nous sommes convaincus que la valeur d'une prise de parole/);
+});
+
+// V2.1 : aucune promesse absolue sur le contrôle des chiffres ni sur la validation avant publication dans les textes de la refonte.
+test("V2.1 : pas de détection exhaustive ni de validation absolue promises", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const fichiers = ["components/home/HomeV3.js", ...readdirSync(new URL("../components/site/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `components/site/${f}`), "app/consultants-experts/page.js"];
+  for (const f of fichiers) {
+    const t = lire(f);
+    assert.doesNotMatch(t, /[Tt]out chiffre absent/, f);
+    assert.doesNotMatch(t, /chiffres? absents?[^.]{0,60}(sont|est|serait) (systématiquement )?(signalés?|détectés?)/, f);
+    assert.doesNotMatch(t, /jusqu(?:'|&apos;)à votre relecture/, f);
+    assert.doesNotMatch(t, /Rien n(?:'|&apos;)est publié sans/, f);
+    assert.doesNotMatch(t, /vous relisez avant toute publication/, f);
+  }
+  assert.match(lire("components/home/HomeV3.js"), /compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés/);
+});

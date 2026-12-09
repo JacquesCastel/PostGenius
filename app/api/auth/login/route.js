@@ -13,7 +13,7 @@ export async function POST(req) {
   }
   const { email, password } = await req.json();
 
-  const user = await prisma.user.findUnique({ where: { email: (email ?? "").toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { email: String(email ?? "").trim().toLowerCase() } });
   // Message identique que l'email existe ou non (évite l'énumération de comptes)
   if (!user || !(await bcrypt.compare(password ?? "", user.password))) {
     return NextResponse.json({ error: "Email ou mot de passe incorrect." }, { status: 401 });
