@@ -35,7 +35,7 @@
     "sourcing": { "type": "object", "additionalProperties": false, "properties": { "strict": { "type": "boolean", "default": false } } },
     "length": { "type": "object", "additionalProperties": false, "properties": { "defaultMaxChars": { "type": "integer", "minimum": 300, "maximum": 3000 } } },
     "bannedPhrases": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 80 } },
-    "freeNotes": { "type": "string", "maxLength": 1500 },
+    "freeNotes": { "type": "string", "maxLength": 3000 },
     "inheritance": {
       "type": "object", "additionalProperties": false,
       "properties": {

@@ -23,7 +23,7 @@ test("validation : tout champ inconnu ou hors limite est refusé, jamais corrig�
   ko({ language: "klingon" }, /language/);
   ko({ emoji: { policy: "beaucoup" } }, /emoji\.policy/);
   ko({ hashtags: { max: 11 } }, /hashtags\.max/);
-  ko({ freeNotes: "x".repeat(1501) }, /freeNotes/);
+  ko({ freeNotes: "x".repeat(3001) }, /freeNotes/);
   ko("texte", /objet/);
 });
 
@@ -281,4 +281,13 @@ test("de bout en bout : un client hérite des graphies de l'agence, le prompt et
   const eff = W.resolveEffective(MASTER, W.deriveFromMaster(MASTER));
   assert.match(W.compileWritingProfile(eff), /N'écris jamais : « BtoB »/);
   assert.equal(W.applyWritingRules("Le BtoB avance.", eff).text, "Le B2B avance.");
+});
+
+test("notes libres : un style déduit de 2 500 caractères s'enregistre (même plafond que l'import, 3 000)", () => {
+  const free = "Ligne de style déduit. ".repeat(110).trim(); // ~2 500
+  assert.ok(free.length > 1500 && free.length < 3000);
+  const r = W.validateWritingProfile({ freeNotes: free });
+  assert.equal(r.ok, true);
+  assert.ok(W.compileStyleNotes(r.profile).includes(free.slice(0, 50)));
+  assert.equal(W.validateWritingProfile({ freeNotes: "x".repeat(3001) }).ok, false);
 });
