@@ -107,3 +107,19 @@ test("câblage : l'analyse compte le vocabulaire dans le code, l'import l'enregi
   assert.match(prompt, /comptés à part par le code/);
   assert.ok(fs.existsSync(new URL("../app/api/profile/vocabulary/route.js", import.meta.url)));
 });
+
+test("carte « Ma voix, partout » : résumé des réglages et du vocabulaire, jamais le texte brut du style déduit", () => {
+  assert.deepEqual(W.voiceSummary(null), { hasProfile: false, rows: [], vocabulary: [] });
+  const p = W.validateWritingProfile({ tone: { warmth: 3 }, persona: { voice: "nous", entityName: "Wharf", address: "vous" }, emoji: { policy: "symbols" }, hashtags: { mode: "closedList", list: ["#Wharf", "#Récit"] }, closing: { style: "conclusiveStatement" }, vocabulary: [{ term: "récit" }, "design narratif"], freeNotes: "Ne jamais utiliser —" }).profile;
+  const s = W.voiceSummary(p);
+  assert.deepEqual(Object.fromEntries(s.rows.map((r) => [r.k, r.v])), { Température: "Direct", "Qui parle": "Nous, vouvoiement", Emojis: "Symboles seulement", Hashtags: "Liste fermée (2)", Chute: "Affirmation nette" });
+  assert.deepEqual(s.vocabulary, ["récit", "design narratif"]);
+  assert.ok(!JSON.stringify(s).includes("Ne jamais utiliser"));
+  assert.equal(W.voiceSummary({ hashtags: { mode: "none" } }).rows.find((r) => r.k === "Hashtags").v, "Aucun");
+  const page = fs.readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
+  const card = page.slice(page.indexOf('data-testid="profile-card-voice"'), page.indexOf('data-testid="profile-card-goals"'));
+  assert.match(card, /voiceSummary\(f\.writingProfile\)/);
+  assert.ok(!/f\.styleNotes/.test(card), "la carte ne montre plus le texte brut");
+  assert.match(card, /edit\("voice"\)/); assert.match(card, /edit\("vocabulary"\)/);
+  assert.ok(!/setPopin\("voice"\)/.test(page));
+});
