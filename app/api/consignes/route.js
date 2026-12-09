@@ -7,6 +7,7 @@ import { getContextFor } from "@/lib/contexts";
 import { overlayProfile } from "@/lib/contextOverlay";
 import { normalizeLanguage } from "@/lib/languages";
 import { deriveConsigneRules } from "@/lib/consigneRules";
+import { withoutHierarchy } from "@/lib/writingProfile/index.js";
 
 // Consignes de l'utilisateur que le code sait contrôler sur un post libre (zéro émoji, nombre maximal de hashtags, mots à éviter,
 // longueur maximale, tutoiement ou vouvoiement). Lecture seule, aucun appel à l'IA. Route distincte de /api/generate : le moteur d'écriture
@@ -40,7 +41,7 @@ export async function POST(req) {
     orgVoice: org,
     sources: [
       ...(org ? [{ origin: "Voix de la marque", text: profile?.brandVoice, authority: true }] : []),
-      { origin: "Consignes de style", text: profile?.styleNotes },
+      { origin: "Consignes de style", text: withoutHierarchy(profile?.styleNotes) },
       { origin: "Ligne éditoriale", text: profile?.editorialLine },
       ...(remarks ?? []).map((r) => ({ origin: "Remarque", text: r.text })),
     ],

@@ -82,3 +82,17 @@ test("l'ordre du prompt : règles de la personne (P1) avant les exemples, le con
   assert.ok(at("<<<RÈGLES ÉDITORIALES VERCÉA") > at("Entreprise / marque") && at("<<<RÈGLES ÉDITORIALES VERCÉA") < at("OÙ CE POST SERA PUBLIÉ"));
   assert.ok(at("<<<VOCABULAIRE DE L'AUTEUR") > at("FIN DES RÈGLES ÉDITORIALES VERCÉA>>>"));
 });
+
+test("contrôle avant publication : l'en-tête de hiérarchie du bloc n'est pas lu comme une consigne de tutoiement", async () => {
+  const { deriveConsigneRules } = await loadModule("lib/consigneRules.js");
+  const rulesFor = (wp) => deriveConsigneRules({ orgVoice: false, sources: [{ origin: "Consignes de style", text: W.withoutHierarchy(W.compileStyleNotes(W.validateWritingProfile(wp).profile)) }], avoid: [], maxChars: 1300, language: "fr" }).map((r) => r.id ?? r.kind);
+  assert.ok(!rulesFor({ persona: { voice: "je" } }).includes("address"), "pas de réglage de tutoiement : pas de contrôle");
+  assert.ok(rulesFor({ persona: { voice: "je", address: "tu" } }).includes("address"));
+  assert.ok(rulesFor({ persona: { voice: "je", address: "vous" } }).includes("address"));
+  assert.ok(rulesFor({}).includes("emoji"), "les vraies consignes restent contrôlées");
+  // avant la correction : l'en-tête seule déclenchait le contrôle
+  const raw = W.compileStyleNotes(W.validateWritingProfile({}).profile);
+  assert.ok(/tutoiement/.test(raw) && !/tutoiement/.test(W.withoutHierarchy(raw)));
+  const route = (await import("node:fs")).readFileSync(new URL("../app/api/consignes/route.js", import.meta.url), "utf8");
+  assert.match(route, /text: withoutHierarchy\(profile\?\.styleNotes\)/);
+});
