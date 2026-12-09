@@ -104,3 +104,14 @@ test("gabarit hiérarchisé : P1 > P2 > P3 énoncé avant les règles, marqueurs
   assert.match(block, /Vouvoie le lecteur/);
   assert.ok(block.length <= W.MAX_COMPILED_CHARS);
 });
+
+test("posture : la partie négative d'une phrase positive ne la rend pas neutre", () => {
+  const line = "Écris à la première personne du pluriel (nous) pour incarner la marque Wharf, jamais à la première personne du singulier.";
+  assert.equal(d(line).decision, "conflict"); // réglage « je »
+  assert.equal(d(line, P({ persona: { voice: "nous" } })).decision, "redundant");
+  assert.equal(d("N'écris jamais « je ».").decision, "neutral"); // négation seule : prudence
+  assert.equal(d("Ne parle pas au nous, écris à la première personne du singulier", P({ persona: { voice: "nous" } })).decision, "conflict");
+  const f = W.filterFreeNotes(`${line}\nOuvre par un chiffre.`, P());
+  assert.equal(f.dropped.length, 1);
+  assert.equal(f.text, "Ouvre par un chiffre.");
+});
