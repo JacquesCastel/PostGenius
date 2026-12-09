@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { RISK_FEATURES, featureEnabled } from "@/lib/compliance";
+import { reconcileRemarks } from "@/lib/remarkRules";
 import { publicStyleNotes, withFreeNotes, withWritingProfile, asMaster, enforceOnClient, canUnlink, linkedTo } from "@/lib/writingProfile/index.js";
 
 const STRING_FIELDS = [
@@ -112,5 +113,10 @@ export async function PUT(req) {
   }
 
   const profile = await prisma.user.update({ where: { id: userId }, data, select: SELECT });
-  return NextResponse.json({ profile: { ...profile, styleNotes: publicStyleNotes(profile.styleNotes, profile.writingProfile) || null } });
+  // Les remarques qui contredisent un réglage structuré sont suspendues ; celles dont le conflit a disparu sont restaurées.
+  let remarkChanges = null;
+  if ("writingProfile" in body) {
+    try { const r = await reconcileRemarks(userId, { profile: profile.writingProfile ?? null }); remarkChanges = { suspended: r.suspended, restored: r.restored }; } catch (e) { console.error("Réconciliation des remarques:", e); }
+  }
+  return NextResponse.json({ profile: { ...profile, styleNotes: publicStyleNotes(profile.styleNotes, profile.writingProfile) || null }, ...(remarkChanges ? { remarkChanges } : {}) });
 }

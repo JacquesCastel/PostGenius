@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reconcileRemarks } from "@/lib/remarkRules";
 import { asMaster, deriveClientProfile, withWritingProfile } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope, MAX_AGENCY_CLIENTS } from "@/lib/agency";
@@ -90,7 +91,9 @@ export async function POST(req) {
       const ag = await prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { writingMaster: true } });
       if (ag?.writingMaster) {
         const wp = deriveClientProfile(asMaster(auth.agencyId, ag.writingMaster));
-        await prisma.user.update({ where: { id: client.id }, data: withWritingProfile({ styleNotes: styleNotes?.trim() || null }, wp) });
+        const upd = withWritingProfile({ styleNotes: styleNotes?.trim() || null }, wp);
+        await prisma.user.update({ where: { id: client.id }, data: upd });
+        await reconcileRemarks(client.id, { profile: upd.writingProfile });
       }
     } catch (e) { console.error("Profil de rédaction maître non copié:", e); }
 
