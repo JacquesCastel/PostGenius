@@ -87,6 +87,11 @@ test("compilation : chaque cran de température produit une consigne mesurable e
 test("compilation : posture, emojis, chute", () => {
   assert.match(W.compileWritingProfile({ persona: { voice: "je" } }), /première personne du singulier[\s\S]*jamais « nous »/);
   assert.match(W.compileWritingProfile({ persona: { voice: "nous", entityName: "Wharf" } }), /pluriel, au nom de Wharf[\s\S]*jamais « je »/);
+  // la posture explicite prime sur le bloc « OÙ CE POST SERA PUBLIÉ » du moteur ; « je » (défaut) ne le surcharge pas
+  assert.match(W.compileWritingProfile({ persona: { voice: "nous", entityName: "Wharf" } }), /prime sur toute consigne « OÙ CE POST SERA PUBLIÉ »/);
+  assert.match(W.compileWritingProfile({ persona: { voice: "tierce", entityName: "Wharf" } }), /prime sur toute consigne « OÙ CE POST SERA PUBLIÉ »/);
+  assert.doesNotMatch(W.compileWritingProfile({ persona: { voice: "je" } }), /OÙ CE POST SERA PUBLIÉ/);
+  assert.doesNotMatch(W.compileWritingProfile({}), /OÙ CE POST SERA PUBLIÉ/);
   assert.match(W.compileWritingProfile({ persona: { voice: "tierce", entityName: "CANTEVEL Conseil" } }), /troisième personne, en nommant CANTEVEL Conseil/);
   assert.match(W.compileWritingProfile({ emoji: { policy: "none" } }), /Aucun emoji, aucun pictogramme/);
   assert.match(W.compileWritingProfile({ emoji: { policy: "symbols" } }), /Seuls ces symboles sont autorisés : → •/);
