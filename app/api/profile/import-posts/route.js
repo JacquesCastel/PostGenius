@@ -4,7 +4,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { isLanguage } from "@/lib/languages";
 import { serializeExamples, cleanPost, MAX_POSTS } from "@/lib/postImport";
 import { MIN_CORPUS_CHARS } from "@/lib/styleCorpus";
-import { appendFreeNotes, publicStyleNotes } from "@/lib/writingProfile/index.js";
+import { appendFreeNotes, withVocabulary, publicStyleNotes } from "@/lib/writingProfile/index.js";
 
 // Applique la proposition d'analyse validée par l'utilisateur (POST) ou supprime les exemples
 // conservés (DELETE). On ne garde ni l'historique ni le fichier : seulement le portrait ajouté aux
@@ -29,6 +29,14 @@ export async function POST(req) {
   if (added) {
     // Le plafond ne porte que sur les notes libres : le bloc compilé du profil de rédaction est préservé.
     Object.assign(data, appendFreeNotes(user, added, STYLE_NOTES_MAX));
+  }
+  // Vocabulaire retenu par l'utilisateur (termes repérés par comptage) : remplace les termes détectés d'un import précédent, garde les ajouts manuels.
+  // Appliqué APRÈS les notes (même profil de base) : on repart de ce qui vient d'être écrit.
+  if (Array.isArray(body.vocabulary) && body.vocabulary.length) {
+    const base = { ...user, ...data };
+    const items = body.vocabulary.filter((x) => x && typeof x.term === "string").slice(0, 30).map((x) => ({ term: x.term, posts: x.posts, of: x.of }));
+    try { Object.assign(data, withVocabulary(base, items)); }
+    catch (e) { return NextResponse.json({ error: `Vocabulaire invalide : ${e.message}` }, { status: 400 }); }
   }
   if (Array.isArray(body.themes)) {
     const list = (user.themes ?? "").split(",").map((t) => t.trim()).filter(Boolean);

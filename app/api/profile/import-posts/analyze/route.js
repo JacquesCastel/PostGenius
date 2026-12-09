@@ -4,6 +4,7 @@ import { checkAccess } from "@/lib/gating";
 import { rateLimit } from "@/lib/ratelimit";
 import { extractPosts, styleStats, MAX_INPUT_CHARS } from "@/lib/postImport";
 import { analyzeStyle } from "@/lib/styleAnalysis";
+import { extractVocabulary } from "@/lib/styleVocabulary";
 
 // Analyse des anciens posts de l'utilisateur (export LinkedIn Shares.csv ou posts collés).
 // Rien n'est enregistré : la proposition est renvoyée pour validation (voir ../route.js).
@@ -45,7 +46,9 @@ export async function POST(req) {
   try {
     const stats = styleStats(posts);
     const analysis = await analyzeStyle({ userId, posts, stats });
-    return NextResponse.json({ count: posts.length, stats, analysis, posts: posts.map((p) => p.text) });
+    // Vocabulaire : compté par le code (dans combien de posts revient chaque terme), jamais deviné par l'IA
+    const vocabulary = extractVocabulary(posts.map((p) => p.text));
+    return NextResponse.json({ count: posts.length, stats, analysis, vocabulary, posts: posts.map((p) => p.text) });
   } catch (e) {
     console.error("Erreur analyse de style:", e.message);
     return NextResponse.json({ error: "L'analyse a échoué. Réessayez dans un instant." }, { status: 502 });

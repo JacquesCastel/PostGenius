@@ -8877,6 +8877,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
   const [result, setResult] = useState(null); // { count, stats, analysis }
   const [notes, setNotes] = useState("");
   const [themes, setThemes] = useState([]);
+  const [vocab, setVocab] = useState([]); // termes de vocabulaire retenus (comptés par le code)
   const [setLang, setSetLang] = useState(false);
   const [keepPosts, setKeepPosts] = useState(true);
   const [doneAt, setDoneAt] = useState(importedAt ?? null);
@@ -8919,6 +8920,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
       setResult(d);
       setNotes(d.analysis.styleNotes);
       setThemes(d.analysis.themes);
+      setVocab((d.vocabulary?.terms ?? []).map((t) => t.term));
       setSetLang(Boolean(d.analysis.language) && d.analysis.language !== currentLanguage);
     } catch (e) {
       setError(e.message);
@@ -8937,6 +8939,7 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
         body: JSON.stringify({
           styleNotes: notes,
           themes,
+          vocabulary: (result.vocabulary?.terms ?? []).filter((t) => vocab.includes(t.term)),
           examples: result.analysis.examples,
           keepPosts,
           posts: keepPosts ? result.posts : undefined,
@@ -9035,6 +9038,23 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
             <label className="text-xs font-medium text-gray-700 block mb-1">Votre style, vu par l&apos;IA (modifiable) : ajouté à « Mon mode d&apos;écriture »</label>
             <textarea rows={7} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
           </div>
+          <div data-testid="import-vocabulary">
+            <p className="text-xs font-medium text-gray-700 mb-1">Votre vocabulaire : mots et expressions qui reviennent dans vos posts</p>
+            {result.vocabulary?.insufficient ? (
+              <p className="text-[11px] text-gray-400">Il faut au moins 5 posts pour repérer ce qui revient vraiment : ici {result.vocabulary.of}. Aucun terme n&apos;est retenu.</p>
+            ) : (result.vocabulary?.terms ?? []).length === 0 ? (
+              <p className="text-[11px] text-gray-400">Aucun terme ne revient dans assez de posts (au moins 3, et 20 % des posts). Un terme présent dans un seul post vient du sujet de ce post : il est ignoré.</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {result.vocabulary.terms.map((t) => (
+                    <button type="button" key={t.term} title={`Revient dans ${t.posts} posts sur ${t.of}`} onClick={() => setVocab((l) => (l.includes(t.term) ? l.filter((x) => x !== t.term) : [...l, t.term]))} className={chip(vocab.includes(t.term))}>{t.term} <span className="opacity-70">{t.posts}/{t.of}</span></button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-gray-400 mt-1">Retenu : présent dans au moins 3 posts et 20 % des posts. Décochez ce qui ne vous ressemble pas.</p>
+              </>
+            )}
+          </div>
           {result.analysis.themes.length > 0 && (
             <div>
               <p className="text-xs font-medium text-gray-700 mb-1">Thèmes récurrents à ajouter à votre profil</p>
@@ -9067,6 +9087,52 @@ function ImportPostsPanel({ importedAt, currentLanguage, onApplied, showToast })
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Vocabulaire repéré dans les anciens posts : mots métier et expressions qui reviennent dans plusieurs posts (comptés par le code).
+// La liste envoyée fait foi : on peut retirer un terme ou en ajouter un. Les termes sont rappelés à l'IA comme vocabulaire de l'auteur (priorité 3).
+function VocabularyEditor({ vocabulary, onChange, showToast }) {
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const list = Array.isArray(vocabulary) ? vocabulary : [];
+  const save = async (terms) => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/profile/vocabulary", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ terms }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      onChange?.(d.vocabulary ?? []);
+      setDraft("");
+    } catch (e) {
+      showToast?.(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = () => {
+    const t = draft.replace(/\s+/g, " ").trim();
+    if (!t || list.some((x) => x.term.toLowerCase() === t.toLowerCase())) { setDraft(""); return; }
+    save([...list.map((x) => x.term), t]);
+  };
+  return (
+    <div className="text-sm" data-testid="profile-vocabulary">
+      <p className="font-medium text-gray-700">Votre vocabulaire <span className="text-gray-400 font-normal">(repéré dans vos posts, priorité 3)</span></p>
+      <p className="text-xs text-gray-500 mt-1 mb-2">Mots métier et expressions qui reviennent dans plusieurs de vos posts. Un terme présent dans un seul post est ignoré : il vient sans doute du sujet de ce post. L&apos;IA les emploie naturellement, jamais en bourrage. Retirez ceux qui ne vous ressemblent pas, ajoutez les vôtres.</p>
+      <div className="flex flex-wrap gap-1.5">
+        {list.map((x) => (
+          <span key={x.term} className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-700 rounded-full pl-2.5 pr-1 py-1" title={x.of ? `Revient dans ${x.posts} posts sur ${x.of}` : "Ajouté par vous"}>
+            {x.term}{x.of ? <span className="text-[10px] text-gray-400">{x.posts}/{x.of}</span> : null}
+            <button type="button" disabled={busy} aria-label={`Retirer ${x.term}`} onClick={() => save(list.filter((y) => y.term !== x.term).map((y) => y.term))} className="w-4 h-4 rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-700 leading-none">×</button>
+          </span>
+        ))}
+        {list.length === 0 && <span className="text-xs text-gray-400">Aucun terme pour l&apos;instant. Importez vos anciens posts ci-dessus, ou ajoutez le vôtre.</span>}
+      </div>
+      <div className="flex gap-2 mt-2">
+        <input type="text" value={draft} maxLength={60} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder="Ajouter un mot ou une expression" className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
+        <button type="button" onClick={add} disabled={busy || !draft.trim() || list.length >= 30} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:text-gray-300">Ajouter</button>
+      </div>
     </div>
   );
 }
@@ -19708,6 +19774,9 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                     <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
                   </ProfileField>
                   <RemarksManager showToast={showToast} refreshKey={remarksKey} canMigrate={!wpDirty && !wpReset} onMigrated={onProfileChanged} onCount={(n) => setCounts((c) => ({ ...c, remarks: n }))} />
+                  {profile?.writingProfile && (
+                    <VocabularyEditor vocabulary={profile.writingProfile.vocabulary} showToast={showToast} onChange={(v) => onSaved({ ...profile, writingProfile: { ...profile.writingProfile, vocabulary: v } })} />
+                  )}
                   <details id="field-styleNotes" className="text-sm" data-testid="profile-learned-style">
                     <summary className="cursor-pointer font-medium text-gray-700">Style déduit de vos posts <span className="text-gray-400 font-normal">(priorité 3 : ne prime jamais sur vos réglages)</span></summary>
                     <p className="text-xs text-gray-500 mt-2 mb-2">Ce que l'analyse de vos anciens posts a observé. Il inspire le ton et le rythme, jamais une règle de forme : emojis, personne, hashtags, chute et typographie viennent de vos réglages.</p>

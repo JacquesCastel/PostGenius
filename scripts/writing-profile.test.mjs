@@ -65,7 +65,7 @@ test("le fichier de schéma publié suit les constantes du code", () => {
   assert.deepEqual(P.closing.properties.style.enum, W.CLOSING_STYLES);
   assert.deepEqual(P.inheritance.properties.locks.additionalProperties.enum, W.LOCK_STATES);
   assert.equal(P.schemaVersion.const, W.SCHEMA_VERSION);
-  assert.deepEqual(Object.keys(P).sort(), ["schemaVersion", "language", "tone", "persona", "emoji", "typography", "orthography", "hashtags", "closing", "sourcing", "length", "bannedPhrases", "freeNotes", "inheritance"].sort());
+  assert.deepEqual(Object.keys(P).sort(), ["schemaVersion", "language", "tone", "persona", "emoji", "typography", "orthography", "hashtags", "closing", "sourcing", "length", "bannedPhrases", "freeNotes", "vocabulary", "inheritance"].sort());
 });
 
 // ── Compilation ──────────────────────────────────────────────────────────────
