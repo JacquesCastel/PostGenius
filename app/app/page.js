@@ -21,6 +21,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Move, Server, Clapperboard, Link2, Tags
 } from "lucide-react";
 import { appV2Active } from "@/lib/appV2";
+import WritingProfilePanel from "@/components/app/WritingProfilePanel";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
@@ -19635,6 +19636,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                   <ProfileField id="field-styleNotes" label="Mon mode d'écriture" hint="(consignes pour l'IA)" why="Vos règles d'écriture, appliquées à chaque post. Soyez concret : une consigne vérifiable vaut mieux qu'un adjectif." example="Je tutoie mon audience, phrases courtes, pas d'émojis, une question pour finir">
                     <textarea rows={3} value={fields.styleNotes} onChange={(e) => set("styleNotes", e.target.value)} placeholder="ex : je tutoie mon audience, pas d'emojis, phrases courtes" className={input} />
                   </ProfileField>
+                  <WritingProfilePanel profile={profile?.writingProfile ?? null} language={fields.postLanguage} onSaved={onSaved} showToast={showToast} />
                   <ProfileField label="Longueur par défaut" hint={`: ${fields.defaultMaxChars} caractères`} why="Réglage de départ, modifiable à chaque post.">
                     <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
                   </ProfileField>

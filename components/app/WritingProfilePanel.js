@@ -1,0 +1,234 @@
+"use client";
+// Réglages avancés de rédaction, en trois niveaux (divulgation progressive) :
+//   1 · Essentiel : température stylistique, posture d'énonciation, emojis
+//   2 · Voix fine : typographie, chute, sourcing strict
+//   3 · Charte : graphies imposées, hashtags, expressions interdites
+// Les règles sont validées et compilées par lib/writingProfile (pur) ; ce composant ne fait que saisir et enregistrer.
+import { useMemo, useState } from "react";
+import { DEFAULTS, LIMITS, LANGUAGES, validateWritingProfile, compileWritingProfile, applyWritingRules } from "@/lib/writingProfile/index.js";
+
+const WARMTH = ["Institutionnel", "Posé", "Équilibré", "Direct", "Incarné"];
+const WARMTH_HELP = [
+  "Phrases longues, le fait d'abord, aucune anecdote ni interpellation.",
+  "Professionnel posé, une seule observation concrète.",
+  "Alterne phrases courtes et longues, un cas concret.",
+  "Phrases courtes, une scène vécue, une adresse au lecteur au plus.",
+  "Conversationnel, ancré dans le vécu de l'auteur.",
+];
+const VOICES = [["je", "Je"], ["nous", "Nous"], ["tierce", "Troisième personne"]];
+const EMOJIS = [["none", "Aucun"], ["symbols", "Symboles seulement (→ •)"], ["moderate", "Quelques emojis"]];
+const CLOSINGS = [["reflectiveQuestion", "Une question ouverte"], ["conclusiveStatement", "Une affirmation nette"], ["resourcePointer", "Un renvoi vers une ressource"]];
+const HASHTAG_MODES = [["free", "Libres"], ["closedList", "Liste fermée"], ["none", "Aucun"]];
+const SAMPLE = "Notre offre est « vraiment » simple — et efficace ! 🚀 Découvrez-la : vercea #vercea #Vercea #motivation #success #b2b";
+
+const chip = (on) => `px-3 py-1.5 rounded-full text-xs border transition ${on ? "bg-[#ff5a5f] text-white border-[#ff5a5f]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`;
+const input = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
+
+const split = (s) => String(s ?? "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+const tags = (s) => String(s ?? "").split(/[\s,;]+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`));
+
+function initial(profile) {
+  const p = validateWritingProfile(profile ?? {}).profile ?? validateWritingProfile({}).profile;
+  return {
+    warmth: p.tone.warmth, voice: p.persona.voice, entityName: p.persona.entityName ?? "", authorRole: p.persona.authorRole ?? "",
+    emoji: p.emoji.policy, emojiMax: p.emoji.maxPerPost, frenchStrict: p.typography.frenchStrict, allowEmDash: p.typography.allowEmDash,
+    closing: p.closing.style, resourceLabel: p.closing.resourceLabel ?? "", strict: p.sourcing.strict,
+    orthography: p.orthography.map((r) => ({ write: r.write, never: r.neverWrite.join(", ") })),
+    hashMode: p.hashtags.mode, hashList: p.hashtags.list.join(" "), hashMax: p.hashtags.max,
+    banned: p.bannedPhrases.join("\n"), maxChars: p.length?.defaultMaxChars ?? "",
+    inheritance: p.inheritance,
+  };
+}
+
+// Formulaire → objet à valider (jamais de valeur par défaut inventée ici : le schéma les porte).
+function toRaw(f, language) {
+  const raw = {
+    language: LANGUAGES.includes(language) ? language : "fr",
+    tone: { warmth: f.warmth },
+    persona: { voice: f.voice, ...(f.entityName.trim() && { entityName: f.entityName.trim() }), ...(f.authorRole.trim() && { authorRole: f.authorRole.trim() }) },
+    emoji: { policy: f.emoji, maxPerPost: Number(f.emojiMax) },
+    typography: { frenchStrict: f.frenchStrict, allowEmDash: f.allowEmDash },
+    orthography: f.orthography.filter((r) => r.write.trim() && split(r.never).length).map((r) => ({ write: r.write.trim(), neverWrite: split(r.never) })),
+    hashtags: { mode: f.hashMode, list: tags(f.hashList), max: Number(f.hashMax) },
+    closing: { style: f.closing, ...(f.resourceLabel.trim() && { resourceLabel: f.resourceLabel.trim() }) },
+    sourcing: { strict: f.strict },
+    bannedPhrases: split(f.banned),
+  };
+  if (f.maxChars !== "" && f.maxChars != null) raw.length = { defaultMaxChars: Number(f.maxChars) };
+  if (f.inheritance) raw.inheritance = f.inheritance;
+  return raw;
+}
+
+// Nombre de réglages qui s'écartent des valeurs par défaut, par niveau (pastille « n réglages »).
+function counts(f) {
+  const d = initial(null);
+  const n1 = [f.warmth !== d.warmth, f.voice !== d.voice, f.emoji !== d.emoji].filter(Boolean).length;
+  const n2 = [f.frenchStrict !== d.frenchStrict, f.allowEmDash !== d.allowEmDash, f.closing !== d.closing, f.strict !== d.strict].filter(Boolean).length;
+  const n3 = [f.orthography.length > 0, f.hashMode !== d.hashMode, f.banned.trim() !== "", f.maxChars !== ""].filter(Boolean).length;
+  return [n1, n2, n3];
+}
+
+function Level({ n, title, subtitle, count, open, onToggle, children }) {
+  return (
+    <div className="border border-gray-100 rounded-xl bg-white">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-gray-800">Niveau {n} · {title}</span>
+          <span className="block text-xs text-gray-500">{subtitle}</span>
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          {count > 0 && <span className="text-[11px] bg-[#ff5a5f]/10 text-[#ff5a5f] rounded-full px-2 py-0.5">{count} réglage{count > 1 ? "s" : ""}</span>}
+          <span aria-hidden className="text-gray-400">{open ? "−" : "+"}</span>
+        </span>
+      </button>
+      {open && <div className="px-4 pb-4 space-y-4 border-t border-gray-100 pt-4">{children}</div>}
+    </div>
+  );
+}
+
+const Row = ({ label, help, children }) => (
+  <div>
+    <p className="text-sm font-medium text-gray-700 mb-1.5">{label}</p>
+    {children}
+    {help && <p className="text-xs text-gray-400 mt-1.5">{help}</p>}
+  </div>
+);
+
+const Switch = ({ on, onChange, label, help }) => (
+  <label className="flex items-start gap-3 cursor-pointer">
+    <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-[#ff5a5f]" />
+    <span><span className="text-sm text-gray-700">{label}</span>{help && <span className="block text-xs text-gray-400">{help}</span>}</span>
+  </label>
+);
+
+export default function WritingProfilePanel({ profile, language, onSaved, showToast }) {
+  const [f, setF] = useState(() => initial(profile));
+  const [open, setOpen] = useState([true, false, false]);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setDirty(true); };
+
+  const raw = useMemo(() => toRaw(f, language), [f, language]);
+  const check = useMemo(() => validateWritingProfile(raw), [raw]);
+  const compiled = useMemo(() => { try { return check.ok ? compileWritingProfile(raw) : ""; } catch (e) { return `⚠ ${e.message}`; } }, [check, raw]);
+  const demo = useMemo(() => (check.ok ? applyWritingRules(SAMPLE, check.profile) : null), [check]);
+  const [n1, n2, n3] = counts(f);
+  const toggle = (i) => setOpen((o) => o.map((v, j) => (j === i ? !v : v)));
+
+  const send = async (body, okMsg) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur");
+      onSaved?.(data.profile);
+      setDirty(false);
+      showToast?.(okMsg);
+    } catch (e) { showToast?.(e.message); } finally { setSaving(false); }
+  };
+
+  const setRule = (i, k, v) => set("orthography", f.orthography.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+
+  return (
+    <section id="field-writingProfile" className="space-y-3" data-testid="writing-profile-panel">
+      <div>
+        <p className="text-sm font-medium text-gray-700">Réglages avancés de rédaction</p>
+        <p className="text-xs text-gray-500">Ces règles s'ajoutent à vos consignes ci-dessus. Certaines sont garanties après génération : le texte est corrigé automatiquement.</p>
+      </div>
+
+      <Level n={1} title="L'essentiel" subtitle="Température, posture, emojis" count={n1} open={open[0]} onToggle={() => toggle(0)}>
+        <Row label={`Température : ${WARMTH[f.warmth]}`} help={WARMTH_HELP[f.warmth]}>
+          <input type="range" min="0" max="4" step="1" value={f.warmth} onChange={(e) => set("warmth", Number(e.target.value))} className="w-full accent-[#ff5a5f]" aria-label="Température stylistique" />
+          <div className="flex justify-between text-[11px] text-gray-400"><span>Institutionnel · analytique</span><span>Incarné · conversationnel</span></div>
+        </Row>
+        <Row label="Qui parle ?">
+          <div className="flex flex-wrap gap-1.5">{VOICES.map(([v, l]) => <button type="button" key={v} onClick={() => set("voice", v)} className={chip(f.voice === v)}>{l}</button>)}</div>
+          {f.voice !== "je" && (
+            <input value={f.entityName} onChange={(e) => set("entityName", e.target.value)} maxLength={LIMITS.entityName} placeholder={f.voice === "tierce" ? "Nom à employer (obligatoire), ex : CANTEVEL Conseil" : "Nom de l'organisation (facultatif)"} className={`${input} mt-2`} />
+          )}
+        </Row>
+        <Row label="Emojis">
+          <div className="flex flex-wrap gap-1.5">{EMOJIS.map(([v, l]) => <button type="button" key={v} onClick={() => set("emoji", v)} className={chip(f.emoji === v)}>{l}</button>)}</div>
+          {f.emoji === "moderate" && (
+            <label className="text-xs text-gray-500 mt-2 flex items-center gap-2">Au plus
+              <input type="number" min="1" max={LIMITS.emojiMax} value={f.emojiMax} onChange={(e) => set("emojiMax", e.target.value)} className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm" /> par post
+            </label>
+          )}
+        </Row>
+      </Level>
+
+      <Level n={2} title="Voix fine" subtitle="Typographie, chute, sourcing" count={n2} open={open[1]} onToggle={() => toggle(1)}>
+        <Switch on={!f.allowEmDash} onChange={(v) => set("allowEmDash", !v)} label="Bannir le tiret cadratin (—)" help="Recommandé : l'un des signes les plus repérables d'un texte généré. Supprimé automatiquement." />
+        {language === "fr" || !language ? (
+          <Switch on={f.frenchStrict} onChange={(v) => set("frenchStrict", v)} label="Typographie française stricte" help="Guillemets « », espace insécable avant ; ! ? :, points de suspension en un seul caractère." />
+        ) : null}
+        <Row label="Comment finir un post ?">
+          <div className="flex flex-wrap gap-1.5">{CLOSINGS.map(([v, l]) => <button type="button" key={v} onClick={() => set("closing", v)} className={chip(f.closing === v)}>{l}</button>)}</div>
+          {f.closing === "resourcePointer" && <input value={f.resourceLabel} onChange={(e) => set("resourceLabel", e.target.value)} maxLength={LIMITS.resourceLabel} placeholder="ex : notre guide, en commentaire" className={`${input} mt-2`} />}
+        </Row>
+        <Switch on={f.strict} onChange={(v) => set("strict", v)} label="Sourcing strict" help="Aucun fait, chiffre ou exemple absent des connaissances que vous avez fournies. Le post sera plus court, jamais inventé." />
+      </Level>
+
+      <Level n={3} title="Charte" subtitle="Graphies imposées, hashtags, expressions interdites" count={n3} open={open[2]} onToggle={() => toggle(2)}>
+        <Row label="Graphies imposées" help="Ex : écrire « Vercéa », jamais « Vercea ». Appliqué après génération, mot entier, casse respectée.">
+          <div className="space-y-2">
+            {f.orthography.map((r, i) => (
+              <div key={i} className="flex flex-wrap gap-2 items-center">
+                <input value={r.write} onChange={(e) => setRule(i, "write", e.target.value)} placeholder="Toujours écrire" maxLength={LIMITS.term} className={`${input} flex-1 min-w-[8rem]`} />
+                <input value={r.never} onChange={(e) => setRule(i, "never", e.target.value)} placeholder="Jamais : variante1, variante2" className={`${input} flex-1 min-w-[10rem]`} />
+                <button type="button" onClick={() => set("orthography", f.orthography.filter((_, j) => j !== i))} className="text-xs text-gray-400 hover:text-red-500" aria-label="Retirer cette règle">Retirer</button>
+              </div>
+            ))}
+            {f.orthography.length < LIMITS.orthography && <button type="button" onClick={() => set("orthography", [...f.orthography, { write: "", never: "" }])} className="text-xs text-[#ff5a5f]">+ Ajouter une graphie</button>}
+          </div>
+        </Row>
+        <Row label="Hashtags">
+          <div className="flex flex-wrap gap-1.5">{HASHTAG_MODES.map(([v, l]) => <button type="button" key={v} onClick={() => set("hashMode", v)} className={chip(f.hashMode === v)}>{l}</button>)}</div>
+          {f.hashMode === "closedList" && <textarea rows={2} value={f.hashList} onChange={(e) => set("hashList", e.target.value)} placeholder="#Vercea #B2B (la casse saisie est imposée)" className={`${input} mt-2`} />}
+          {f.hashMode !== "none" && (
+            <label className="text-xs text-gray-500 mt-2 flex items-center gap-2">Au plus
+              <input type="number" min="0" max={LIMITS.hashtagMax} value={f.hashMax} onChange={(e) => set("hashMax", e.target.value)} className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm" /> hashtags
+            </label>
+          )}
+        </Row>
+        <Row label="Expressions interdites" help="Une par ligne. Signalées si elles apparaissent, jamais réécrites en silence.">
+          <textarea rows={3} value={f.banned} onChange={(e) => set("banned", e.target.value)} placeholder={"game-changer\nrévolutionnaire"} className={input} />
+        </Row>
+        <Row label="Longueur maximale (caractères)" help="Laissez vide pour garder la longueur par défaut du profil.">
+          <input type="number" min={LIMITS.maxChars[0]} max={LIMITS.maxChars[1]} value={f.maxChars} onChange={(e) => set("maxChars", e.target.value)} className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+        </Row>
+      </Level>
+
+      {!check.ok && (
+        <ul className="text-xs text-red-600 list-disc pl-5" role="alert" data-testid="writing-profile-errors">{check.errors.map((e) => <li key={e}>{e}</li>)}</ul>
+      )}
+
+      {check.ok && (
+        <details className="text-xs text-gray-600">
+          <summary className="cursor-pointer text-gray-500">Voir ce qui est envoyé à l'IA et corrigé après génération</summary>
+          <div className="mt-2 space-y-2">
+            <pre className="whitespace-pre-wrap bg-gray-50 border border-gray-100 rounded-lg p-3 max-h-64 overflow-auto">{compiled}</pre>
+            {demo && (
+              <div className="bg-gray-50 border border-gray-100 rounded-lg p-3 space-y-1">
+                <p className="text-gray-400">Exemple de correction automatique</p>
+                <p className="line-through text-gray-400 break-words">{SAMPLE}</p>
+                <p className="break-words">{demo.text}</p>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={saving || !check.ok || !dirty} onClick={() => send({ writingProfile: raw }, "Réglages de rédaction enregistrés ✓")} className="px-4 py-2 rounded-lg bg-[#ff5a5f] text-white text-sm font-medium disabled:opacity-40" data-testid="writing-profile-save">
+          {saving ? "Enregistrement…" : "Enregistrer ces réglages"}
+        </button>
+        {profile && (
+          <button type="button" disabled={saving} onClick={() => { setF(initial(null)); send({ writingProfile: null }, "Réglages avancés retirés"); }} className="text-xs text-gray-500 hover:text-red-500">
+            Retirer les réglages avancés
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
