@@ -11,7 +11,7 @@
     "tone": { "type": "object", "additionalProperties": false, "properties": { "warmth": { "type": "integer", "minimum": 0, "maximum": 4, "description": "0 institutionnel et analytique, 2 équilibré, 4 incarné et conversationnel" } } },
     "persona": {
       "type": "object", "additionalProperties": false,
-      "properties": { "voice": { "enum": ["je", "nous", "tierce"] }, "entityName": { "type": "string", "maxLength": 80 }, "authorRole": { "type": "string", "maxLength": 80 } },
+      "properties": { "voice": { "enum": ["je", "nous", "tierce"] }, "address": { "enum": ["tu", "vous"] }, "entityName": { "type": "string", "maxLength": 80 }, "authorRole": { "type": "string", "maxLength": 80 } },
       "if": { "properties": { "voice": { "const": "tierce" } }, "required": ["voice"] }, "then": { "required": ["entityName"] }
     },
     "emoji": {

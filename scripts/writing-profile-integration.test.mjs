@@ -34,7 +34,7 @@ const full = {
 
 test("styleNotes allongé : notes libres + bloc, bloc borné, aller-retour sans perte", () => {
   const out = compileStyleNotes(full);
-  assert.ok(out.startsWith(FREE) && out.includes(BLOCK_START) && out.includes(BLOCK_END));
+  assert.ok(out.startsWith(BLOCK_START) && out.includes(BLOCK_END) && out.includes(FREE));
   assert.equal(extractFreeNotes(out), FREE);
   assert.ok(compileWritingProfile(full).length <= MAX_COMPILED_CHARS);
   assert.ok(out.length > 600, "dépasse les 600 caractères que clippent MCP et le compagnon");
@@ -51,7 +51,7 @@ import { withFreeNotes, appendFreeNotes, withWritingProfile, publicStyleNotes, b
 
 test("store : un profil enregistré écrit notes libres + bloc ; l'interface ne voit que les notes libres", () => {
   const w = withWritingProfile({ styleNotes: "Écris court." }, { tone: { warmth: 3 }, sourcing: { strict: true } });
-  assert.ok(w.styleNotes.startsWith("Écris court.") && w.styleNotes.includes(BLOCK_START));
+  assert.ok(w.styleNotes.startsWith(BLOCK_START) && w.styleNotes.includes("Écris court."));
   assert.equal(w.writingProfile.freeNotes, "Écris court.");
   assert.equal(publicStyleNotes(w.styleNotes), "Écris court.");
 });
@@ -67,7 +67,8 @@ test("store : modifier les notes libres recompile le bloc, sans doublon ni perte
 
 test("store : sans profil, un bloc orphelin est recopié tel quel ; sans bloc, comportement historique", () => {
   const orphan = `Avant.\n\n${BLOCK_START}\nx\n${BLOCK_END}`;
-  assert.equal(withFreeNotes({ styleNotes: orphan }, "Après.").styleNotes, `Après.\n\n${BLOCK_START}\nx\n${BLOCK_END}`);
+  const o2 = withFreeNotes({ styleNotes: orphan }, "Après.").styleNotes;
+  assert.ok(o2.startsWith(`${BLOCK_START}\nx\n${BLOCK_END}`) && publicStyleNotes(o2) === "Après.");
   assert.deepEqual(withFreeNotes({ styleNotes: "a" }, "b c"), { styleNotes: "b c" });
   assert.deepEqual(withFreeNotes({ styleNotes: "a" }, "  "), { styleNotes: null });
 });

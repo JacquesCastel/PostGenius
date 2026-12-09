@@ -59,6 +59,7 @@ test("le fichier de schéma publié suit les constantes du code", () => {
   const P = s.properties;
   assert.deepEqual(P.language.enum, W.LANGUAGES);
   assert.deepEqual(P.persona.properties.voice.enum, W.VOICES);
+  assert.deepEqual(P.persona.properties.address.enum, W.ADDRESSES);
   assert.deepEqual(P.emoji.properties.policy.enum, W.EMOJI_POLICIES);
   assert.deepEqual(P.hashtags.properties.mode.enum, W.HASHTAG_MODES);
   assert.deepEqual(P.closing.properties.style.enum, W.CLOSING_STYLES);
@@ -129,7 +130,7 @@ test("compilation : un profil invalide ou des règles trop longues sont refusés
 test("styleNotes : consignes libres puis bloc généré, régénérable sans perte", () => {
   const profil = { freeNotes: "Tutoiement interdit.", tone: { warmth: 3 } };
   const notes = W.compileStyleNotes(profil);
-  assert.ok(notes.startsWith("Tutoiement interdit.\n\n" + W.BLOCK_START));
+  assert.ok(notes.startsWith(W.BLOCK_START) && notes.includes(W.FREE_START + "\nTutoiement interdit.\n" + W.FREE_END), "règles P1 d'abord, style déduit P3 ensuite");
   assert.equal(W.extractFreeNotes(notes), "Tutoiement interdit.");
   assert.equal(W.compileStyleNotes({ ...profil, freeNotes: W.extractFreeNotes(notes) }), notes, "idempotent");
   assert.equal(W.extractFreeNotes("Juste du texte libre."), "Juste du texte libre.");

@@ -42,7 +42,7 @@ export async function GET(req) {
   // Disponibilité réelle des fonctions soumises à la passerelle de conformité : même décision que le middleware (featureEnabled), jamais un second réglage.
   const features = Object.fromEntries(Object.keys(RISK_FEATURES).map((id) => [id, featureEnabled(id)]));
   // L'interface ne voit que les notes libres ; le bloc compilé reste interne (moteur de génération).
-  if (profile) profile.styleNotes = publicStyleNotes(profile.styleNotes) || null;
+  if (profile) profile.styleNotes = publicStyleNotes(profile.styleNotes, profile.writingProfile) || null;
   return NextResponse.json({ profile, features });
 }
 
@@ -112,5 +112,5 @@ export async function PUT(req) {
   }
 
   const profile = await prisma.user.update({ where: { id: userId }, data, select: SELECT });
-  return NextResponse.json({ profile: { ...profile, styleNotes: publicStyleNotes(profile.styleNotes) || null } });
+  return NextResponse.json({ profile: { ...profile, styleNotes: publicStyleNotes(profile.styleNotes, profile.writingProfile) || null } });
 }
