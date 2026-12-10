@@ -64,6 +64,15 @@ import MonthlyReportBody from "@/components/MonthlyReportBody";
 import ShootingKit from "@/components/ShootingKit";
 import { LANGUAGES, normalizeLanguage } from "@/lib/languages";
 import { MOODS, MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
+
+// Angles proposés quand un article ou un document est lu : un post est écrit par angle coché
+const POST_ANGLES = [
+  { id: "expert", label: "Expertise métier", prompt: "Post d'expertise métier : expliquer dans quel cas précis et concret l'enseignement de la source s'applique (ou ne s'applique pas), avec le regard d'un professionnel du domaine." },
+  { id: "position", label: "Prise de position dirigeante", prompt: "Post de prise de position dirigeante : relier le sujet de la source à la philosophie et aux convictions de l'auteur, et assumer un point de vue clair." },
+  { id: "retex", label: "Retour d'expérience", prompt: "Retour d'expérience : raconter un cas vécu ou observé en lien avec la source, avec ce qu'on en a appris." },
+  { id: "conseil", label: "Conseil pratique", prompt: "Conseil pratique : tirer de la source 2 ou 3 actions concrètes que le lecteur peut appliquer dès maintenant." },
+  { id: "chiffre", label: "Chiffre marquant", prompt: "Angle chiffre marquant : partir d'un chiffre ou d'un fait surprenant de la source et en expliquer la portée." },
+];
 import { parseYouTubeId, youtubeWatchUrl, youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
 import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
 import { scorePost } from "@/lib/score";
@@ -20685,6 +20694,7 @@ export default function Home() {
   const [genMode, setGenMode] = useState("single"); // single | series
   const [seriesCount, setSeriesCount] = useState(5);
   const [wantVariants, setWantVariants] = useState(false);
+  const [pickedAngles, setPickedAngles] = useState([]); // ids de POST_ANGLES cochés (un post par angle)
   // Post libre : matière d'un article (lien) ou d'un document, lue à la demande
   const [sourceMode, setSourceMode] = useState("idea"); // idea | link | file | voice
   const [voiceText, setVoiceText] = useState(""); // texte dicté, en cours de relecture
@@ -20896,15 +20906,15 @@ export default function Home() {
                     className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] disabled:bg-gray-300 text-white font-semibold text-[17px] px-9 py-4 rounded-full flex items-center justify-center gap-2" : "w-full bg-[#d63b42] hover:bg-[#c2343a] disabled:bg-gray-300 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"}
                   >
                     {loading ? <RefreshCw size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : source ? "Écrire le post à partir de cette source" : "Générer mon post"}
+                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : source ? (pickedAngles.length > 1 ? `Écrire ${pickedAngles.length} posts (un par angle)` : "Écrire le post à partir de cette source") : "Générer mon post"}
                   </button>
                   <p className={`text-xs text-gray-500 ${v2Shell ? "basis-full order-last" : "text-center"}`} data-testid={`create-datalake-line${sfx}`}>
                     Le copilote pioche dans le datalake de « {themeOptions.find((o) => (o.id ?? null) === (activeContextId ?? null))?.name ?? "Mon activité"} ».
                   </p>
                   {v2Shell && !hasTopic && <p className="text-xs text-gray-400 basis-full order-last">{sourceMode === "link" && genMode === "single" ? "Lisez un article ou décrivez votre idée pour continuer." : sourceMode === "file" && genMode === "single" ? "Lisez un document ou décrivez votre idée pour continuer." : "Décrivez votre sujet pour continuer."}</p>}
-                  <button type="button" onClick={() => setCreateStep(createSteps[1].id)} disabled={!hasTopic} data-testid={`create-next${sfx}`} className={v2Shell ? "text-sm font-semibold text-[#9e3157] hover:underline disabled:text-gray-400 disabled:no-underline py-1" : "w-full text-xs text-[#0a66c2] hover:underline disabled:text-gray-400 disabled:no-underline py-1"}>
-                    {v2Shell ? "Plus d'options : public, forme, longueur, langue" : "Réglages avancés : public, forme, longueur →"}
-                  </button>
+                  {!v2Shell && <button type="button" onClick={() => setCreateStep(createSteps[1].id)} disabled={!hasTopic} data-testid={`create-next${sfx}`} className={v2Shell ? "text-sm font-semibold text-[#9e3157] hover:underline disabled:text-gray-400 disabled:no-underline py-1" : "w-full text-xs text-[#0a66c2] hover:underline disabled:text-gray-400 disabled:no-underline py-1"}>
+                    Réglages avancés : public, forme, longueur →
+                  </button>}
                 </div>
   );
   const blockCls = "bg-white border border-slate-200 border-l-4 border-l-[#ff5a5f] rounded-2xl p-5 shadow-sm";
@@ -21168,6 +21178,22 @@ export default function Home() {
         if (!r.ok) throw new Error(d.error || "Erreur inconnue");
         return d;
       };
+      const anglesToWrite = genMode === "single" && activeSource ? POST_ANGLES.filter((a) => pickedAngles.includes(a.id)) : [];
+      if (anglesToWrite.length) {
+        // Un post par angle choisi, tous à partir de la même source
+        const one = async (a) => {
+          const r = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...JSON.parse(body(target)), variants: undefined, postContext: { ...postCtx, angle: a.prompt } }) });
+          const d = await readJson(r);
+          if (!r.ok) throw new Error(d.error || "Erreur inconnue");
+          return { ...d, angleLabel: a.label };
+        };
+        const list = await Promise.all(anglesToWrite.map(one));
+        setVariants(list);
+        setActiveVariant(0);
+        setResult(list[0]);
+        setResultView(true);
+        return;
+      }
       if (pairActive) {
         // Deux versions adaptées : celle du profil, celle de la page
         const [a, b] = await Promise.all([call("person"), call(pairWith)]);
@@ -23488,7 +23514,7 @@ export default function Home() {
                         : "border-gray-300 text-gray-600 hover:border-[#ff8a8d]"
                     }`}
                   >
-                    Variante {i + 1}
+                    {v.angleLabel || `Variante ${i + 1}`}
                   </button>
                 ))}
               </div>
@@ -24034,6 +24060,16 @@ export default function Home() {
                     }
                     className="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                   />
+                  {genMode === "single" && source && (
+                    <div className="mt-3" data-testid="angle-picker">
+                      <p className="text-xs text-gray-500 mb-1.5">Sous quel angle traiter cette source ? <span className="text-gray-400">(un post par angle coché)</span></p>
+                      <div className="flex flex-wrap gap-2">
+                        {POST_ANGLES.map((a) => (
+                          <button key={a.id} type="button" aria-pressed={pickedAngles.includes(a.id)} data-testid={`angle-${a.id}`} onClick={() => setPickedAngles((l) => (l.includes(a.id) ? l.filter((x) => x !== a.id) : [...l, a.id]))} className={pillCls(pickedAngles.includes(a.id))}>{a.label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {genMode === "single" && !source && sourceMode === "idea" && (
                     <div className="flex flex-wrap items-center gap-2 mt-3" data-testid="news-starters">
                       <span className="text-xs text-slate-500">{v2Shell ? "ou partez d'un temps fort :" : "Actualité du moment :"}</span>
