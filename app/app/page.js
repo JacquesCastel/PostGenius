@@ -67,11 +67,11 @@ import { MOODS, MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
 
 // Angles proposés quand un article ou un document est lu : un post est écrit par angle coché
 const POST_ANGLES = [
-  { id: "expert", label: "Expertise métier", prompt: "Post d'expertise métier : expliquer dans quel cas précis et concret l'enseignement de la source s'applique (ou ne s'applique pas), avec le regard d'un professionnel du domaine." },
-  { id: "position", label: "Prise de position dirigeante", prompt: "Post de prise de position dirigeante : relier le sujet de la source à la philosophie et aux convictions de l'auteur, et assumer un point de vue clair." },
-  { id: "retex", label: "Retour d'expérience", prompt: "Retour d'expérience : raconter un cas vécu ou observé en lien avec la source, avec ce qu'on en a appris." },
-  { id: "conseil", label: "Conseil pratique", prompt: "Conseil pratique : tirer de la source 2 ou 3 actions concrètes que le lecteur peut appliquer dès maintenant." },
-  { id: "chiffre", label: "Chiffre marquant", prompt: "Angle chiffre marquant : partir d'un chiffre ou d'un fait surprenant de la source et en expliquer la portée." },
+  { id: "expert", label: "Expertise métier", prompt: "Post d'expertise métier : expliquer dans quel cas précis et concret l'enseignement du sujet s'applique (ou ne s'applique pas), avec le regard d'un professionnel du domaine." },
+  { id: "position", label: "Prise de position dirigeante", prompt: "Post de prise de position dirigeante : relier le sujet du sujet à la philosophie et aux convictions de l'auteur, et assumer un point de vue clair." },
+  { id: "retex", label: "Retour d'expérience", prompt: "Retour d'expérience : raconter un cas vécu ou observé en lien avec le sujet, avec ce qu'on en a appris." },
+  { id: "conseil", label: "Conseil pratique", prompt: "Conseil pratique : tirer du sujet 2 ou 3 actions concrètes que le lecteur peut appliquer dès maintenant." },
+  { id: "chiffre", label: "Chiffre marquant", prompt: "Angle chiffre marquant : partir d'un chiffre ou d'un fait surprenant du sujet et en expliquer la portée." },
 ];
 import { parseYouTubeId, youtubeWatchUrl, youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
 import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
@@ -20906,7 +20906,7 @@ export default function Home() {
                     className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] disabled:bg-gray-300 text-white font-semibold text-[17px] px-9 py-4 rounded-full flex items-center justify-center gap-2" : "w-full bg-[#d63b42] hover:bg-[#c2343a] disabled:bg-gray-300 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"}
                   >
                     {loading ? <RefreshCw size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : source ? (pickedAngles.length > 1 ? `Écrire ${pickedAngles.length} posts (un par angle)` : "Écrire le post à partir de cette source") : "Générer mon post"}
+                    {loading ? "Génération en cours…" : genMode === "series" ? `Générer la série (${seriesCount} posts)` : pickedAngles.length > 1 ? `Écrire ${pickedAngles.length} posts (un par angle)` : source ? "Écrire le post à partir de cette source" : "Générer mon post"}
                   </button>
                   <p className={`text-xs text-gray-500 ${v2Shell ? "basis-full order-last" : "text-center"}`} data-testid={`create-datalake-line${sfx}`}>
                     Le copilote pioche dans le datalake de « {themeOptions.find((o) => (o.id ?? null) === (activeContextId ?? null))?.name ?? "Mon activité"} ».
@@ -21097,7 +21097,7 @@ export default function Home() {
   // Voix du post selon la page de publication : profil (« je ») ou page entreprise (« nous »)
   const voiceFor = (tgt) => (isOrgUrn(tgt) ? { kind: "org", pageName: orgs.find((o) => o.urn === tgt)?.name ?? "" } : { kind: "person" });
   // Deux versions : posts uniques seulement (ni série ni variantes)
-  const pairActive = Boolean(pairWith) && genMode === "single" && !wantVariants && !(activeSource && pickedAngles.length) && linkedin.connected && linkedin.orgConnected && orgs.some((o) => o.urn === pairWith);
+  const pairActive = Boolean(pairWith) && genMode === "single" && !wantVariants && !pickedAngles.length && linkedin.connected && linkedin.orgConnected && orgs.some((o) => o.urn === pairWith);
   // Change de version dans la paire : la version quittée garde ses retouches
   const switchPairTab = (i) => {
     if (!pair || i === pairTab || loading) return;
@@ -21178,7 +21178,7 @@ export default function Home() {
         if (!r.ok) throw new Error(d.error || "Erreur inconnue");
         return d;
       };
-      const anglesToWrite = genMode === "single" && activeSource ? POST_ANGLES.filter((a) => pickedAngles.includes(a.id)) : [];
+      const anglesToWrite = genMode === "single" ? POST_ANGLES.filter((a) => pickedAngles.includes(a.id)) : [];
       if (anglesToWrite.length) {
         // Un post par angle choisi, tous à partir de la même source
         const one = async (a) => {
@@ -24060,9 +24060,9 @@ export default function Home() {
                     }
                     className="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                   />
-                  {genMode === "single" && source && (
+                  {genMode === "single" && (source || sourceMode === "idea") && (
                     <div className="mt-3" data-testid="angle-picker">
-                      <p className="text-xs text-gray-500 mb-1.5">Sous quel angle traiter cette source ? <span className="text-gray-400">(un post par angle coché)</span></p>
+                      <p className="text-xs text-gray-500 mb-1.5">Sous quel angle traiter {source ? "cette source" : "ce sujet"} ? <span className="text-gray-400">(un post par angle coché)</span></p>
                       <div className="flex flex-wrap gap-2">
                         {POST_ANGLES.map((a) => (
                           <button key={a.id} type="button" aria-pressed={pickedAngles.includes(a.id)} data-testid={`angle-${a.id}`} onClick={() => setPickedAngles((l) => (l.includes(a.id) ? l.filter((x) => x !== a.id) : [...l, a.id]))} className={pillCls(pickedAngles.includes(a.id))}>{a.label}</button>
@@ -24236,7 +24236,7 @@ export default function Home() {
                   {[
                     ...(linkedin.clientSpace ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
                     ...orgs.map((o) => ({ v: o.urn, label: `Sur la page ${o.name}`, sub: "La voix de l'entreprise, avec l'aperçu adapté" })),
-                    ...(genMode === "single" && !wantVariants && !(activeSource && pickedAngles.length) && !linkedin.clientSpace ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
+                    ...(genMode === "single" && !wantVariants && !pickedAngles.length && !linkedin.clientSpace ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
                   ].map((o) => {
                     const current = pairActive ? `both:${pairWith}` : target;
                     return (
