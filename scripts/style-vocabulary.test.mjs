@@ -131,3 +131,13 @@ test("import : avec un profil de rédaction, l'ancien style déduit est vidé ; 
   assert.equal(cleared.writingProfile.freeNotes, "");
   assert.ok(!cleared.styleNotes.includes("Écris au nous"));
 });
+
+test("withVocabulary sans profil : un nouvel import remplace la ligne de vocabulaire, sans doublon ni perte des notes", () => {
+  let u = { styleNotes: "Ma note.", writingProfile: null };
+  for (const t of ["récit", "design narratif"]) u = { ...u, ...W.withVocabulary(u, [{ term: t, posts: 4, of: 10 }]) };
+  const lines = u.styleNotes.split("\n");
+  assert.equal(lines[0], "Ma note.");
+  assert.equal(lines.filter((l) => l.startsWith("Mots et expressions")).length, 1);
+  assert.match(u.styleNotes, /design narratif/);
+  assert.doesNotMatch(u.styleNotes, /récit/);
+});

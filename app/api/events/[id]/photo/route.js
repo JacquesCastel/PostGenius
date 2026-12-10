@@ -1,3 +1,4 @@
+import { applyUserWritingRules } from "@/lib/writingRulesServer";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
@@ -55,7 +56,7 @@ export async function POST(req, { params }) {
       const data = await aiRes.json();
       const t = data?.content?.[0]?.text?.trim();
       if (aiRes.ok && t) {
-        text = t;
+        text = await applyUserWritingRules(userId, t);
         logUsage(userId, {
           kind: "claude",
           context: "evenement-photo",
