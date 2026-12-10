@@ -123,11 +123,21 @@ test("carte « Ma voix, partout » : résumé des réglages et du vocabulaire, j
   assert.ok(!/setPopin\("voice"\)/.test(page));
 });
 
-test("import : avec un profil de rédaction, l'ancien style déduit est vidé ; sans profil, rien n'est touché", () => {
+test("import : avec un profil de rédaction, l'ancien style déduit n'est vidé que si un vocabulaire est importé", () => {
   const imp = fs.readFileSync(new URL("../app/api/profile/import-posts/route.js", import.meta.url), "utf8");
-  assert.match(imp, /if \(!added && user\.writingProfile\) Object\.assign\(data, withFreeNotes\(user, ""\)\)/);
+  assert.match(imp, /if \(!added && hasVocabulary && user\.writingProfile\) Object\.assign\(data, withFreeNotes\(user, ""\)\)/);
   const p0 = W.validateWritingProfile({ freeNotes: "Écris au nous, jamais je." }).profile;
   const cleared = W.withFreeNotes({ styleNotes: W.compileStyleNotes(p0), writingProfile: p0 }, "");
   assert.equal(cleared.writingProfile.freeNotes, "");
   assert.ok(!cleared.styleNotes.includes("Écris au nous"));
+});
+
+test("withVocabulary sans profil : un nouvel import remplace la ligne de vocabulaire, sans doublon ni perte des notes", () => {
+  let u = { styleNotes: "Ma note.", writingProfile: null };
+  for (const t of ["récit", "design narratif"]) u = { ...u, ...W.withVocabulary(u, [{ term: t, posts: 4, of: 10 }]) };
+  const lines = u.styleNotes.split("\n");
+  assert.equal(lines[0], "Ma note.");
+  assert.equal(lines.filter((l) => l.startsWith("Mots et expressions")).length, 1);
+  assert.match(u.styleNotes, /design narratif/);
+  assert.doesNotMatch(u.styleNotes, /récit/);
 });

@@ -31,10 +31,12 @@ export async function POST(req) {
     Object.assign(data, appendFreeNotes(user, added, STYLE_NOTES_MAX));
   }
   // Le style déduit (texte libre) n'existe plus à l'écran : le vocabulaire le remplace. Avec un profil de rédaction, l'ancien texte est vidé à l'import.
-  if (!added && user.writingProfile) Object.assign(data, withFreeNotes(user, ""));
+  const hasVocabulary = Array.isArray(body.vocabulary) && body.vocabulary.length > 0;
+  // Seulement quand un vocabulaire est importé (il remplace le texte) : un import de thèmes ou d'exemples seuls ne touche pas aux notes écrites à la main.
+  if (!added && hasVocabulary && user.writingProfile) Object.assign(data, withFreeNotes(user, ""));
   // Vocabulaire retenu par l'utilisateur (termes repérés par comptage) : remplace les termes détectés d'un import précédent, garde les ajouts manuels.
   // Appliqué APRÈS les notes (même profil de base) : on repart de ce qui vient d'être écrit.
-  if (Array.isArray(body.vocabulary) && body.vocabulary.length) {
+  if (hasVocabulary) {
     const base = { ...user, ...data };
     const items = body.vocabulary.filter((x) => x && typeof x.term === "string").slice(0, 30).map((x) => ({ term: x.term, posts: x.posts, of: x.of }));
     try { Object.assign(data, withVocabulary(base, items)); }
