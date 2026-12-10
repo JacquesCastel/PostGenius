@@ -171,12 +171,14 @@ test("Écrire : titre et quatre cartes de la maquette, puis « Reprendre » (bro
   assert.ok(page.includes('setListCol("brouillon")'));
 });
 
-test("Créer un post : calé sur la maquette (titre, idée, temps forts, générer, plus d'options) sans retirer de mode", () => {
+test("Créer un post : calé sur la maquette (titre, idée, temps forts, générer, angles) sans retirer de mode", () => {
   assert.ok(shell.includes("· Un post"));
   assert.ok(shell.includes("De quoi voulez-vous"));
   assert.ok(page.includes('"Votre idée, en quelques mots"'));
   assert.ok(page.includes("ou partez d'un temps fort :"));
-  assert.ok(page.includes("Plus d'options : public, forme, longueur, langue"));
+  // « Plus d'options » est remplacé par le choix d'angles quand une source est lue
+  assert.ok(!page.includes("Plus d'options : public, forme, longueur, langue"));
+  assert.ok(page.includes('data-testid="angle-picker"'));
   // les modes article / document / série restent atteignables (repliés)
   assert.ok(page.includes('data-testid="create-modes-toggle"'));
   assert.ok(page.includes('data-testid="create-modes"'));

@@ -21097,7 +21097,7 @@ export default function Home() {
   // Voix du post selon la page de publication : profil (« je ») ou page entreprise (« nous »)
   const voiceFor = (tgt) => (isOrgUrn(tgt) ? { kind: "org", pageName: orgs.find((o) => o.urn === tgt)?.name ?? "" } : { kind: "person" });
   // Deux versions : posts uniques seulement (ni série ni variantes)
-  const pairActive = Boolean(pairWith) && genMode === "single" && !wantVariants && linkedin.connected && linkedin.orgConnected && orgs.some((o) => o.urn === pairWith);
+  const pairActive = Boolean(pairWith) && genMode === "single" && !wantVariants && !(activeSource && pickedAngles.length) && linkedin.connected && linkedin.orgConnected && orgs.some((o) => o.urn === pairWith);
   // Change de version dans la paire : la version quittée garde ses retouches
   const switchPairTab = (i) => {
     if (!pair || i === pairTab || loading) return;
@@ -24236,7 +24236,7 @@ export default function Home() {
                   {[
                     ...(linkedin.clientSpace ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
                     ...orgs.map((o) => ({ v: o.urn, label: `Sur la page ${o.name}`, sub: "La voix de l'entreprise, avec l'aperçu adapté" })),
-                    ...(genMode === "single" && !wantVariants && !linkedin.clientSpace ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
+                    ...(genMode === "single" && !wantVariants && !(activeSource && pickedAngles.length) && !linkedin.clientSpace ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
                   ].map((o) => {
                     const current = pairActive ? `both:${pairWith}` : target;
                     return (
