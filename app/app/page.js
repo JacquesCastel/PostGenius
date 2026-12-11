@@ -639,7 +639,7 @@ function NetworksPanel({ draft, showToast }) {
 // ----------------------------------------------------------------
 // Modal de programmation : date/heure + compte de publication
 // ----------------------------------------------------------------
-function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onIdea = null, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null }) {
+function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onIdea = null, draft, linkedin, orgs, profile, onClose, onScheduled, showToast, statusAfter = "programmé", clientName = null, instagram = null }) {
   // Par défaut : prochain créneau du rythme de publication, sinon demain 9 h
   const preferredSlot = nextPreferredSlots(profile, 1)?.[0] ?? null;
   const defaultWhen = () => {
@@ -666,10 +666,11 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
   const [pick, setPick] = useState(slots.length ? "s0" : "custom"); // nouvelle application : créneau suggéré, suivant, ou date libre
   const [validate, setValidate] = useState(statusAfter === "à valider"); // « Me demander de valider avant l'envoi » : le post attend dans « À valider » au lieu de partir seul
   const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;
-  const targetName = tgt === "person" ? `Mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` : `Page ${orgs?.find((o) => o.urn === tgt)?.name ?? ""}`;
+  const targetName = tgt === "instagram" ? "Instagram" : tgt === "person" ? `Mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` : `Page ${orgs?.find((o) => o.urn === tgt)?.name ?? ""}`;
   const targets = [
     ...(linkedin.clientSpace || pageOnly ? [] : [{ v: "person", label: `Sur mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` }]),
     ...(linkedin.orgConnected ? (orgs ?? []).map((o) => ({ v: o.urn, label: `Sur la page ${o.name}` })) : []),
+    ...(instagram || tgt === "instagram" ? [{ v: "instagram", label: `Instagram seulement${instagram?.igUsername ? ` · @${instagram.igUsername}` : ""}` }] : []),
   ];
 
   const submit = async () => {
@@ -21048,6 +21049,7 @@ export default function Home() {
       : linkedinRaw),
     [linkedinRaw, clientSpace, personalOk]
   );
+  const [networksDraft, setNetworksDraft] = useState(null); // post déjà publié sur LinkedIn dont on prépare la version Instagram
   const [instagram, setInstagram] = useState(null); // null = chargement, false = non connecté, objet = connecté
   const [publishingId, setPublishingId] = useState(null);
   const [orgs, setOrgs] = useState([]);
@@ -21057,7 +21059,7 @@ export default function Home() {
   const [target, setTarget] = useState("person");
   // Compte dont seule la page entreprise est connectée (pas de profil personnel) : la page est la seule destination possible, choisie d'office
   const pageOnly = !linkedin.clientSpace && !linkedin.connected && linkedin.orgConnected && orgs.length > 0;
-  const chooseDest = (linkedin.connected || pageOnly) && linkedin.orgConnected && orgs.length > 0;
+  const chooseDest = ((linkedin.connected || pageOnly) && linkedin.orgConnected && orgs.length > 0) || Boolean(instagram); // « Où publier ? » : aussi dès qu'Instagram est connecté (post dédié à Instagram)
   useEffect(() => {
     if (pageOnly) setTarget((t) => (t === "person" || t.startsWith("both:") ? orgs[0].urn : t));
   }, [pageOnly, orgs.length, target]);
@@ -22382,6 +22384,24 @@ export default function Home() {
   };
 
   const publish = async (p) => {
+    if (p.target === "instagram") {
+      if (!instagram) { showToast("Connectez d'abord votre compte Instagram"); return false; }
+      if (!p.imageUrl) { showToast("Instagram exige une image : ajoutez-en une au post."); return false; }
+      setPublishingId(p.id);
+      try {
+        const res = await fetch(`/api/drafts/${p.id}/instagram`, { method: "POST" });
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(data.error || "Erreur Instagram");
+        setDrafts((d) => d.map((x) => (x.id === p.id ? { ...x, status: "publié", publishError: null } : x)));
+        showToast("Post publié sur Instagram 🎉");
+        return true;
+      } catch (e) {
+        showToast("Instagram : " + e.message);
+        return false;
+      } finally {
+        setPublishingId(null);
+      }
+    }
     if (!linkedin.connected) {
       showToast("Connectez d'abord votre compte LinkedIn");
       return false;
@@ -23447,6 +23467,17 @@ export default function Home() {
         </div>
       )}
 
+      {networksDraft && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" data-testid="networks-modal" onClick={(e) => e.target === e.currentTarget && setNetworksDraft(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <NetworksPanel draft={networksDraft} showToast={showToast} />
+            <div className="px-7 pb-5 flex justify-end">
+              <button type="button" onClick={() => { setNetworksDraft(null); }} className="text-sm text-gray-600 hover:text-gray-900">Fermer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {scheduleDraft && (
         <ScheduleModal
           v2={v2Shell}
@@ -23454,6 +23485,7 @@ export default function Home() {
           onAddImage={(d) => { setScheduleDraft(null); setScheduleFromCreate(false); openOptimize(d.text, d.type, d.id, d.imageUrl ?? null, d.imagePrompt ?? null, d.videoUrl ?? null, d.youtubeUrl ?? null); }}
           draft={scheduleDraft}
           linkedin={linkedin}
+          instagram={instagram || null}
           orgs={orgs}
           profile={profile}
           clientName={clientSpace ? impersonating.companyName || impersonating.name : null}
@@ -23650,19 +23682,20 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                  {chooseDest && !pair && (
+                  {(chooseDest || (instagram && target === "instagram")) && !pair && (
                     <select
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
                       className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                       title="Compte de publication"
                     >
-                      {!pageOnly && <option value="person">Profil perso</option>}
+                      {!pageOnly && linkedin.connected && <option value="person">Profil perso</option>}
                       {orgs.map((o) => (
                         <option key={o.urn} value={o.urn}>
                           {o.name}
                         </option>
                       ))}
+                      {instagram && <option value="instagram">Instagram seulement</option>}
                     </select>
                   )}
                   <span className="hidden md:inline text-[11px] font-semibold uppercase tracking-wide text-gray-400 mr-1">Terminer</span>
@@ -23691,8 +23724,8 @@ export default function Home() {
                   </button>
                   <button
                     onClick={publishNow}
-                    disabled={publishingId !== null || !linkedin.connected}
-                    title={!linkedin.connected ? "Connectez d'abord votre compte LinkedIn" : undefined}
+                    disabled={publishingId !== null || (target === "instagram" ? !instagram : !linkedin.connected)}
+                    title={target !== "instagram" && !linkedin.connected ? "Connectez d'abord votre compte LinkedIn" : undefined}
                     className={v2Shell ? "border border-[#c2456f] text-[#9e3157] hover:bg-[#f6e3e0] disabled:opacity-50 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5" : "bg-[#0a66c2] hover:bg-[#004182] disabled:bg-gray-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
                   >
                     {publishingId !== null ? (
@@ -24410,7 +24443,7 @@ export default function Home() {
                 rows={[
                   { key: "theme", label: "Thématique", show: contexts.length > 0, value: themeOptions.find((o) => (activeContextId ?? null) === o.id)?.name ?? "Mon activité", hint: themeOptions.find((o) => (activeContextId ?? null) === o.id)?.voice ? `voix : ${String(themeOptions.find((o) => (activeContextId ?? null) === o.id).voice).slice(0, 40)}` : "" },
                   { key: "mood", label: "Humeur", show: true, value: MOOD_CHOICES.find((m) => m.code === form.mood)?.label ?? "Au choix du copilote", hint: "le même sujet donne un autre post selon l'humeur" },
-                  { key: "where", label: "Où publier", show: chooseDest, value: pairActive ? "Profil et page, deux versions" : isOrgUrn(target) ? `Sur la page ${orgs.find((o) => o.urn === target)?.name ?? ""}` : "Sur mon profil", hint: pairActive || isOrgUrn(target) ? "" : linkedin.name || "" },
+                  { key: "where", label: "Où publier", show: chooseDest, value: pairActive ? "Profil et page, deux versions" : target === "instagram" ? "Instagram seulement" : isOrgUrn(target) ? `Sur la page ${orgs.find((o) => o.urn === target)?.name ?? ""}` : "Sur mon profil", hint: pairActive || isOrgUrn(target) ? "" : linkedin.name || "" },
                 ]}
               />
             )}
@@ -24502,9 +24535,10 @@ export default function Home() {
                 <label className={blockLb}>{blockNum(contexts.length > 0 ? 4 : 3)}Où publier ?</label>
                 <div className="grid gap-2">
                   {[
-                    ...(linkedin.clientSpace || pageOnly ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
-                    ...orgs.map((o) => ({ v: o.urn, label: `Sur la page ${o.name}`, sub: "La voix de l'entreprise, avec l'aperçu adapté" })),
+                    ...(linkedin.clientSpace || pageOnly || !linkedin.connected ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
+                    ...(linkedin.orgConnected ? orgs : []).map((o) => ({ v: o.urn, label: `Sur la page ${o.name}`, sub: "La voix de l'entreprise, avec l'aperçu adapté" })),
                     ...(genMode === "single" && !wantVariants && !pickedAngles.length && !linkedin.clientSpace && !pageOnly ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
+                    ...(instagram ? [{ v: "instagram", label: "Sur Instagram seulement", sub: `${instagram.igUsername ? `@${instagram.igUsername} · ` : ""}rien sur LinkedIn : une légende courte, avec une image` }] : []),
                   ].map((o) => {
                     const current = pairActive ? `both:${pairWith}` : target;
                     return (
@@ -24528,6 +24562,8 @@ export default function Home() {
                 <p className="text-[11px] text-gray-400 mt-1.5">
                   {pairActive
                     ? "Deux versions adaptées : l'une à la première personne pour votre profil, l'autre avec la voix de la marque pour la page. Vous les relisez chacune."
+                    : target === "instagram"
+                    ? "Le post part uniquement sur Instagram. Il faut une image ; le texte est adapté en légende courte (relisible avant l'envoi dans « Programmer »)."
                     : isOrgUrn(target)
                     ? "Le post sera écrit avec la voix de la marque (« nous »), pas la vôtre."
                     : "Le post sera écrit à la première personne, avec votre voix."}
@@ -25764,6 +25800,16 @@ export default function Home() {
                                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
                                         Publié sur Instagram ✓
                                       </div>
+                                    )}
+                                    {p.postId && !p.igPostId && p.target !== "instagram" && instagram && (
+                                      <button
+                                        onClick={() => setNetworksDraft(p)}
+                                        data-testid="post-to-instagram"
+                                        className="self-end flex items-center gap-1 text-pink-500 hover:text-pink-600 mt-0.5"
+                                        title="Adapte ce post LinkedIn en légende Instagram, que vous relisez avant de publier"
+                                      >
+                                        Publier sur Instagram (version adaptée)
+                                      </button>
                                     )}
                                     {p.postId && (
                                       <button

@@ -91,12 +91,12 @@ export async function POST(req) {
     return NextResponse.json({ error: "Lien YouTube invalide." }, { status: 400 });
   }
   // Compte de publication prévu à la création : profil ("person", défaut) ou page entreprise
-  if (target !== undefined && target !== "person" && !isOrgUrn(target)) {
+  if (target !== undefined && target !== "person" && target !== "instagram" && !isOrgUrn(target)) {
     return NextResponse.json({ error: "Compte de publication invalide." }, { status: 400 });
   }
 
   if (target !== undefined && !(await userOwnsTarget(userId, target))) {
-    return NextResponse.json({ error: "Cette page n'est pas connectée à votre compte." }, { status: 400 });
+    return NextResponse.json({ error: target === "instagram" ? "Connectez d'abord votre compte Instagram." : "Cette page n'est pas connectée à votre compte." }, { status: 400 });
   }
 
   // Entreprise pour laquelle le post est écrit (facultatif ; nul = entreprise principale)
