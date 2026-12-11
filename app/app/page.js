@@ -20862,6 +20862,8 @@ export default function Home() {
     if (optimizeText?.draftId) {
       patchDraft(optimizeText.draftId, { text: newText }).catch(() => {});
       setDrafts((ds) => ds.map((p) => (p.id === optimizeText.draftId ? { ...p, text: newText } : p)));
+    } else if (optimizeSinkRef.current) {
+      optimizeSinkRef.current(newText); // ouvert depuis « La relecture » : le texte revient à la version de l'onglet
     } else {
       setResult((r) => (r ? { ...r, text: newText } : { text: newText }));
     }
@@ -21086,6 +21088,7 @@ export default function Home() {
     [linkedinRaw, clientSpace, personalOk]
   );
   const [igGenerated, setIgGenerated] = useState(false); // le texte affiché a déjà été écrit pour Instagram
+  const optimizeSinkRef = useRef(null); // reçoit le texte optimisé quand la page « Optimiser votre post » vient de la relecture
   const [composePrefill, setComposePrefill] = useState(null); // texte par canal transmis de « Écrire » à « Programmer »
   useEffect(() => { if (view !== "schedule" && view !== "compose") setComposePrefill(null); }, [view]);
   const [directDate, setDirectDate] = useState(null); // jour choisi dans le calendrier pour « Programmer ici »
@@ -21867,6 +21870,7 @@ export default function Home() {
   // brouillon existant (Mes posts) — sinon c'est l'image du post en cours de
   // création, à conserver quand on revient sur "Créer un post".
   const closeOptimize = () => {
+    optimizeSinkRef.current = null;
     // Le plan éditorial (s'il est ouvert derrière) recharge ses publications : un visuel ou une vidéo a pu être ajouté
     if (optimizeText?.draftId) window.dispatchEvent(new CustomEvent("lp-optimize-closed"));
     if (optimizeText?.draftId) {
@@ -22331,15 +22335,6 @@ export default function Home() {
         setWhy(d.why);
       } catch (e) { showToast(e.message); } finally { setReanalyzing(false); }
     };
-    const improveForm = async () => {
-      try {
-        const res = await fetch("/api/score/rewrite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, type: "simple", scope: "all", tips: [] }) });
-        const d = await readJson(res);
-        if (!res.ok) throw new Error(d.error);
-        setText(d.text);
-        showToast("Forme améliorée ✓");
-      } catch (e) { showToast(e.message); }
-    };
     const focus = (quote) => {
       setEditing(true);
       setTimeout(() => {
@@ -22405,7 +22400,7 @@ export default function Home() {
                 {todo.map((f) => (<li key={f.label} className="flex gap-2"><b className="text-[#8a3b12]">!</b><span>{f.label} <span className="text-gray-500">: {f.advice}</span></span></li>))}
               </ul>
               <p className="text-xs text-gray-500 mt-3">Ce score décrit la forme du texte. Il ne prédit pas les résultats.</p>
-              {todo.length > 0 && <button type="button" onClick={improveForm} data-testid="result-score-improve" className="mt-2 text-sm font-semibold text-[#9e3157] hover:underline">Améliorer la forme du post →</button>}
+              <button type="button" onClick={() => { optimizeSinkRef.current = setText; openOptimize(text, "simple"); }} data-testid="result-score-open" className="mt-2 text-sm font-semibold text-[#9e3157] hover:underline">Voir et améliorer la forme du post →</button>
             </section>
           ) : (
             <button type="button" onClick={() => setUpgrade({ feature: "Le contrôle de forme", requires: "scoring" })} className="app-card px-5 py-4 w-full text-left text-sm text-gray-500">Contrôle de forme et réécriture : inclus à partir de l&apos;offre Pro.</button>
