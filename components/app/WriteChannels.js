@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { MOOD_CHOICES } from "@/lib/moods";
+import { MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
+import { POST_ANGLES } from "@/lib/postAngles";
 import { channelList } from "./DirectSchedule";
 import ChannelPreview from "./ChannelPreview";
 import { uploadImageFile } from "./uploadImage";
@@ -12,8 +13,10 @@ async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
 }
 
-export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource }) {
+export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
+  const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu
+  const [angle, setAngle] = useState(null);
   const [idea, setIdea] = useState("");
   const [mood, setMood] = useState(null);
   const [picked, setPicked] = useState(() => channels.map((c) => c.key).slice(0, 1));
@@ -34,11 +37,11 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const expertise = profile?.expertise || profile?.headline || profile?.companyName || "Communication professionnelle";
   const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const ideaOk = idea.trim().length >= 5;
-  const step = hasText ? 3 : ideaOk ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
+  const step = hasText ? 3 : stage === "write" ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
 
   const voiceFor = (k) => (k.startsWith("linkedin_org:") ? { kind: "org", pageName: channels.find((c) => c.key === k)?.label.replace("LinkedIn · page ", "") ?? "" } : { kind: "person" });
   const generate = async (k) => {
-    const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: mood ?? undefined, publishAs: voiceFor(k), mode: "single" }) });
+    const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: mood ?? undefined, publishAs: voiceFor(k), mode: "single", ...(angle ? { postContext: { angle: POST_ANGLES.find((a) => a.id === angle)?.prompt } } : {}) }) });
     const d = await readJson(res);
     if (!res.ok) throw new Error(d.error || "Erreur de rédaction");
     return String(d.text ?? "");
@@ -109,28 +112,59 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     return <div className="max-w-3xl mx-auto px-6 py-10"><p className="text-lg font-semibold">Aucun canal connecté</p><p className="text-sm text-gray-600 mt-2">Connectez LinkedIn ou Instagram dans « Connexions » pour écrire un post.</p></div>;
   }
   const len = (texts[current] ?? "").length;
+  const ideaStage = stage === "idea";
+  const steps = (
+    <ol className="flex flex-wrap gap-2 text-[13px]" aria-label="Étapes">
+      {["L'idée", "Les canaux", "L'écriture", "Le moment"].map((l, i) => (
+        <li key={l} aria-current={step === i + 1 ? "step" : undefined} className={`px-3.5 py-1.5 rounded-full ${step === i + 1 ? "bg-[#C2456F] text-white font-semibold" : "text-gray-500"}`}>{i + 1} · {l}</li>
+      ))}
+      {onAdvanced && <li className="ml-auto"><button type="button" onClick={() => onAdvanced(idea)} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
+    </ol>
+  );
+  if (ideaStage) {
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-6 space-y-5" data-testid="write-idea-stage">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#C2456F]">Écrire · un post</p>
+          <h1 className="font-display text-4xl mt-1">De quoi voulez-vous <em className="text-[#C2456F]">parler ?</em></h1>
+        </div>
+        {steps}
+        <section className="app-card p-6 space-y-4" aria-label="Votre idée">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Votre idée, en quelques mots</p>
+          <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={4} maxLength={1500} placeholder="ex : La prospection sur LinkedIn, ou une consigne libre : « explique pourquoi les managers ne relaient pas le message »" data-testid="write-idea" className="w-full border border-gray-200 rounded-xl p-3.5 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
+          <div data-testid="write-angles">
+            <p className="text-sm text-gray-600 mb-2">Sous quel angle traiter ce sujet ? <span className="text-gray-400">(facultatif)</span></p>
+            <div className="flex flex-wrap gap-2">
+              {POST_ANGLES.map((a) => (
+                <button key={a.id} type="button" aria-pressed={angle === a.id} data-testid={`write-angle-${a.id}`} onClick={() => setAngle(angle === a.id ? null : a.id)} className={`px-4 py-2 rounded-full border text-sm ${angle === a.id ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-700"}`}>{a.label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" data-testid="write-starters">
+            {onSource && <button type="button" onClick={() => onSource("voice", idea)} data-testid="write-source-voice" className="px-4 py-2 rounded-full border border-[#C2456F] bg-[#fff0f0] text-[#9E3157] font-semibold text-sm">Dicter</button>}
+            <span className="text-sm text-gray-500">ou partez d&apos;un temps fort :</span>
+            {NEWS_STARTERS.slice(0, 3).map((n) => (
+              <button key={n.code} type="button" data-testid="write-starter" onClick={() => { setIdea(n.theme); setMood(n.mood); }} className={`px-4 py-2 rounded-full border text-sm ${idea === n.theme ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-700"}`}>{n.label}</button>
+            ))}
+          </div>
+          {onGoShare && <button type="button" onClick={onGoShare} data-testid="write-go-share" className="text-[#9E3157] font-semibold hover:underline text-[15px]">Partir d&apos;un article, d&apos;un document ou d&apos;une série</button>}
+          <div className="border-t border-gray-100 pt-4 flex items-center gap-4 flex-wrap">
+            <button type="button" onClick={() => setStage("write")} disabled={!ideaOk} data-testid="write-continue" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:bg-gray-300 text-white font-semibold rounded-full px-6 py-3">Continuer : choisir les canaux →</button>
+            {!ideaOk && <p className="text-sm text-gray-400">Décrivez votre sujet pour continuer.</p>}
+          </div>
+        </section>
+      </div>
+    );
+  }
   const max = cur ? LIMITS[cur.kind] : 0;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-6 space-y-4" data-testid="write-channels">
-      <ol className="flex flex-wrap gap-2 text-[13px]" aria-label="Étapes">
-        {["L'idée", "Les canaux", "L'écriture", "Le moment"].map((l, i) => (
-          <li key={l} aria-current={step === i + 1 ? "step" : undefined} className={`px-3.5 py-1.5 rounded-full ${step === i + 1 ? "bg-[#C2456F] text-white font-semibold" : "text-gray-500"}`}>{i + 1} · {l}</li>
-        ))}
-        {onAdvanced && <li className="ml-auto"><button type="button" onClick={() => onAdvanced(idea)} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
-      </ol>
+      {steps}
       <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
         <section className="app-card p-4 space-y-3 lg:row-span-2 xl:row-span-1" aria-label="Idée et canaux">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">1 · L&apos;idée</p>
           <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={5} placeholder="Votre idée, en quelques mots : ce qui s'est passé, ce que vous voulez dire." data-testid="write-idea" className="w-full border border-gray-200 rounded-xl p-3 text-[13.5px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
-          {onSource && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]" data-testid="write-sources">
-              <span className="text-gray-500">Ou partir de :</span>
-              {[["link", "un lien"], ["file", "un document"], ["voice", "une dictée"]].map(([k, l]) => (
-                <button key={k} type="button" onClick={() => onSource(k, idea)} data-testid={`write-source-${k}`} className="text-[#9E3157] font-semibold hover:underline">{l}</button>
-              ))}
-            </div>
-          )}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Humeur">
             {MOOD_CHOICES.slice(0, 6).map((m) => (
               <button key={m.code} type="button" aria-pressed={mood === m.code} onClick={() => setMood(mood === m.code ? null : m.code)} title={m.hint} className={`px-3 py-1.5 rounded-full border text-[12.5px] ${mood === m.code ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-600"}`}>{m.label}</button>

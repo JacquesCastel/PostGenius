@@ -65,14 +65,7 @@ import ShootingKit from "@/components/ShootingKit";
 import { LANGUAGES, normalizeLanguage } from "@/lib/languages";
 import { MOODS, MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
 
-// Angles proposés quand un article ou un document est lu : un post est écrit par angle coché
-const POST_ANGLES = [
-  { id: "expert", label: "Expertise métier", prompt: "Post d'expertise métier : expliquer dans quel cas précis et concret l'enseignement du sujet s'applique (ou ne s'applique pas), avec le regard d'un professionnel du domaine." },
-  { id: "position", label: "Prise de position dirigeante", prompt: "Post de prise de position dirigeante : relier le sujet du sujet à la philosophie et aux convictions de l'auteur, et assumer un point de vue clair." },
-  { id: "retex", label: "Retour d'expérience", prompt: "Retour d'expérience : raconter un cas vécu ou observé en lien avec le sujet, avec ce qu'on en a appris." },
-  { id: "conseil", label: "Conseil pratique", prompt: "Conseil pratique : tirer du sujet 2 ou 3 actions concrètes que le lecteur peut appliquer dès maintenant." },
-  { id: "chiffre", label: "Chiffre marquant", prompt: "Angle chiffre marquant : partir d'un chiffre ou d'un fait surprenant du sujet et en expliquer la portée." },
-];
+import { POST_ANGLES } from "@/lib/postAngles";
 import { parseYouTubeId, youtubeWatchUrl, youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
 import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
 import DirectSchedule from "@/components/app/DirectSchedule";
@@ -25256,7 +25249,7 @@ export default function Home() {
       ) : view === "calendar" ? (
         <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
       ) : view === "compose" ? (
-        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
+        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onGoShare={() => setView("share")} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (
