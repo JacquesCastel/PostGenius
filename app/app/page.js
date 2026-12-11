@@ -78,6 +78,7 @@ import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
 import DirectSchedule from "@/components/app/DirectSchedule";
 import BatchImport from "@/components/app/BatchImport";
 import PlanningCalendar from "@/components/app/PlanningCalendar";
+import WriteChannels from "@/components/app/WriteChannels";
 import { postChannels } from "@/lib/postChannels";
 import { scorePost } from "@/lib/score";
 import { markdownToHtml } from "@/lib/markdown";
@@ -15682,7 +15683,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -21092,6 +21093,8 @@ export default function Home() {
     [linkedinRaw, clientSpace, personalOk]
   );
   const [igGenerated, setIgGenerated] = useState(false); // le texte affiché a déjà été écrit pour Instagram
+  const [composePrefill, setComposePrefill] = useState(null); // texte par canal transmis de « Écrire » à « Programmer »
+  useEffect(() => { if (view !== "schedule" && view !== "compose") setComposePrefill(null); }, [view]);
   const [directDate, setDirectDate] = useState(null); // jour choisi dans le calendrier pour « Programmer ici »
   const [networksDraft, setNetworksDraft] = useState(null); // post déjà publié sur LinkedIn dont on prépare la version Instagram
   const [instagram, setInstagram] = useState(null); // null = chargement, false = non connecté, objet = connecté
@@ -22314,6 +22317,7 @@ export default function Home() {
 
   // Après une programmation directe ou un import en lot : la liste des posts est rechargée et on va voir le résultat
   const afterDirectCreate = () => {
+    setComposePrefill(null);
     fetch("/api/drafts").then((r) => r.json()).then((d) => setDrafts(d.drafts ?? [])).catch(() => {});
     setPostsMode("list");
     setListCol("programmé");
@@ -22615,7 +22619,7 @@ export default function Home() {
   const v2Shell = appV2Active({ mode: appV2Env, isAdmin: user.isAdmin, pref: appV2Pref }) && !user.isSuperAdmin && !agencyHome && !clientMode;
   const NAV_V2 = [
     { id: "dashboard", label: "Aujourd'hui", icon: LayoutDashboard, pico: "sun" },
-    { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview", "schedule", "batch"] },
+    { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview", "schedule", "batch", "calendar", "compose"] },
     { id: "calendar", label: "Calendrier", icon: CalendarDays, pico: "doc" },
     { id: "history", label: "Mes posts", icon: History, pico: "doc", badge: drafts.filter((d) => d.status === "à valider").length || null, match: ["history", "engage"] },
     { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats", "leads"] },
@@ -23435,7 +23439,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "compose" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -25251,10 +25255,12 @@ export default function Home() {
         </main>
       ) : view === "calendar" ? (
         <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
+      ) : view === "compose" ? (
+        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onAdvanced={() => setView("create")} /></main>
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (
-            <DirectSchedule key={`direct-${directDate ? directDate.getTime() : "none"}`} initialDate={directDate} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onGoBatch={() => setView("batch")} onCreated={afterDirectCreate} />
+            <DirectSchedule key={`direct-${directDate ? directDate.getTime() : "none"}-${composePrefill ? "p" : "n"}`} initialDate={directDate} prefill={composePrefill} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onGoBatch={() => setView("batch")} onCreated={afterDirectCreate} />
           ) : (
             <BatchImport key="batch" linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onBack={() => setView("schedule")} onCreated={afterDirectCreate} />
           )}

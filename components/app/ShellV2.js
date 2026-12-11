@@ -256,7 +256,7 @@ export function SectionTabsV2({ view, onGo, isLocked, skip = false }) {
 // « Écrire » : quatre façons de commencer, qui mènent aux vues existantes, puis « Reprendre » (brouillons en cours)
 export function WriteHubV2({ onGo, isLocked, resume = [], onResume }) {
   const cards = [
-    { id: "create", title: "Un post", text: "Une idée, tapée ou dictée. Le copilote choisit la thématique et l'humeur, vous modifiez si besoin.", cta: "Écrire un post →", main: true },
+    { id: "compose", title: "Un post", text: "Une idée, un ou plusieurs canaux : une version écrite pour chaque réseau, à relire et modifier séparément.", cta: "Écrire un post →", main: true },
     { id: "campaigns", title: "Une campagne", text: "Une série de posts sur un thème, avec un plan que vous validez avant la rédaction.", cta: "Planifier une campagne →" },
     { id: "share", title: "À partir d'un contenu", text: "Un lien, un document, une dictée, une vidéo ou un audio : on en tire des posts.", cta: "Choisir un contenu →" },
     { id: "events", title: "Un événement", text: "Avant, pendant, après : les posts d'un salon ou d'une conférence, au jour J.", cta: "Préparer un événement →" },

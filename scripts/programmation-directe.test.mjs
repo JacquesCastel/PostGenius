@@ -63,7 +63,7 @@ test("écran : entrée « Programmer », carte dans « Écrire », import en lot
   const page = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
   assert.match(page, /view === "schedule" \|\| view === "batch"/);
   assert.match(page, /id: "schedule", label: "Programmer un post"/);
-  assert.match(page, /"schedule", "batch", "calendar"\];/);
+  assert.match(page, /"schedule", "batch", "calendar", "compose"\];/);
   const hub = readFileSync(new URL("../components/app/ShellV2.js", import.meta.url), "utf8");
   assert.match(hub, /id: "schedule", title: "Un texte déjà prêt"/);
   const ds = readFileSync(new URL("../components/app/DirectSchedule.js", import.meta.url), "utf8");

@@ -41,12 +41,12 @@ export function channelList({ linkedin, orgs, instagram, clientSpace }) {
   return list;
 }
 
-export default function DirectSchedule({ initialDate = null, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onGoBatch }) {
+export default function DirectSchedule({ initialDate = null, prefill = null, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onGoBatch }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
-  const [picked, setPicked] = useState(() => (channels[0] ? [channels[0].key] : []));
-  const [texts, setTexts] = useState({});
+  const [picked, setPicked] = useState(() => (prefill?.picked?.length ? prefill.picked : channels[0] ? [channels[0].key] : []));
+  const [texts, setTexts] = useState(() => prefill?.texts ?? {});
   const [active, setActive] = useState(null);
-  const [image, setImage] = useState(null); // { url } : adresse enregistrée par l'application
+  const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
   const [adapting, setAdapting] = useState(false);
   const init = useMemo(() => {
