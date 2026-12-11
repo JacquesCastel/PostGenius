@@ -30,3 +30,11 @@ test("câblage : vue compose, carte Écrire, préremplissage de Programmer", () 
   assert.match(hub, /id: "compose", title: "Un post"/);
   assert.match(ds, /prefill\?\.texts/);
 });
+
+test("l'idée reste la première étape et se conserve vers l'ancien parcours", () => {
+  assert.match(wc, /const step = hasText \? 3 : ideaOk \? 2 : 1/);
+  assert.match(wc, /write-source-/);
+  assert.match(wc, /onAdvanced\(idea\)/);
+  assert.match(page, /onSource=\{\(mode, idea\)/);
+  assert.match(wc, /xl:grid-cols-\[300px_minmax\(0,1fr\)_300px\]/);
+});

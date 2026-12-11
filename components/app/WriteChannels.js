@@ -12,7 +12,7 @@ async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
 }
 
-export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced }) {
+export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const [idea, setIdea] = useState("");
   const [mood, setMood] = useState(null);
@@ -33,7 +33,8 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const firstLi = shown.find((k) => k !== "instagram");
   const expertise = profile?.expertise || profile?.headline || profile?.companyName || "Communication professionnelle";
   const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
-  const step = hasText ? 3 : shown.length ? 2 : 1;
+  const ideaOk = idea.trim().length >= 5;
+  const step = hasText ? 3 : ideaOk ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
 
   const voiceFor = (k) => (k.startsWith("linkedin_org:") ? { kind: "org", pageName: channels.find((c) => c.key === k)?.label.replace("LinkedIn · page ", "") ?? "" } : { kind: "person" });
   const generate = async (k) => {
@@ -116,12 +117,20 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
         {["L'idée", "Les canaux", "L'écriture", "Le moment"].map((l, i) => (
           <li key={l} aria-current={step === i + 1 ? "step" : undefined} className={`px-3.5 py-1.5 rounded-full ${step === i + 1 ? "bg-[#C2456F] text-white font-semibold" : "text-gray-500"}`}>{i + 1} · {l}</li>
         ))}
-        {onAdvanced && <li className="ml-auto"><button type="button" onClick={onAdvanced} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
+        {onAdvanced && <li className="ml-auto"><button type="button" onClick={() => onAdvanced(idea)} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
       </ol>
-      <div className="grid lg:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
-        <section className="app-card p-4 space-y-3" aria-label="Idée et canaux">
+      <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
+        <section className="app-card p-4 space-y-3 lg:row-span-2 xl:row-span-1" aria-label="Idée et canaux">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">1 · L&apos;idée</p>
           <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={5} placeholder="Votre idée, en quelques mots : ce qui s'est passé, ce que vous voulez dire." data-testid="write-idea" className="w-full border border-gray-200 rounded-xl p-3 text-[13.5px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
+          {onSource && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]" data-testid="write-sources">
+              <span className="text-gray-500">Ou partir de :</span>
+              {[["link", "un lien"], ["file", "un document"], ["voice", "une dictée"]].map(([k, l]) => (
+                <button key={k} type="button" onClick={() => onSource(k, idea)} data-testid={`write-source-${k}`} className="text-[#9E3157] font-semibold hover:underline">{l}</button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Humeur">
             {MOOD_CHOICES.slice(0, 6).map((m) => (
               <button key={m.code} type="button" aria-pressed={mood === m.code} onClick={() => setMood(mood === m.code ? null : m.code)} title={m.hint} className={`px-3 py-1.5 rounded-full border text-[12.5px] ${mood === m.code ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-600"}`}>{m.label}</button>
@@ -140,10 +149,10 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
         </section>
 
         <section className="min-w-0" aria-label="Versions">
-          <div className="flex flex-wrap" role="tablist">
+          <div className="flex flex-nowrap overflow-x-auto" role="tablist">
             {shown.map((k) => {
               const c = channels.find((x) => x.key === k);
-              return <button key={k} type="button" role="tab" aria-selected={k === current} onClick={() => setActive(k)} data-testid={`write-tab-${k}`} className={`px-4 py-2 rounded-t-xl border border-b-0 text-sm flex items-center gap-2 mr-1 ${k === current ? "bg-white font-semibold border-gray-200" : "bg-[#f4ece8] text-gray-600 border-transparent"}`}><span className="w-2 h-2 rounded-full" style={{ background: c.dot }} aria-hidden="true" />{c.label.replace("LinkedIn · page", "LinkedIn · page").replace(" mon profil", " profil")}</button>;
+              return <button key={k} type="button" role="tab" aria-selected={k === current} onClick={() => setActive(k)} data-testid={`write-tab-${k}`} className={`px-4 py-2 rounded-t-xl border border-b-0 text-sm flex items-center gap-2 mr-1 whitespace-nowrap shrink-0 ${k === current ? "bg-white font-semibold border-gray-200" : "bg-[#f4ece8] text-gray-600 border-transparent"}`}><span className="w-2 h-2 rounded-full" style={{ background: c.dot }} aria-hidden="true" />{c.label.replace("LinkedIn · page", "LinkedIn · page").replace(" mon profil", " profil")}</button>;
             })}
           </div>
           <div className="app-card !rounded-tl-none">
@@ -176,7 +185,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
           </div>
         </section>
 
-        {cur ? <ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /> : <div />}
+        {cur ? <div className="lg:col-start-2 xl:col-start-3 xl:pt-10"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div> : <div />}
       </div>
       <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-200 flex items-center gap-3 flex-wrap" data-testid="write-footer">
         <span className="flex-1 min-w-[12rem] text-xs text-gray-500">Une version par canal coché : chacune se relit et se modifie séparément.</span>
