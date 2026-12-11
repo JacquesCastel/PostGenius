@@ -25,7 +25,7 @@ export function channelList({ linkedin, orgs, instagram, clientSpace }) {
   return list;
 }
 
-export default function DirectSchedule({ linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onGoBatch }) {
+export default function DirectSchedule({ initialDate = null, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onGoBatch }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const [picked, setPicked] = useState(() => (channels[0] ? [channels[0].key] : []));
   const [texts, setTexts] = useState({});
@@ -33,7 +33,14 @@ export default function DirectSchedule({ linkedin, orgs, instagram, clientSpace 
   const [image, setImage] = useState(null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
   const [adapting, setAdapting] = useState(false);
-  const init = useMemo(() => tomorrowAt(), []);
+  const init = useMemo(() => {
+    const t = tomorrowAt();
+    if (initialDate instanceof Date && !isNaN(initialDate)) {
+      const p = (n) => String(n).padStart(2, "0");
+      t.date = `${initialDate.getFullYear()}-${p(initialDate.getMonth() + 1)}-${p(initialDate.getDate())}`;
+    }
+    return t;
+  }, [initialDate]);
   const [date, setDate] = useState(init.date);
   const [time, setTime] = useState(init.time);
   const [validate, setValidate] = useState(false);
