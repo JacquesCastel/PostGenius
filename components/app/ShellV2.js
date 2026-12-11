@@ -258,18 +258,16 @@ export function WriteHubV2({ onGo, isLocked, resume = [], onResume }) {
   const cards = [
     { id: "compose", title: "Un post", text: "Une idée, un ou plusieurs canaux : une version écrite pour chaque réseau, à relire et modifier séparément.", cta: "Écrire un post →", main: true },
     { id: "campaigns", title: "Une campagne", text: "Une série de posts sur un thème, avec un plan que vous validez avant la rédaction.", cta: "Planifier une campagne →" },
-    { id: "share", title: "À partir d'un contenu", text: "Un lien, un document, une dictée, une vidéo ou un audio : on en tire des posts.", cta: "Choisir un contenu →" },
     { id: "events", title: "Un événement", text: "Avant, pendant, après : les posts d'un salon ou d'une conférence, au jour J.", cta: "Préparer un événement →" },
-    { id: "schedule", title: "Un texte déjà prêt", text: "Vous avez déjà rédigé votre post : choisissez les canaux, l'image et la date. Possible aussi par import en lot.", cta: "Programmer un post →" },
   ];
   return (
     <div className="max-w-5xl mx-auto px-6 py-6 space-y-7" data-testid="write-hub">
       <div>
         <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">Écrire</p>
         <h1 className="font-display text-[2.25rem] leading-[1.1]">Par où voulez-vous <em className="text-[#C2456F]">commencer ?</em></h1>
-        <p className="text-lg text-gray-600 mt-3 max-w-xl leading-relaxed">Cinq façons de démarrer. Elles mènent au même endroit : un texte à relire, avec ses sources.</p>
+        <p className="text-lg text-gray-600 mt-3 max-w-xl leading-relaxed">Trois façons de démarrer. Un lien, un document, une dictée ou un texte déjà prêt se choisissent à l'intérieur de « Un post ».</p>
       </div>
-      <div className="grid sm:grid-cols-2 gap-6">
+      <div className="grid sm:grid-cols-3 gap-6">
         {cards.map((c) => (
           <button key={c.id} type="button" onClick={() => onGo(c.id)} data-testid={`write-${c.id}`} className={`app-card text-left p-6 flex flex-col gap-2 ${c.main ? "app-card-main" : ""}`}>
             {c.main && <span className="self-start text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">Le plus courant</span>}

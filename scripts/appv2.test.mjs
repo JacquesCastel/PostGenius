@@ -163,9 +163,9 @@ test("Aujourd'hui : calé sur la maquette (salutation, choses à faire, semaine,
   assert.ok(page.includes('data-testid="dash-back-today"'));
 });
 
-test("Écrire : titre et cinq cartes de la maquette, puis « Reprendre » (brouillons)", () => {
+test("Écrire : titre et trois cartes (Un post, Une campagne, Un événement), puis « Reprendre » (brouillons)", () => {
   assert.ok(shell.includes("Par où voulez-vous"));
-  for (const cta of ["Écrire un post →", "Planifier une campagne →", "Choisir un contenu →", "Préparer un événement →", "Programmer un post →"]) assert.ok(shell.includes(cta), cta);
+  for (const cta of ["Écrire un post →", "Planifier une campagne →", "Préparer un événement →"]) assert.ok(shell.includes(cta), cta);
   assert.ok(shell.includes('data-testid="write-resume"'));
   assert.match(page, /view === "dashboard" \|\| view === "write" \|\| view === "create"[^\n]*\? "hidden" : ""/);
   assert.ok(page.includes('setListCol("brouillon")'));

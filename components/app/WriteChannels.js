@@ -13,7 +13,7 @@ async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
 }
 
-export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare }) {
+export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare, onGoSchedule }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu
   const [angle, setAngle] = useState(null);
@@ -148,6 +148,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
             ))}
           </div>
           {onGoShare && <button type="button" onClick={onGoShare} data-testid="write-go-share" className="text-[#9E3157] font-semibold hover:underline text-[15px]">Partir d&apos;un article, d&apos;un document ou d&apos;une série</button>}
+          {onGoSchedule && <p className="text-sm text-gray-500">Votre texte est déjà prêt ? <button type="button" onClick={onGoSchedule} data-testid="write-go-schedule" className="text-[#9E3157] font-semibold hover:underline">Choisir les canaux et la date directement</button></p>}
           <div className="border-t border-gray-100 pt-4 flex items-center gap-4 flex-wrap">
             <button type="button" onClick={() => setStage("write")} disabled={!ideaOk} data-testid="write-continue" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:bg-gray-300 text-white font-semibold rounded-full px-6 py-3">Continuer : choisir les canaux →</button>
             {!ideaOk && <p className="text-sm text-gray-400">Décrivez votre sujet pour continuer.</p>}
