@@ -133,7 +133,8 @@ test("accueil : les textes passent par h()/ht() (HTML nettoyé), les retours aut
   assert.match(read("app/app/page.js"), /data-testid="cms-html-help"/);
 });
 
-test("accueil : la note sous les univers n'est pas limitée à 46 rem par la règle générale des pages (une ligne sur ordinateur)", () => {
+test("accueil : la note sous les univers n'est pas limitée à 46 rem (règle sans couche de globals.css, plus forte que les classes Tailwind 4) : largeur libre en style direct", () => {
   assert.match(read("app/globals.css"), /:where\(\.page-v2\) :where\(p, li\) \{ max-width: 46rem; \}/);
-  assert.match(read("components/home/HomeV3.js"), /<p className="[^"]*max-w-none" data-testid="univers-note">/);
+  assert.match(read("package.json"), /"tailwindcss": "\^4/, "Tailwind 4 : ses utilitaires sont dans une couche, donc battus par une règle hors couche");
+  assert.match(read("components/home/HomeV3.js"), /<p className="[^"]*" style=\{\{ maxWidth: "none" \}\} data-testid="univers-note">/);
 });
