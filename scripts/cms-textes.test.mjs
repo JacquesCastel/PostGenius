@@ -132,3 +132,8 @@ test("accueil : les textes passent par h()/ht() (HTML nettoyé), les retours aut
   assert.doesNotMatch(home, /\{T\.[a-zA-Z.]+\}/, "aucun texte modifiable affiché sans h()");
   assert.match(read("app/app/page.js"), /data-testid="cms-html-help"/);
 });
+
+test("accueil : la note sous les univers n'est pas limitée à 46 rem par la règle générale des pages (une ligne sur ordinateur)", () => {
+  assert.match(read("app/globals.css"), /:where\(\.page-v2\) :where\(p, li\) \{ max-width: 46rem; \}/);
+  assert.match(read("components/home/HomeV3.js"), /<p className="[^"]*max-w-none" data-testid="univers-note">/);
+});
