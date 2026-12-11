@@ -21,7 +21,7 @@ test("Instagram seulement : image obligatoire, version relue réutilisée, sinon
   const s = r("lib/instagramOnly.js");
   assert.match(s, /Instagram exige une image/);
   assert.match(s, /networkPost\.findFirst/);
-  assert.match(s, /adaptTextForNetwork\(draft\.userId, "instagram"/);
+  assert.match(s, /draft\.text/);
   assert.match(s, /status: "publié"/);
 });
 
@@ -47,4 +47,12 @@ test("Instagram depuis un post LinkedIn déjà publié : bouton dans l'historiqu
   const s = r("app/app/page.js");
   assert.match(s, /data-testid="post-to-instagram"/);
   assert.match(s, /\{networksDraft && \([\s\S]{0,400}<NetworksPanel draft=\{networksDraft\}/);
+});
+
+test("Instagram seulement : le texte généré est réécrit en légende Instagram, et une destination changée après coup est adaptée avant l'envoi", () => {
+  const s = r("app/app/page.js");
+  assert.match(s, /target === "instagram" && data\.text[\s\S]{0,400}\/api\/networks\/adapt/);
+  assert.match(s, /const ensureInstagramVersion/);
+  assert.match(s, /if \(!\(await ensureInstagramVersion\(d\)\)\) return;/);
+  assert.match(r("app/api/networks/adapt/route.js"), /text \} = await req\.json/);
 });

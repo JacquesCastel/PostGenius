@@ -14,9 +14,10 @@ export async function POST(req) {
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "Clé IA manquante." }, { status: 500 });
   const access = await checkAccess(userId);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: 403 });
-  const { draftId, network } = await req.json().catch(() => ({}));
+  const { draftId, network, text } = await req.json().catch(() => ({}));
   if (!NETWORKS[network]) return NextResponse.json({ error: "Réseau inconnu." }, { status: 400 });
-  const draft = await prisma.draft.findFirst({ where: { id: String(draftId ?? ""), userId }, select: { text: true } });
+  // Texte donné directement (post tout juste généré, pas encore enregistré) ou texte d'un brouillon
+  const draft = draftId ? await prisma.draft.findFirst({ where: { id: String(draftId), userId }, select: { text: true } }) : { text: String(text ?? "").slice(0, 8000) };
   if (!draft?.text?.trim()) return NextResponse.json({ error: "Post introuvable ou vide." }, { status: 404 });
 
   try {

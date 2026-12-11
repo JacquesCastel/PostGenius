@@ -685,6 +685,18 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
     }
     setSaving(true);
     try {
+      // « Instagram seulement » depuis un post écrit pour LinkedIn : la légende Instagram est préparée (sauf si elle l'est déjà)
+      if (tgt === "instagram" && draft.target !== "instagram" && !fromCreate) {
+        const have = await fetch(`/api/drafts/${draft.id}/networks`).then(readJson).catch(() => null);
+        if (!have?.posts?.some((x) => x.network === "instagram")) {
+          const ar = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ draftId: draft.id, network: "instagram" }) });
+          const ad = await readJson(ar);
+          if (!ar.ok) throw new Error(ad.error || "Adaptation Instagram impossible");
+          const pr = await fetch(`/api/drafts/${draft.id}/networks`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", text: ad.text }) });
+          const pd = await readJson(pr);
+          if (!pr.ok) throw new Error(pd.error || "Enregistrement impossible");
+        }
+      }
       const res = await fetch(`/api/drafts/${draft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -21049,6 +21061,7 @@ export default function Home() {
       : linkedinRaw),
     [linkedinRaw, clientSpace, personalOk]
   );
+  const [igGenerated, setIgGenerated] = useState(false); // le texte affiché a déjà été écrit pour Instagram
   const [networksDraft, setNetworksDraft] = useState(null); // post déjà publié sur LinkedIn dont on prépare la version Instagram
   const [instagram, setInstagram] = useState(null); // null = chargement, false = non connecté, objet = connecté
   const [publishingId, setPublishingId] = useState(null);
@@ -21428,6 +21441,7 @@ export default function Home() {
     setPostYoutube(null);
     setPair(null);
     setPairTab(0);
+    setIgGenerated(false);
     try {
       const body = (tgt) => JSON.stringify({
         ...form,
@@ -21490,6 +21504,18 @@ export default function Home() {
         setResult(data.variants[0]);
         setResultView(true);
       } else {
+        // Post dédié à Instagram : le texte généré est tout de suite réécrit en légende Instagram (accroche, courte, hashtags)
+        if (target === "instagram" && data.text) {
+          try {
+            const ar = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", text: data.text }) });
+            const ad = await readJson(ar);
+            if (!ar.ok) throw new Error(ad.error || "Adaptation impossible");
+            data.text = ad.text;
+            setIgGenerated(true);
+          } catch (e) {
+            showToast("Adaptation Instagram impossible : " + e.message);
+          }
+        }
         setResult(data);
         setResultView(true);
       }
@@ -22237,10 +22263,29 @@ export default function Home() {
     showToast("Brouillon enregistré ✓");
   };
 
+  // Post dédié à Instagram mais écrit pour LinkedIn (destination changée après coup) : on en tire d'abord la légende Instagram
+  const ensureInstagramVersion = async (d) => {
+    if (d?.target !== "instagram" || igGenerated) return true;
+    try {
+      const ar = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ draftId: d.id, network: "instagram" }) });
+      const ad = await readJson(ar);
+      if (!ar.ok) throw new Error(ad.error || "Adaptation impossible");
+      const pr = await fetch(`/api/drafts/${d.id}/networks`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", text: ad.text }) });
+      const pd = await readJson(pr);
+      if (!pr.ok) throw new Error(pd.error || "Enregistrement impossible");
+      setIgGenerated(true);
+      return true;
+    } catch (e) {
+      showToast("Instagram : " + e.message);
+      return false;
+    }
+  };
+
   // Wizard : Programmer (sauvegarde puis ouvre la modal de date)
   const scheduleNow = async () => {
     const d = await saveDraft({ silent: true });
     if (!d) return;
+    if (!(await ensureInstagramVersion(d))) return;
     if (!v2Shell) clearResultArea(); // nouvelle application : le post reste à l'écran, on peut revenir à la relecture depuis l'étape Moment
     setScheduleFromCreate(true);
     setScheduleStatus("programmé");
@@ -22251,6 +22296,7 @@ export default function Home() {
   const publishNow = async () => {
     const d = await saveDraft({ silent: true });
     if (!d) return;
+    if (!(await ensureInstagramVersion(d))) return;
     const r = await publish(d);
     if (r) {
       clearResultArea();
