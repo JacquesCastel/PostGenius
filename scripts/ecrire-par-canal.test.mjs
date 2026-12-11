@@ -76,3 +76,11 @@ test("étape « La relecture » : cinq étapes, outils réservés à la relectur
   assert.match(ds, /prefill\?\.extras/);
   assert.match(wc, /documentSlides/);
 });
+
+test("relecture : l'ancien lien « Voir et améliorer la forme du post » rouvre la page d'optimisation et le texte revient à l'onglet", () => {
+  const i = page.indexOf("const composeReview");
+  assert.ok(page.indexOf("Voir et améliorer la forme du post →", i) > i);
+  assert.match(page, /optimizeSinkRef\.current = setText; openOptimize\(text, "simple"\)/);
+  assert.match(page, /else if \(optimizeSinkRef\.current\) \{/);
+  assert.match(page, /optimizeSinkRef\.current = null;/);
+});
