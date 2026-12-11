@@ -30,3 +30,10 @@ test("sans compléments : valeurs vides, humeur inconnue ignorée ; Instagram n'
   assert.equal(d.extras.mentions, null);
   assert.equal(d.extras.firstComment, null);
 });
+
+test("carrousel de photos : seules les images enregistrées par l'application sont gardées", () => {
+  const r = cleanDirectItem({ asDraft: true, channels: [{ channel: "linkedin_person", text: "Un post avec carrousel", documentSlides: ["/api/images/0123456789abcdef.png", "https://exemple.fr/x.png"] }] }, { now });
+  const [d] = planDirectItem(r.item);
+  const s = JSON.parse(d.extras.documentSlides);
+  assert.equal(s.length, 1);
+});

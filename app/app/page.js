@@ -22308,9 +22308,19 @@ export default function Home() {
     }
   };
 
-  // Outils d'une version LinkedIn dans l'écran « Écrire » : mêmes pièces que l'ancien écran de résultat (consignes, mentions, bibliothèque,
-  // sondage, premier commentaire, contrôle de forme, « Pourquoi ce post ? », compagnon éditorial), appliquées au texte de l'onglet.
-  const composeTools = ({ channelKey, text, setText, extras, setExtras, textareaRef, idea, source, why, setWhy, hasMedia }) => {
+  // Relecture d'une version LinkedIn dans l'écran « Écrire » : mêmes pièces que l'ancien écran de résultat (aperçu mobile/ordinateur, chiffres et consignes
+  // à vérifier, mentions, bibliothèque, sondage, premier commentaire, carrousel de photos, contrôle de forme, « Pourquoi ce post ? », compagnon
+  // éditorial, conversation « Réécrire »), appliquées au texte de l'onglet.
+  const composeReview = ({ channelKey, text, setText, extras, setExtras, textareaRef, idea, source, why, setWhy, thread, loading, mood, refine, setRemember, remember, editing, setEditing, hasMedia }) => {
+    const isOrg = channelKey.startsWith("linkedin_org:");
+    const orgName = isOrg ? orgs.find((o) => `linkedin_org:${o.urn}` === channelKey)?.name || profile?.companyName || "Votre page" : "";
+    const mentions = extras.mentions ?? [];
+    const first = extras.firstComment ?? "";
+    const sc = canScore ? scorePost({ text, type: "simple" }) : null;
+    const todo = sc ? sc.factors.filter((f) => !f.ok).slice(0, 2) : [];
+    const done = sc ? sc.factors.filter((f) => f.ok).slice(0, 2) : [];
+    const figures = figuresToCheck(text, extras.figureBase);
+    const cursor = () => textareaRef.current?.selectionStart;
     const reanalyze = async () => {
       if (reanalyzing) return;
       setReanalyzing(true);
@@ -22321,12 +22331,6 @@ export default function Home() {
         setWhy(d.why);
       } catch (e) { showToast(e.message); } finally { setReanalyzing(false); }
     };
-    const mentions = extras.mentions ?? [];
-    const first = extras.firstComment ?? "";
-    const sc = canScore ? scorePost({ text, type: "simple" }) : null;
-    const todo = sc ? sc.factors.filter((f) => !f.ok).slice(0, 2) : [];
-    const done = sc ? sc.factors.filter((f) => f.ok).slice(0, 2) : [];
-    const cursor = () => textareaRef.current?.selectionStart;
     const improveForm = async () => {
       try {
         const res = await fetch("/api/score/rewrite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, type: "simple", scope: "all", tips: [] }) });
@@ -22337,22 +22341,56 @@ export default function Home() {
       } catch (e) { showToast(e.message); }
     };
     const focus = (quote) => {
-      const loc = locatePassage(text, quote), el = textareaRef.current;
-      if (el && loc) { el.focus(); el.setSelectionRange(loc.start, loc.end); }
+      setEditing(true);
+      setTimeout(() => {
+        const loc = locatePassage(text, quote), el = textareaRef.current;
+        if (el && loc) { el.focus(); el.setSelectionRange(loc.start, loc.end); }
+      }, 80);
     };
     return {
-      below: (
-        <div className="space-y-3 mt-4" data-testid="compose-tools">
-          <ConsignesCheck text={text} contextId={activeContextId} language={form.language} maxChars={form.maxChars} voiceKind={channelKey.startsWith("linkedin_org:") ? "org" : "person"} />
-          <div className="app-card p-4 space-y-2">
-            <MentionTool local text={text} mentions={mentions} onMentions={(m) => setExtras({ mentions: m })} showToast={showToast} getCursor={cursor} onInsert={(name, pos) => setText((t) => insertMention(t, name, pos ?? t.length).text)} />
-            <SnippetTool text={text} contextId={activeContextId || undefined} showToast={showToast} getCursor={cursor} getSelection={() => { const t = textareaRef.current; return t ? t.value.slice(t.selectionStart, t.selectionEnd) : ""; }} setText={(t) => setText(t)} />
-            <PollTool poll={extras.poll ?? null} onChange={(p) => setExtras({ poll: p })} hasMedia={hasMedia} />
-          </div>
-          <div className="app-card p-4" data-testid="first-comment-block">
+      main: (
+        <div className="space-y-4" data-testid="compose-review">
+          <section className="app-card p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Votre post · {text.length} / 3000 caractères</p>
+              <span className="ml-auto flex items-center gap-2">
+                <button type="button" onClick={() => setEditing(!editing)} data-testid="review-edit" title="Modifier à la main" className="text-[#9E3157] hover:underline text-sm font-semibold">{editing ? "Valider" : "Modifier à la main"}</button>
+                <button type="button" onClick={() => { try { navigator.clipboard.writeText(text); showToast("Texte copié ✓"); } catch {} }} title="Copier" className="text-gray-500 hover:text-[#9E3157] text-sm">Copier</button>
+              </span>
+            </div>
+            {editing ? (
+              <textarea ref={textareaRef} value={text} onChange={(e) => setText(e.target.value)} rows={14} data-testid="review-textarea" className="w-full border border-gray-200 rounded-lg p-3 text-[14.5px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
+            ) : (
+              <LinkedInPreview
+                text={text}
+                name={isOrg ? orgName : (linkedin.name || user?.name || "Vous")}
+                headline={isOrg ? "" : (profile?.headline ?? "")}
+                photoUrl={isOrg ? "" : (linkedin?.picture ?? "")}
+                isPage={isOrg}
+                imageUrl={null}
+              />
+            )}
+            {figures.length > 0 && (
+              <div data-testid="figures-check" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <p className="font-semibold">Chiffres à vérifier avant de publier : {figures.join(", ")}</p>
+                <p className="text-xs mt-1 leading-snug">Ces chiffres ne figurent pas dans les informations fournies (thématique, profil, sources). S&apos;ils viennent de votre expérience, gardez-les ; sinon retirez-les ou remplacez-les par une formulation qualitative. Un chiffre doit pouvoir être ouvert : si vous ne savez pas d&apos;où il vient, ne le publiez pas.</p>
+              </div>
+            )}
+            <ConsignesCheck text={text} contextId={activeContextId} language={form.language} maxChars={form.maxChars} voiceKind={isOrg ? "org" : "person"} />
+            <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+              <MentionTool local text={text} mentions={mentions} onMentions={(m) => setExtras({ mentions: m })} showToast={showToast} getCursor={cursor} onInsert={(name, pos) => setText((t) => insertMention(t, name, pos ?? t.length).text)} />
+              <SnippetTool text={text} contextId={activeContextId || undefined} showToast={showToast} getCursor={cursor} getSelection={() => { const t = textareaRef.current; return t ? t.value.slice(t.selectionStart, t.selectionEnd) : ""; }} setText={(t) => setText(t)} />
+              <PollTool poll={extras.poll ?? null} onChange={(p) => setExtras({ poll: p })} hasMedia={hasMedia || Boolean(extras.documentSlides?.length)} />
+            </div>
+          </section>
+          <div className="app-card p-5" data-testid="first-comment-block">
             <p className="text-sm font-semibold">Premier commentaire <span className="text-xs text-gray-400 font-normal">(optionnel : publié par vous juste après le post)</span></p>
-            <textarea value={first} onChange={(e) => setExtras({ firstComment: e.target.value.slice(0, 1250) })} rows={2} placeholder="ex : Le lien vers l'article : https://… (LinkedIn pénalise les liens dans le post lui-même)" data-testid="first-comment-input" className="w-full mt-2 border border-gray-200 rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F] resize-y" />
-            <p className="text-[11px] text-gray-400 mt-1">{first.length}/1250</p>
+            <textarea value={first} onChange={(e) => setExtras({ firstComment: e.target.value.slice(0, 1250) })} rows={3} placeholder="ex : Le lien vers l'article : https://… (LinkedIn pénalise les liens dans le post lui-même)" data-testid="first-comment-input" className="w-full mt-3 border border-gray-200 rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F] resize-y" />
+            <p className="text-[11px] text-gray-400 mt-1">Posté depuis le même compte que le post, y compris pour un post programmé. {first.length}/1250</p>
+          </div>
+          <div className="app-card p-5" data-testid="carousel-block">
+            <p className="text-sm font-semibold mb-2">Carrousel de photos <span className="text-xs text-gray-400 font-normal">(optionnel : vos propres photos en document)</span></p>
+            <PhotoCarouselBlock standalone initial={extras.documentSlides ?? null} onImages={(a) => setExtras({ documentSlides: a })} hasOtherMedia={hasMedia} />
           </div>
         </div>
       ),
@@ -22374,6 +22412,17 @@ export default function Home() {
           )}
           {why && <PostWhy text={text} why={why} onReanalyze={reanalyze} reanalyzing={reanalyzing} />}
           {advisorOn && <ReviewCard text={text} brief={idea} contextId={activeContextId || undefined} source={source ? { title: source.title, origin: source.origin, text: source.text } : undefined} onEditPassage={focus} onApplyText={(t) => setText(t)} />}
+          <RefineChat
+            v2
+            thread={thread}
+            loading={loading}
+            mood={mood ?? null}
+            onSend={(t) => refine(t)}
+            onMood={(m) => refine(m.code ? `Réécris ce post dans l'humeur « ${m.label} », en gardant le même sujet et les mêmes idées.` : "Réécris ce post sur un ton neutre, sans humeur marquée, en gardant le même sujet et les mêmes idées.", m.code ?? null, `Humeur : ${m.label}`)}
+            onEdit={() => setEditing(true)}
+            onRemember={(i, j, t) => remember(i, j, t)}
+            onDismiss={(i, j) => setRemember(i, j, "dismissed")}
+          />
         </div>
       ),
     };
@@ -25320,7 +25369,7 @@ export default function Home() {
       ) : view === "calendar" ? (
         <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
       ) : view === "compose" ? (
-        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onGoShare={() => setView("share")} renderTools={composeTools} onGoSchedule={() => { setDirectDate(null); setComposePrefill(null); setView("schedule"); }} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
+        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onGoShare={() => setView("share")} renderReview={composeReview} onGoSchedule={() => { setDirectDate(null); setComposePrefill(null); setView("schedule"); }} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (
