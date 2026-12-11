@@ -42,12 +42,12 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ error: "La date de programmation doit être dans le futur." }, { status: 400 });
     }
   }
-  if (target !== undefined && target !== "person" && !/^urn:li:organization:\d+$/.test(target)) {
+  if (target !== undefined && target !== "person" && target !== "instagram" && !/^urn:li:organization:\d+$/.test(target)) {
     return NextResponse.json({ error: "Compte de publication invalide." }, { status: 400 });
   }
 
   if (target !== undefined && !(await userOwnsTarget(userId, target))) {
-    return NextResponse.json({ error: "Cette page n'est pas connectée à votre compte." }, { status: 400 });
+    return NextResponse.json({ error: target === "instagram" ? "Connectez d'abord votre compte Instagram." : "Cette page n'est pas connectée à votre compte." }, { status: 400 });
   }
 
   const { count } = await prisma.draft.updateMany({
