@@ -136,7 +136,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   };
 
   // Compléments d'un post LinkedIn transmis au serveur (ou à l'écran « Moment »)
-  const extrasFor = (k) => ({ generatedText: origin[k] || undefined, theme: idea.trim(), mood: mood ?? undefined, mentions: extras[k]?.mentions ?? [], poll: extras[k]?.poll ?? undefined, firstComment: extras[k]?.firstComment ?? "", documentSlides: extras[k]?.documentSlides ?? undefined });
+  const extrasFor = (k) => ({ generatedText: origin[k] || undefined, theme: idea.trim(), mood: mood ?? undefined, mentions: extras[k]?.mentions ?? [], poll: extras[k]?.poll ?? undefined, firstComment: extras[k]?.firstComment ?? "", documentSlides: extras[k]?.documentSlides ?? undefined, videoUrl: extras[k]?.videoUrl ?? undefined, youtubeUrl: extras[k]?.youtubeUrl ?? undefined });
 
   const save = async (mode) => {
     if (!hasText) { showToast?.("Écrivez d'abord les versions."); return; }
@@ -164,7 +164,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const setCurText = (t) => setTexts((m) => ({ ...m, [current]: typeof t === "function" ? t(m[current] ?? "") : t }));
   const setCurExtras = (patch) => setExtras((m) => ({ ...m, [current]: { ...(m[current] ?? {}), ...patch } }));
   const review = cur && cur.kind === "linkedin" && (texts[current] ?? "").trim() && renderReview
-    ? renderReview({ channelKey: current, text: texts[current] ?? "", setText: setCurText, extras: extras[current] ?? {}, setExtras: setCurExtras, textareaRef: taRef, idea, source, why: whys[current] ?? null, setWhy: (w) => setWhys((m) => ({ ...m, [current]: w })), thread: threads[current] ?? [], loading: busyKey === current, mood, refine: (instr, mo, label) => refine(current, instr, mo, label), setRemember: (i, j, st) => setRemember(current, i, j, st), remember: (i, j, t) => remember(current, i, j, t), editing, setEditing, hasMedia: Boolean(image?.url) })
+    ? renderReview({ channelKey: current, text: texts[current] ?? "", setText: setCurText, extras: extras[current] ?? {}, setExtras: setCurExtras, textareaRef: taRef, idea, source, why: whys[current] ?? null, setWhy: (w) => setWhys((m) => ({ ...m, [current]: w })), thread: threads[current] ?? [], loading: busyKey === current, mood, refine: (instr, mo, label) => refine(current, instr, mo, label), setRemember: (i, j, st) => setRemember(current, i, j, st), remember: (i, j, t) => remember(current, i, j, t), editing, setEditing, image, setImage, hasMedia: Boolean(image?.url || extras[current]?.videoUrl || extras[current]?.youtubeUrl) })
     : null;
   const steps = (
     <ol className="flex flex-wrap gap-2 text-[13px]" aria-label="Étapes">

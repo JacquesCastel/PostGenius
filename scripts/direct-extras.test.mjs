@@ -37,3 +37,12 @@ test("carrousel de photos : seules les images enregistrées par l'application so
   const s = JSON.parse(d.extras.documentSlides);
   assert.equal(s.length, 1);
 });
+
+test("vidéo importée et lien YouTube d'un post LinkedIn : transmis, lien normalisé, lien invalide ignoré", () => {
+  const ok = cleanDirectItem({ asDraft: true, channels: [{ channel: "linkedin_person", text: "Un post avec vidéo", videoUrl: "/api/videos/abc.mp4", youtubeUrl: "https://youtu.be/dQw4w9WgXcQ" }] }, { now });
+  const [d] = planDirectItem(ok.item);
+  assert.equal(d.extras.videoUrl, "/api/videos/abc.mp4");
+  assert.equal(d.extras.youtubeUrl, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const bad = cleanDirectItem({ asDraft: true, channels: [{ channel: "linkedin_person", text: "Un post sans vidéo", youtubeUrl: "https://exemple.fr/x" }] }, { now });
+  assert.equal(planDirectItem(bad.item)[0].extras.youtubeUrl, null);
+});
