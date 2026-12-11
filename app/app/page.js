@@ -5795,10 +5795,11 @@ function AdminView({ showToast }) {
 // Contenu du site (admin) : blog + landing + pages légales
 // ----------------------------------------------------------------
 function ContentAdminView({ showToast }) {
-  const [tab, setTab] = useState("blog"); // blog | landing | legal
+  const [tab, setTab] = useState("blog"); // blog | texts | landing | legal
   const tabs = [
     { id: "blog", label: "Blog" },
-    { id: "landing", label: "Page d'accueil" },
+    { id: "texts", label: "Textes du site" },
+    { id: "landing", label: "Ancienne page d'accueil" },
     { id: "legal", label: "Pages légales" },
   ];
   return (
@@ -5815,9 +5816,175 @@ function ContentAdminView({ showToast }) {
         ))}
       </div>
       {tab === "blog" && <BlogAdmin showToast={showToast} />}
+      {tab === "texts" && <SiteTextsAdmin showToast={showToast} />}
       {tab === "landing" && <LandingAdmin showToast={showToast} />}
       {tab === "legal" && <FooterPagesAdmin showToast={showToast} />}
     </main>
+  );
+}
+
+// ----------------------------------------------------------------
+// Textes du site (admin) : les textes des pages publiques se modifient ici ; le code garde les textes d'origine (lib/cms/)
+// ----------------------------------------------------------------
+function cmsSet(obj, path, value) {
+  if (!path.length) return value;
+  const [k, ...rest] = path;
+  const copy = Array.isArray(obj) ? [...obj] : { ...obj };
+  copy[k] = cmsSet(obj?.[k], rest, value);
+  return copy;
+}
+
+function SiteTextsAdmin({ showToast }) {
+  const [page, setPage] = useState("accueil");
+  const [data, setData] = useState(null); // { pages, defaults, texts, labels, flexible, modified, href }
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const load = (key) => {
+    setData(null);
+    fetch(`/api/admin/site-texts?page=${encodeURIComponent(key)}`)
+      .then(readJson)
+      .then((d) => { setData(d); setDraft(d.texts); setConfirmReset(false); })
+      .catch((e) => showToast(e.message));
+  };
+  useEffect(() => { load(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
+
+  if (!data || !draft) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center text-gray-400">
+        <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-[#ff5a5f]" />
+      </div>
+    );
+  }
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(data.texts);
+  const set = (path, value) => setDraft((d) => cmsSet(d, path, value));
+  const labelOf = (path) => data.labels[path.filter((k) => typeof k === "string").join(".")] ?? path[path.length - 1];
+  const isFlexible = (path) => data.flexible.includes(path.filter((k) => typeof k === "string").join("."));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/site-texts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, texts: draft }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error);
+      setData((x) => ({ ...x, texts: d.texts, modified: d.modified }));
+      setDraft(d.texts);
+      showToast("Textes enregistrés : la page publique est à jour");
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const reset = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/site-texts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, reset: true }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error);
+      setData((x) => ({ ...x, texts: d.texts, modified: false }));
+      setDraft(d.texts);
+      setConfirmReset(false);
+      showToast("Textes d'origine rétablis");
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const area = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
+  const rowsFor = (v) => Math.min(8, Math.max(1, Math.ceil(String(v).length / 90)));
+  const field = (path, value, small) => (
+    <textarea key={path.join(".")} value={value} onChange={(e) => set(path, e.target.value)} rows={rowsFor(value)} data-testid="cms-field" aria-label={small || labelOf(path)} className={area} />
+  );
+
+  const renderList = (path, list) => {
+    const flexible = isFlexible(path);
+    const pairs = list.length > 0 && Array.isArray(list[0]);
+    const objects = list.length > 0 && list[0] && typeof list[0] === "object" && !Array.isArray(list[0]);
+    const blank = pairs ? list[0].map(() => "") : objects ? Object.fromEntries(Object.keys(list[0]).map((k) => [k, ""])) : "";
+    return (
+      <div className="space-y-3">
+        {list.map((item, i) => (
+          <div key={i} className="border border-gray-200 rounded-xl p-3 bg-gray-50/60 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              <span>{i + 1}</span>
+              {flexible && list.length > 1 && (
+                <button type="button" onClick={() => set(path, list.filter((_, j) => j !== i))} className="text-red-500 hover:underline normal-case font-medium">Retirer</button>
+              )}
+            </div>
+            {pairs ? item.map((t, j) => (
+              <div key={j}>
+                <span className="block text-[11px] text-gray-500 mb-0.5">{j === 0 ? "Intitulé" : "Texte"}</span>
+                {field([...path, i, j], t, `${labelOf(path)} ${i + 1}, ${j === 0 ? "intitulé" : "texte"}`)}
+              </div>
+            )) : objects ? Object.keys(item).map((k) => (
+              <div key={k}>
+                <span className="block text-[11px] text-gray-500 mb-0.5">{({ public: "Public", concept: "Concept", accroche: "Accroche", texte: "Texte", lien: "Lien" })[k] ?? k}</span>
+                {field([...path, i, k], item[k], `${labelOf(path)} ${i + 1}, ${k}`)}
+              </div>
+            )) : field([...path, i], item)}
+          </div>
+        ))}
+        {flexible && list.length < 40 && (
+          <button type="button" onClick={() => set(path, [...list, blank])} className="text-sm font-medium text-[#c2456f] hover:underline">+ Ajouter</button>
+        )}
+      </div>
+    );
+  };
+
+  const renderNode = (path, value) => {
+    if (typeof value === "string") {
+      return (
+        <label key={path.join(".")} className="block">
+          <span className="block text-xs font-medium text-gray-600 mb-1">{labelOf(path)}</span>
+          {field(path, value)}
+        </label>
+      );
+    }
+    if (Array.isArray(value)) {
+      return (
+        <div key={path.join(".")}>
+          <span className="block text-xs font-medium text-gray-600 mb-1">{labelOf(path)}</span>
+          {renderList(path, value)}
+        </div>
+      );
+    }
+    return Object.keys(value).map((k) => renderNode([...path, k], value[k]));
+  };
+
+  return (
+    <div className="space-y-5" data-testid="cms-texts">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-wrap items-center gap-3">
+        <label className="text-sm font-medium text-gray-700">Page
+          <select value={page} onChange={(e) => setPage(e.target.value)} className="ml-2 border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+            {data.pages.map((p) => <option key={p.key} value={p.key}>{p.title}</option>)}
+          </select>
+        </label>
+        {data.modified && <span className="text-xs font-semibold bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">Textes modifiés</span>}
+        <a href={data.href} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#c2456f] hover:underline ml-auto">Voir la page ↗</a>
+      </div>
+      <p className="text-xs text-gray-500 px-1">Modifiez les textes puis enregistrez : la page publique est mise à jour aussitôt. Les liens, les boutons et la mise en page ne changent pas. Une formulation que le site s&apos;interdit (fonction désactivée, promesse de résultat) est refusée à l&apos;enregistrement.</p>
+      {Object.keys(draft).map((section) => (
+        <section key={section} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4" data-testid={`cms-section-${section}`}>
+          <h3 className="font-semibold text-gray-800">{data.labels[section] ?? section}</h3>
+          {renderNode([section], draft[section])}
+        </section>
+      ))}
+      <div className="sticky bottom-0 bg-white/90 backdrop-blur border-t border-gray-200 py-3 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={save} disabled={saving || !dirty} data-testid="cms-save" className="bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-50 text-white font-semibold px-5 py-2 rounded-lg text-sm">
+          {saving ? "Enregistrement…" : "Enregistrer"}
+        </button>
+        {dirty && <button type="button" onClick={() => setDraft(data.texts)} className="text-sm text-gray-500 hover:underline">Annuler les changements</button>}
+        {data.modified && !confirmReset && <button type="button" onClick={() => setConfirmReset(true)} className="text-sm text-gray-500 hover:underline ml-auto">Rétablir les textes d&apos;origine</button>}
+        {confirmReset && (
+          <span className="ml-auto text-sm text-gray-700">Tout rétablir ? <button type="button" onClick={reset} disabled={saving} className="font-semibold text-red-600 hover:underline mx-1">Oui, rétablir</button><button type="button" onClick={() => setConfirmReset(false)} className="text-gray-500 hover:underline">Non</button></span>
+        )}
+      </div>
+    </div>
   );
 }
 

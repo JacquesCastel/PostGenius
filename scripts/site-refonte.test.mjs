@@ -83,7 +83,7 @@ test("les pages de la refonte répondent 404 tant que leur page n'est pas ouvert
 test("accueil : l'ancienne accueil reste servie sans interrupteur ; la nouvelle porte l'accroche et le cadre de marque", () => {
   const page = read("app/page.js");
   assert.match(page, /if \(accueilV3Ouvert\(\)\) return <HomeV3 \/>;\s*return accueilV2Ouvert\(\) \? <HomeV2 \/> : <LegacyHome \/>;/);
-  const h = read("components/home/HomeV3.js");
+  const h = read("components/home/HomeV3.js") + read("lib/cms/accueil.js"); // la structure est dans la page, les textes par défaut dans lib/cms/accueil.js
   assert.match(h, /Vous avez beaucoup plus à transmettre que vous ne l'imaginez\./);
   assert.match(h, /Et si nous commencions par ce que vous savez \?/);
   for (const t of ["est le métier.", "est l'outil.", "est la matière première.", "est la valeur recherchée."]) assert.ok(h.includes(t), t);
@@ -238,7 +238,7 @@ test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les text
 test("V2.1 : pas de détection exhaustive ni de validation absolue promises", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
   const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-  const fichiers = ["components/home/HomeV3.js", ...readdirSync(new URL("../components/site/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `components/site/${f}`), "app/consultants-experts/page.js"];
+  const fichiers = ["components/home/HomeV3.js", "lib/cms/accueil.js", ...readdirSync(new URL("../components/site/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `components/site/${f}`), "app/consultants-experts/page.js"];
   for (const f of fichiers) {
     const t = lire(f);
     assert.doesNotMatch(t, /[Tt]out chiffre absent/, f);
@@ -247,5 +247,5 @@ test("V2.1 : pas de détection exhaustive ni de validation absolue promises", as
     assert.doesNotMatch(t, /Rien n(?:'|&apos;)est publié sans/, f);
     assert.doesNotMatch(t, /vous relisez avant toute publication/, f);
   }
-  assert.match(lire("components/home/HomeV3.js"), /compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés/);
+  assert.match(lire("lib/cms/accueil.js"), /compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés/);
 });
