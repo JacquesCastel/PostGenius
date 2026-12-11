@@ -651,7 +651,9 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
   };
   const [when, setWhen] = useState(defaultWhen());
   // Espace d'un client d'agence : le post va sur sa page, pas sur le profil de la personne dont le compte LinkedIn est connecté
-  const [tgt, setTgt] = useState(clientName && (draft.target ?? "person") === "person" && orgs?.length ? orgs[0].urn : draft.target ?? "person");
+  // Seule la page entreprise est connectée (pas de profil personnel) : c'est la seule destination possible
+  const pageOnly = !linkedin.clientSpace && !linkedin.connected && Boolean(linkedin.orgConnected) && (orgs?.length ?? 0) > 0;
+  const [tgt, setTgt] = useState((clientName || pageOnly) && (draft.target ?? "person") === "person" && orgs?.length ? orgs[0].urn : draft.target ?? "person");
   const [saving, setSaving] = useState(false);
   const slots = nextPreferredSlots(profile, 3) ?? [];
   // Créneau qui marche le mieux d'après les mesures déjà enregistrées (le coach), proposé en plus du rythme habituel
@@ -666,7 +668,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
   const effStatus = v2 ? (validate ? "à valider" : "programmé") : statusAfter;
   const targetName = tgt === "person" ? `Mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` : `Page ${orgs?.find((o) => o.urn === tgt)?.name ?? ""}`;
   const targets = [
-    ...(linkedin.clientSpace ? [] : [{ v: "person", label: `Sur mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` }]),
+    ...(linkedin.clientSpace || pageOnly ? [] : [{ v: "person", label: `Sur mon profil${linkedin.name ? ` · ${linkedin.name}` : ""}` }]),
     ...(linkedin.orgConnected ? (orgs ?? []).map((o) => ({ v: o.urn, label: `Sur la page ${o.name}` })) : []),
   ];
 
@@ -762,7 +764,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
                 </div>
               </section>
               {draft?.id && <NetworksPanel draft={draft} showToast={showToast} />}
-              {!linkedin.connected && (
+              {!linkedin.connected && !pageOnly && (
                 <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 flex items-start gap-1.5">
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
                   LinkedIn n'est pas connecté : la publication échouera à l'échéance si le compte n'est pas connecté d'ici là.
@@ -837,7 +839,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
               onChange={(e) => setTgt(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
             >
-              {!linkedin.clientSpace && <option value="person">Profil personnel{linkedin.name ? ` (${linkedin.name})` : ""}</option>}
+              {!linkedin.clientSpace && !pageOnly && <option value="person">Profil personnel{linkedin.name ? ` (${linkedin.name})` : ""}</option>}
               {linkedin.orgConnected &&
                 orgs.map((o) => (
                   <option key={o.urn} value={o.urn}>
@@ -846,7 +848,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
                 ))}
             </select>
           </div>
-          {!linkedin.connected && (
+          {!linkedin.connected && !pageOnly && (
             <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-2.5 flex items-start gap-1.5">
               <AlertCircle size={14} className="mt-0.5 shrink-0" />
               LinkedIn n'est pas connecté : la publication échouera à l'échéance si le compte n'est pas
@@ -20793,6 +20795,12 @@ export default function Home() {
     if (clientSpace && !personalOk && orgs.length) setTarget((t) => (t === "person" ? orgs[0].urn : t));
   }, [impersonating?.id, orgs.length]);
   const [target, setTarget] = useState("person");
+  // Compte dont seule la page entreprise est connectée (pas de profil personnel) : la page est la seule destination possible, choisie d'office
+  const pageOnly = !linkedin.clientSpace && !linkedin.connected && linkedin.orgConnected && orgs.length > 0;
+  const chooseDest = (linkedin.connected || pageOnly) && linkedin.orgConnected && orgs.length > 0;
+  useEffect(() => {
+    if (pageOnly) setTarget((t) => (t === "person" || t.startsWith("both:") ? orgs[0].urn : t));
+  }, [pageOnly, orgs.length, target]);
   // « Profil + page » : le post est écrit deux fois, une version par voix (profil « je », page « nous »)
   const [pairWith, setPairWith] = useState(null); // urn de la page associée
   const [pair, setPair] = useState(null); // [{ target, result, history }] une fois générées
@@ -23382,14 +23390,14 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                  {linkedin.connected && linkedin.orgConnected && orgs.length > 0 && !pair && (
+                  {chooseDest && !pair && (
                     <select
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
                       className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                       title="Compte de publication"
                     >
-                      <option value="person">Profil perso</option>
+                      {!pageOnly && <option value="person">Profil perso</option>}
                       {orgs.map((o) => (
                         <option key={o.urn} value={o.urn}>
                           {o.name}
@@ -23914,8 +23922,8 @@ export default function Home() {
           {v2Shell && <CreateStepsV2 step={nextStep && !result && !seriesResult && !loading ? 4 : 1} onBack={() => setView("write")} onStep={(n) => { if (n === 1) setNextStep(null); }} title={isTopic || (nextStep && !result && !seriesResult && !loading) ? null : <>Les réglages <em className="text-[#C2456F]">du post.</em></>} className="md:col-span-2" />}
           {isTopic && !v2Shell && (
             <p className="md:col-span-2 text-lg font-semibold text-[#1b2a4a] leading-snug -mb-1" data-testid="create-intro">
-              {contexts.length > 0 || (linkedin.connected && linkedin.orgConnected && orgs.length > 0)
-                ? `${contexts.length > 0 && linkedin.connected && linkedin.orgConnected && orgs.length > 0 ? "Quatre" : "Trois"} choix, dans l'ordre où vous y pensez : de quoi parler, dans quelle humeur${contexts.length > 0 ? ", sous quelle thématique" : ""}${linkedin.connected && linkedin.orgConnected && orgs.length > 0 ? ", et où publier" : ""}.`
+              {contexts.length > 0 || (chooseDest)
+                ? `${contexts.length > 0 && chooseDest ? "Quatre" : "Trois"} choix, dans l'ordre où vous y pensez : de quoi parler, dans quelle humeur${contexts.length > 0 ? ", sous quelle thématique" : ""}${chooseDest ? ", et où publier" : ""}.`
                 : "Deux choix, dans l'ordre où vous y pensez : de quoi parler, et dans quelle humeur."}
             </p>
           )}
@@ -24142,7 +24150,7 @@ export default function Home() {
                 rows={[
                   { key: "theme", label: "Thématique", show: contexts.length > 0, value: themeOptions.find((o) => (activeContextId ?? null) === o.id)?.name ?? "Mon activité", hint: themeOptions.find((o) => (activeContextId ?? null) === o.id)?.voice ? `voix : ${String(themeOptions.find((o) => (activeContextId ?? null) === o.id).voice).slice(0, 40)}` : "" },
                   { key: "mood", label: "Humeur", show: true, value: MOOD_CHOICES.find((m) => m.code === form.mood)?.label ?? "Au choix du copilote", hint: "le même sujet donne un autre post selon l'humeur" },
-                  { key: "where", label: "Où publier", show: linkedin.connected && linkedin.orgConnected && orgs.length > 0, value: pairActive ? "Profil et page, deux versions" : isOrgUrn(target) ? `Sur la page ${orgs.find((o) => o.urn === target)?.name ?? ""}` : "Sur mon profil", hint: pairActive || isOrgUrn(target) ? "" : linkedin.name || "" },
+                  { key: "where", label: "Où publier", show: chooseDest, value: pairActive ? "Profil et page, deux versions" : isOrgUrn(target) ? `Sur la page ${orgs.find((o) => o.urn === target)?.name ?? ""}` : "Sur mon profil", hint: pairActive || isOrgUrn(target) ? "" : linkedin.name || "" },
                 ]}
               />
             )}
@@ -24191,7 +24199,7 @@ export default function Home() {
               );
             })()}
 
-            <div className={`grid gap-4 items-start ${contexts.length > 0 && linkedin.connected && linkedin.orgConnected && orgs.length > 0 ? "md:grid-cols-2" : ""}`} data-testid="create-who">
+            <div className={`grid gap-4 items-start ${contexts.length > 0 && chooseDest ? "md:grid-cols-2" : ""}`} data-testid="create-who">
             <div className="space-y-4 empty:hidden">
             {contexts.length > 0 && (
               <div data-testid="context-picker" className={`${blockCls} ${v2Shell && isTopic && genMode === "single" && !v2Open.theme ? "hidden" : ""}`}>
@@ -24229,14 +24237,14 @@ export default function Home() {
             })()}
             </div>
             {/* Où publier : la voix du post en dépend (profil « je », page « nous ») */}
-            {linkedin.connected && linkedin.orgConnected && orgs.length > 0 && (
+            {chooseDest && (
               <div data-testid="publish-as" className={`${blockCls} ${v2Shell && isTopic && genMode === "single" && !v2Open.where ? "hidden" : ""}`}>
                 <label className={blockLb}>{blockNum(contexts.length > 0 ? 4 : 3)}Où publier ?</label>
                 <div className="grid gap-2">
                   {[
-                    ...(linkedin.clientSpace ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
+                    ...(linkedin.clientSpace || pageOnly ? [] : [{ v: "person", label: "Sur mon profil", sub: `${linkedin.name ? `${linkedin.name} · ` : ""}votre voix, à la première personne` }]),
                     ...orgs.map((o) => ({ v: o.urn, label: `Sur la page ${o.name}`, sub: "La voix de l'entreprise, avec l'aperçu adapté" })),
-                    ...(genMode === "single" && !wantVariants && !pickedAngles.length && !linkedin.clientSpace ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
+                    ...(genMode === "single" && !wantVariants && !pickedAngles.length && !linkedin.clientSpace && !pageOnly ? orgs.map((o) => ({ v: `both:${o.urn}`, label: `Les deux versions : profil + page ${o.name}`, sub: "Un texte pour chaque destination, relus séparément" })) : []),
                   ].map((o) => {
                     const current = pairActive ? `both:${pairWith}` : target;
                     return (
@@ -24387,7 +24395,7 @@ export default function Home() {
                 {[
                   ["topic", "Sujet", genMode === "series" ? `Série de ${seriesCount} posts · ${form.theme.trim().slice(0, 90) || "à préciser"}` : (activeSource?.title || form.theme.trim().slice(0, 110) || "à préciser")],
                   ...(contexts.length > 0 ? [["who", "Entreprise", activeContext?.name || profile?.companyName || "Mon activité"]] : []),
-                  ...(linkedin.connected && linkedin.orgConnected && orgs.length > 0 ? [["who", "Publier en tant que", pairActive ? `Profil + page ${orgs.find((o) => o.urn === pairWith)?.name ?? ""} (deux versions)` : isOrgUrn(target) ? `Page : ${orgs.find((o) => o.urn === target)?.name ?? "entreprise"}` : "Profil personnel"]] : []),
+                  ...(chooseDest ? [["who", "Publier en tant que", pairActive ? `Profil + page ${orgs.find((o) => o.urn === pairWith)?.name ?? ""} (deux versions)` : isOrgUrn(target) ? `Page : ${orgs.find((o) => o.urn === target)?.name ?? "entreprise"}` : "Profil personnel"]] : []),
                   ...(genMode === "single" ? [
                     ["ctx", "Public et objectif", Object.keys(postCtxSpecific).length ? [postCtxSpecific.audience && `public : ${postCtxSpecific.audience}`, postCtxSpecific.goal && `objectif : ${postCtxSpecific.goal.split(",").join(" + ")}`, postCtxSpecific.angle && `angle : ${postCtxSpecific.angle}`].filter(Boolean).join(" · ") : "Repris de votre profil"],
                     ["shape", "Format", POST_TYPES.find((t) => t.id === form.type)?.label ?? "Post simple"],
@@ -24733,7 +24741,7 @@ export default function Home() {
                       avant publication (modifiable dans Profil).
                     </p>
                   )}
-                  {linkedin.connected && linkedin.orgConnected && orgs.length > 0 && (
+                  {chooseDest && (
                     <label className="flex items-center gap-2 text-xs text-gray-600 flex-wrap">
                       Publier en tant que :
                       <select
@@ -24741,7 +24749,7 @@ export default function Home() {
                         onChange={(e) => setTarget(e.target.value)}
                         className="border border-gray-300 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-full"
                       >
-                        {!linkedin.clientSpace && (
+                        {!linkedin.clientSpace && !pageOnly && (
                           <option value="person">
                             Profil personnel{linkedin.name ? ` (${linkedin.name})` : ""}
                           </option>
