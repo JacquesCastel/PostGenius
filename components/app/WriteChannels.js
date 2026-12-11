@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
 import { POST_ANGLES } from "@/lib/postAngles";
 import { channelList } from "./DirectSchedule";
@@ -7,6 +7,7 @@ import ChannelPreview from "./ChannelPreview";
 import IdeaSources from "./IdeaSources";
 import { pollProblem } from "@/lib/postExtras";
 import { uploadImageFile } from "./uploadImage";
+import ChannelImage from "./ChannelImage";
 
 // Écrire avec l'IA, une version par canal : l'idée, l'humeur et les canaux à gauche ; au centre un onglet par canal, chaque version écrite dans la forme
 // de son réseau (LinkedIn : voix « je » ou « nous » ; Instagram : image et légende courte) ; à droite l'aperçu. Puis la relecture (outils de l'ancien écran de
@@ -29,6 +30,9 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const [texts, setTexts] = useState({});
   const [active, setActive] = useState(null);
   const [image, setImage] = useState(null);
+  const [crops, setCrops] = useState({}); // cadrage propre à un canal : { [canal]: url } ; l'image commune reste intacte
+  const effImage = (k) => crops[k] || image?.url || null;
+  useEffect(() => { setCrops({}); }, [image?.url]); // une nouvelle image commune annule les cadrages
   const [whys, setWhys] = useState({}); // « Pourquoi ce post ? » renvoyé par l'écriture, par canal
   const [origin, setOrigin] = useState({}); // version d'origine de l'IA, par canal
   const [extras, setExtras] = useState({}); // mentions, sondage et premier commentaire, par canal LinkedIn
@@ -140,14 +144,14 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
 
   const save = async (mode) => {
     if (!hasText) { showToast?.("Écrivez d'abord les versions."); return; }
-    if (shown.includes("instagram") && !image?.url) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
+    if (shown.includes("instagram") && !effImage("instagram")) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
     for (const k of shown) {
       const issue = k !== "instagram" && extras[k]?.poll ? pollProblem(extras[k].poll) : null;
       if (issue) { showToast?.(`${issue} Complétez-le ou retirez-le avant d'enregistrer.`); return; }
     }
     setSaving(true);
     try {
-      const body = { items: [{ channels: shown.map((k) => (k === "instagram" ? { channel: k, text: texts[k] ?? "" } : { channel: k, text: texts[k] ?? "", ...extrasFor(k) })), imageUrl: image?.url ?? null, asDraft: mode === "draft", scheduledAt: mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : null }] };
+      const body = { items: [{ channels: shown.map((k) => (k === "instagram" ? { channel: k, text: texts[k] ?? "", imageUrl: crops[k] || undefined } : { channel: k, text: texts[k] ?? "", imageUrl: crops[k] || undefined, ...extrasFor(k) })), imageUrl: image?.url ?? null, asDraft: mode === "draft", scheduledAt: mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : null }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
       if (!res.ok) throw new Error(d.error || "Erreur");
@@ -218,7 +222,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
       {stage === "review" ? (
         <>
           <button type="button" onClick={() => save("now")} disabled={saving || !hasText} data-testid="write-now" title="Part dans la minute qui suit" className="border border-[#C2456F] text-[#9E3157] font-semibold rounded-full px-4 py-2 text-sm disabled:opacity-50">Publier maintenant</button>
-          <button type="button" onClick={() => onNext?.({ picked: shown, texts, image, extras: Object.fromEntries(shown.filter((k) => k !== "instagram").map((k) => [k, extrasFor(k)])) })} disabled={!hasText} data-testid="write-next" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Choisir le moment →</button>
+          <button type="button" onClick={() => onNext?.({ picked: shown, texts, image, crops, extras: Object.fromEntries(shown.filter((k) => k !== "instagram").map((k) => [k, extrasFor(k)])) })} disabled={!hasText} data-testid="write-next" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Choisir le moment →</button>
         </>
       ) : (
         <button type="button" onClick={() => setStage("review")} disabled={!hasText} data-testid="write-review" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Relire mon post →</button>
@@ -242,14 +246,14 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
           <div className="min-w-0" data-testid="review-main">
             {cur?.kind === "instagram" ? (
               <div className="space-y-4">
-                <ChannelPreview kind="instagram" text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={instagram?.igUsername ?? ""} picture={instagram?.igPicture ?? ""} />
+                <ChannelPreview kind="instagram" text={texts[current] ?? ""} imageUrl={effImage(current)} name={instagram?.igUsername ?? ""} picture={instagram?.igPicture ?? ""} />
                 <div className="app-card p-4 space-y-2">
                   <textarea value={texts[current] ?? ""} onChange={(e) => setTexts((m) => ({ ...m, [current]: e.target.value }))} rows={6} data-testid="review-instagram-text" className="w-full border border-gray-200 rounded-lg p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
                   <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap">
                     <span className={(texts[current] ?? "").length > 2200 ? "text-red-600 font-semibold" : ""}>{(texts[current] ?? "").length} / 2 200</span><span>Pas de lien cliquable</span><span className="flex-1" />
                     <button type="button" onClick={() => rewrite(current)} disabled={busyKey === current} className="text-[#9E3157] font-semibold hover:underline">{busyKey === current ? "Rédaction…" : "Réécrire depuis LinkedIn"}</button>
                   </div>
-                  {!image?.url && <p className="text-sm text-red-700">Instagram exige une image : retournez à l&apos;écriture pour en ajouter une.</p>}
+                  {!effImage(current) && <p className="text-sm text-red-700">Instagram exige une image : retournez à l&apos;écriture pour en ajouter une.</p>}
                 </div>
               </div>
             ) : review ? review.main : <p className="app-card p-6 text-sm text-gray-600">Aucun texte à relire pour ce canal.</p>}
@@ -296,16 +300,17 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
             {cur ? (
               <>
                 <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-gray-100">
-                  {cur.kind === "instagram" && <span className={`px-3 py-1.5 rounded-full border text-[12.5px] ${image?.url ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-[#dd2a7b] bg-[#F6E3E0] text-[#9E3157] font-semibold"}`} data-testid="write-image-status">{image?.url ? "Image ajoutée" : "Image : obligatoire"}</span>}
+                  {cur.kind === "instagram" && <span className={`px-3 py-1.5 rounded-full border text-[12.5px] ${effImage(cur.key) ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-[#dd2a7b] bg-[#F6E3E0] text-[#9E3157] font-semibold"}`} data-testid="write-image-status">{effImage(cur.key) ? "Image ajoutée" : "Image : obligatoire"}</span>}
                   <button type="button" onClick={genImage} disabled={imgBusy} data-testid="write-image-generate" className="px-3 py-1.5 rounded-full border border-gray-200 text-[12.5px] text-gray-600 hover:border-[#C2456F]">{imgBusy ? "…" : "Générer l'image"}</button>
                   <button type="button" onClick={() => fileRef.current?.click()} disabled={imgBusy} data-testid="write-image-import" className="px-3 py-1.5 rounded-full border border-gray-200 text-[12.5px] text-gray-600 hover:border-[#C2456F]">Importer</button>
                   {image?.url && <button type="button" onClick={() => setImage(null)} className="text-xs text-[#9E3157] hover:underline">Retirer</button>}
+                  {image?.url && <ChannelImage kind={cur.kind} baseUrl={image.url} ownUrl={crops[cur.key] || null} onChange={(u) => setCrops((m) => { const n = { ...m }; if (u) n[cur.key] = u; else delete n[cur.key]; return n; })} showToast={showToast} />}
                 </div>
                 <div className="p-4 flex gap-4 flex-wrap sm:flex-nowrap">
-                  {cur.kind === "instagram" && image?.url && (
+                  {cur.kind === "instagram" && effImage(cur.key) && (
                     <div className="w-44 shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={image.url} alt="Image du post" className="w-full aspect-square object-cover rounded-lg border border-gray-200" />
+                      <img src={effImage(cur.key)} alt="Image du post" className="w-full aspect-square object-cover rounded-lg border border-gray-200" />
                       <p className="text-[11.5px] text-gray-500 mt-2">Recadrage propre à Instagram, l&apos;image LinkedIn reste intacte.</p>
                     </div>
                   )}
@@ -323,7 +328,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
           
         </section>
 
-        {cur ? <div className="lg:col-start-2 xl:col-start-3 xl:pt-10 space-y-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div> : <div />}
+        {cur ? <div className="lg:col-start-2 xl:col-start-3 xl:pt-10 space-y-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={effImage(cur.key)} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div> : <div />}
       </div>
       {footer}
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />

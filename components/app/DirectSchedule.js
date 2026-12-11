@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
 import ChannelPreview from "./ChannelPreview";
+import ChannelImage from "./ChannelImage";
 
 // Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
 // Les canaux sont des pastilles ; chaque canal coché a son onglet et sa propre version du texte.
@@ -46,6 +47,8 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const [picked, setPicked] = useState(() => (prefill?.picked?.length ? prefill.picked : channels[0] ? [channels[0].key] : []));
   const [texts, setTexts] = useState(() => prefill?.texts ?? {});
   const [active, setActive] = useState(null);
+  const [crops, setCrops] = useState(() => prefill?.crops ?? {}); // cadrage propre à un canal
+  const effImage = (k) => crops[k] || image?.url || null;
   const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
   const [adapting, setAdapting] = useState(false);
@@ -112,12 +115,12 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   // mode : "schedule" (date choisie), "now" (dans la minute), "draft"
   const submit = async (mode) => {
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
-    if (needsImage && !image?.url) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
+    if (needsImage && !shown.filter((k) => k === "instagram").every((k) => effImage(k))) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
     const asDraft = mode === "draft";
     const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
       const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
@@ -169,7 +172,8 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
             <div className="space-y-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={image.url} alt="Image du post" className="w-full rounded-lg border border-gray-200" data-testid="direct-image" />
-              <button type="button" onClick={() => setImage(null)} className="text-xs text-[#9E3157] hover:underline">Retirer l&apos;image</button>
+              <button type="button" onClick={() => { setImage(null); setCrops({}); }} className="text-xs text-[#9E3157] hover:underline">Retirer l&apos;image</button>
+              {cur && <ChannelImage kind={cur.kind} baseUrl={image.url} ownUrl={crops[cur.key] || null} onChange={(u) => setCrops((m) => { const n = { ...m }; if (u) n[cur.key] = u; else delete n[cur.key]; return n; })} showToast={showToast} />}
             </div>
           ) : (
             <button type="button" onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }} disabled={uploading} data-testid="direct-image-add" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">
@@ -207,7 +211,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
               <p className="text-sm text-gray-600 p-4">Cochez un canal pour écrire sa version.</p>
             )}
           </div>
-          {cur && <div className="mt-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "instagram" ? "" : cur.key === "linkedin_person" ? "" : "Page"} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div>}
+          {cur && <div className="mt-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={effImage(cur.key)} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "instagram" ? "" : cur.key === "linkedin_person" ? "" : "Page"} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div>}
         </section>
 
         <section className="app-card p-4 space-y-3 lg:col-start-2 xl:col-start-3" aria-label="Moment">

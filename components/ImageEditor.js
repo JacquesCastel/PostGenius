@@ -107,11 +107,11 @@ export function canvasToSafePng(canvas, maxSide = 1600, maxChars = 9_000_000) {
   return url;
 }
 
-export default function ImageEditor({ src, onSave, onCancel }) {
+export default function ImageEditor({ src, onSave, onCancel, initialAspect = "free", title = "Retoucher l'image" }) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
-  const [aspect, setAspect] = useState(ASPECTS[0]);
+  const [aspect, setAspect] = useState(ASPECTS.find((a) => a.id === initialAspect) ?? ASPECTS[0]);
   const [filter, setFilter] = useState(FILTERS[0]);
   const [width, setWidth] = useState(WIDTHS[0]);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
@@ -134,7 +134,7 @@ export default function ImageEditor({ src, onSave, onCancel }) {
     <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-          <p className="text-sm font-semibold">Retoucher l'image</p>
+          <p className="text-sm font-semibold">{title}</p>
           <button onClick={onCancel} className="text-gray-400 hover:text-gray-700 p-1">
             <X size={18} />
           </button>
