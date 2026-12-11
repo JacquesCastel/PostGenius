@@ -1,0 +1,192 @@
+"use client";
+import { useMemo, useRef, useState } from "react";
+import { uploadImageFile } from "./uploadImage";
+
+// Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
+// Les canaux sont des pastilles ; chaque canal coché a son onglet et sa propre version du texte.
+const LIMITS = { linkedin: 3000, instagram: 2200 };
+
+async function readJson(res) {
+  try { return await res.json(); } catch { return {}; }
+}
+
+function tomorrowAt(h = 8, m = 30) {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const p = (n) => String(n).padStart(2, "0");
+  return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(h)}:${p(m)}` };
+}
+
+export function channelList({ linkedin, orgs, instagram, clientSpace }) {
+  const list = [];
+  if (linkedin?.connected && !clientSpace) list.push({ key: "linkedin_person", kind: "linkedin", label: "LinkedIn · mon profil", sub: "Voix « je »", dot: "#0a66c2" });
+  if (linkedin?.orgConnected) for (const o of orgs ?? []) list.push({ key: `linkedin_org:${o.urn}`, kind: "linkedin", label: `LinkedIn · page ${o.name}`, sub: "Voix « nous »", dot: "#0a66c2" });
+  if (instagram) list.push({ key: "instagram", kind: "instagram", label: "Instagram", sub: "Image obligatoire, légende courte", dot: "#dd2a7b" });
+  return list;
+}
+
+export default function DirectSchedule({ linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onGoBatch }) {
+  const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
+  const [picked, setPicked] = useState(() => (channels[0] ? [channels[0].key] : []));
+  const [texts, setTexts] = useState({});
+  const [active, setActive] = useState(null);
+  const [image, setImage] = useState(null); // { url } : adresse enregistrée par l'application
+  const [uploading, setUploading] = useState(false);
+  const [adapting, setAdapting] = useState(false);
+  const init = useMemo(() => tomorrowAt(), []);
+  const [date, setDate] = useState(init.date);
+  const [time, setTime] = useState(init.time);
+  const [validate, setValidate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+
+  const shown = picked.filter((k) => channels.some((c) => c.key === k));
+  const current = shown.includes(active) ? active : shown[0] ?? null;
+  const cur = channels.find((c) => c.key === current);
+  const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
+  const needsImage = shown.includes("instagram");
+  const firstLinkedin = shown.find((k) => k !== "instagram");
+
+  const onFile = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      setImage({ url: await uploadImageFile(file) });
+    } catch (e) {
+      showToast?.(e.message || "Erreur d'import");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const adaptInstagram = async () => {
+    const src = texts[firstLinkedin] ?? "";
+    if (src.trim().length < 3) { showToast?.("Écrivez d'abord le texte LinkedIn : on l'adapte ensuite pour Instagram."); return; }
+    setAdapting(true);
+    try {
+      const res = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", text: src }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Adaptation impossible");
+      setTexts((t) => ({ ...t, instagram: d.text }));
+    } catch (e) {
+      showToast?.(e.message);
+    } finally {
+      setAdapting(false);
+    }
+  };
+
+  const submit = async (asDraft) => {
+    if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
+    if (needsImage && !image?.url) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
+    const scheduledAt = asDraft ? null : new Date(`${date}T${time}`).toISOString();
+    setBusy(true);
+    try {
+      const body = { items: [{ channels: shown.map((k) => ({ channel: k, text: texts[k] ?? "" })), imageUrl: image?.url ?? null, scheduledAt, asDraft, validate }] };
+      const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      showToast?.(asDraft ? "Brouillon enregistré ✓" : validate ? "Post en attente de validation ✓" : "Post programmé ✓");
+      onCreated?.(d.created ?? []);
+    } catch (e) {
+      showToast?.(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const len = (texts[current] ?? "").length;
+  const max = cur ? LIMITS[cur.kind] : 0;
+
+  if (!channels.length) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-10" data-testid="direct-empty">
+        <p className="text-lg font-semibold">Aucun canal connecté</p>
+        <p className="text-sm text-gray-600 mt-2">Connectez LinkedIn ou Instagram dans « Connexions » pour programmer un post.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-6 space-y-5" data-testid="direct-schedule">
+      <div className="flex items-baseline gap-3 flex-wrap">
+        <h1 className="font-display text-3xl">Programmer un <em className="text-[#C2456F]">post</em></h1>
+        <p className="text-sm text-gray-600">Votre texte, vos canaux, votre date : sans passer par la création.</p>
+        {onGoBatch && <button type="button" onClick={onGoBatch} data-testid="direct-go-batch" className="ml-auto text-sm font-semibold text-[#9E3157] hover:underline">Importer en lot →</button>}
+      </div>
+      <div className="grid lg:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
+        <section className="app-card p-4 space-y-3" aria-label="Canaux et image">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Canaux</p>
+          {channels.map((c) => (
+            <label key={c.key} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer ${picked.includes(c.key) ? "border-[#C2456F] bg-[#fff8f8]" : "border-gray-200 bg-white"}`}>
+              <input type="checkbox" checked={picked.includes(c.key)} onChange={() => toggle(c.key)} data-testid={`direct-channel-${c.key}`} />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: c.dot }} aria-hidden="true" />
+              <span className="flex-1 text-sm"><b className="block">{c.label}</b><span className="text-xs text-gray-500">{c.sub}</span></span>
+            </label>
+          ))}
+          <label className="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 opacity-50">
+            <input type="checkbox" disabled /><span className="w-2 h-2 rounded-full bg-[#1877f2]" aria-hidden="true" />
+            <span className="flex-1 text-sm"><b className="block">Facebook</b><span className="text-xs text-gray-500">Bientôt disponible</span></span>
+          </label>
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Image</p>
+          {image?.url ? (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.url} alt="Image du post" className="w-full rounded-lg border border-gray-200" data-testid="direct-image" />
+              <button type="button" onClick={() => setImage(null)} className="text-xs text-[#9E3157] hover:underline">Retirer l&apos;image</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} data-testid="direct-image-add" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">
+              {uploading ? "Import…" : needsImage ? "Ajouter une image (obligatoire pour Instagram)" : "Ajouter une image (facultatif)"}
+            </button>
+          )}
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </section>
+
+        <section className="min-w-0" aria-label="Texte par canal">
+          <div className="flex flex-wrap" role="tablist">
+            {shown.map((k) => {
+              const c = channels.find((x) => x.key === k);
+              return (
+                <button key={k} type="button" role="tab" aria-selected={k === current} onClick={() => setActive(k)} data-testid={`direct-tab-${k}`} className={`px-4 py-2 rounded-t-xl border border-b-0 text-sm flex items-center gap-2 mr-1 ${k === current ? "bg-white font-semibold border-gray-200" : "bg-[#f4ece8] text-gray-600 border-transparent"}`}>
+                  <span className="w-2 h-2 rounded-full" style={{ background: c.dot }} aria-hidden="true" />{c.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="app-card !rounded-tl-none p-4">
+            {cur ? (
+              <>
+                <textarea value={texts[current] ?? ""} onChange={(e) => setTexts((t) => ({ ...t, [current]: e.target.value }))} rows={14} placeholder={cur.kind === "instagram" ? "Légende Instagram : accroche courte, quelques hashtags, pas de lien." : "Collez ou écrivez votre post."} data-testid="direct-text" className="w-full border border-gray-200 rounded-lg p-3 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
+                <div className="flex items-center gap-4 text-xs text-gray-500 mt-2 flex-wrap">
+                  <span className={len > max ? "text-red-600 font-semibold" : ""}>{len} / {max.toLocaleString("fr-FR")}</span>
+                  {cur.kind === "instagram" && <span>Pas de lien cliquable</span>}
+                  <span className="flex-1" />
+                  {cur.kind === "instagram" && firstLinkedin && (
+                    <button type="button" onClick={adaptInstagram} disabled={adapting} data-testid="direct-adapt" className="text-[#9E3157] font-semibold hover:underline">{adapting ? "Adaptation…" : "Adapter depuis LinkedIn (IA)"}</button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-gray-600 p-4">Cochez un canal pour écrire sa version.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="app-card p-4 space-y-3" aria-label="Moment">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Le moment</p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-xs text-gray-500">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="direct-date" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
+            <label className="text-xs text-gray-500">Heure<input type="time" value={time} onChange={(e) => setTime(e.target.value)} data-testid="direct-time" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
+          </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={validate} onChange={(e) => setValidate(e.target.checked)} /> Me demander de valider avant l&apos;envoi</label>
+          <div className="rounded-lg bg-[#fbf7f4] p-3 text-xs leading-relaxed text-gray-700">
+            <b>Résumé</b>
+            {shown.length ? shown.map((k) => <div key={k}>{channels.find((c) => c.key === k).label} · {date.split("-").reverse().join("/")} à {time}</div>) : <div>Aucun canal choisi</div>}
+          </div>
+          <button type="button" onClick={() => submit(false)} disabled={busy || !shown.length} data-testid="direct-submit" className="w-full bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full py-2.5">{busy ? "Enregistrement…" : validate ? "Envoyer en validation" : "Programmer"}</button>
+          <button type="button" onClick={() => submit(true)} disabled={busy || !shown.length} data-testid="direct-draft" className="w-full border border-gray-300 text-gray-700 font-semibold rounded-full py-2.5 hover:border-[#C2456F]">Enregistrer en brouillon</button>
+        </section>
+      </div>
+    </div>
+  );
+}
