@@ -1366,7 +1366,21 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
 // ----------------------------------------------------------------
 const DRAGGABLE_STATUSES = ["programmé", "à valider"];
 
-function CalendarMonth({ drafts, onReschedule }) {
+// Canaux d'un post : LinkedIn (profil ou page), Instagram seul, ou LinkedIn + une version Instagram prévue
+function postChannels(d) {
+  if (d?.target === "instagram") return ["instagram"];
+  const ch = ["linkedin"];
+  if ((d?.networkPosts ?? []).some((n) => n.network === "instagram")) ch.push("instagram");
+  return ch;
+}
+const CHANNEL_BADGE = { linkedin: ["in", "bg-[#e8f0fb] text-[#0a66c2]", "LinkedIn"], instagram: ["ig", "bg-[#fbe6f0] text-[#b3175f]", "Instagram"] };
+function ChannelBadges({ draft }) {
+  return postChannels(draft).map((c) => (
+    <span key={c} title={CHANNEL_BADGE[c][2]} className={`shrink-0 text-[9px] font-bold leading-none px-1 py-0.5 rounded ${CHANNEL_BADGE[c][1]}`} data-testid={`badge-${c}`}>{CHANNEL_BADGE[c][0]}</span>
+  ));
+}
+
+function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = null, onGoDirect = null, onGoBatch = null }) {
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -1380,8 +1394,10 @@ function CalendarMonth({ drafts, onReschedule }) {
     fetch("/api/stats/coach?scope=all").then(readJson).then((x) => setBest(x?.slots?.days?.length ? x.slots : { days: [] })).catch(() => {});
   }, [mode]);
   const week = mode === "week";
+  const [chan, setChan] = useState("all"); // filtre par canal : all | linkedin | instagram
 
   const events = drafts
+    .filter((d) => chan === "all" || postChannels(d).includes(chan))
     .filter(
       (d) => (d.status === "programmé" || d.status === "erreur" || d.status === "à valider") && d.scheduledAt
     )
@@ -1436,6 +1452,11 @@ function CalendarMonth({ drafts, onReschedule }) {
               ? `${cells[0].toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} au ${cells[6].toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`
               : month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
           </p>
+          <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs" role="group" aria-label="Canal affiché" data-testid="calendar-channel-filter">
+            {[["all", "Tous"], ["linkedin", "LinkedIn"], ["instagram", "Instagram"]].map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={chan === k} onClick={() => setChan(k)} data-testid={`calendar-chan-${k}`} className={`px-2.5 py-1 ${chan === k ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}>{label}</button>
+            ))}
+          </div>
           <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs" role="group" aria-label="Affichage du calendrier">
             {[["month", "Mois"], ["week", "Semaine"]].map(([k, label]) => (
               <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} data-testid={`calendar-mode-${k}`} className={`px-2.5 py-1 ${mode === k ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}>{label}</button>
@@ -1467,7 +1488,8 @@ function CalendarMonth({ drafts, onReschedule }) {
                 {dayEvents.map((e, j) => (
                   <div key={j} className="flex items-center gap-1.5 text-xs">
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[e.draft.status]}`} />
-                    <span className="truncate text-gray-600">{e.draft.theme || "Post"}</span>
+                    <ChannelBadges draft={e.draft} />
+                    <span className="truncate text-gray-600">{e.draft.theme || String(e.draft.text ?? "").split("\n")[0].slice(0, 60) || "Post"}</span>
                   </div>
                 ))}
               </div>
@@ -1535,10 +1557,14 @@ function CalendarMonth({ drafts, onReschedule }) {
                     >
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[e.draft.status]}`} />
                       {week && <span className="text-gray-400 shrink-0">{e.date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>}
-                      <span className="truncate text-gray-600">{e.draft.theme || "Post"}</span>
+                      <ChannelBadges draft={e.draft} />
+                      <span className="truncate text-gray-600">{e.draft.theme || String(e.draft.text ?? "").split("\n")[0].slice(0, 60) || "Post"}</span>
                     </div>
                   );
                 })}
+                {onCreateAt && d >= new Date(today.getFullYear(), today.getMonth(), today.getDate()) && (week || dayEvents.length === 0) && (
+                  <button type="button" onClick={() => onCreateAt(d)} data-testid="calendar-create-at" className="w-full rounded border border-dashed border-gray-200 text-[10px] text-gray-400 hover:text-[#9E3157] hover:border-[#C2456F] py-0.5">+ Programmer ici</button>
+                )}
                 {bestHere && (
                   <p className="rounded border border-dashed border-emerald-300 text-emerald-700 px-1 py-0.5 text-[10px] leading-tight" data-testid="calendar-best-slot">Créneau conseillé{best.time ? ` · ${best.time.replace(":", " h ").replace(/ h 00$/, " h")}` : ""}</p>
                 )}
@@ -1560,6 +1586,13 @@ function CalendarMonth({ drafts, onReschedule }) {
           <p className="hidden md:block text-[11px] text-gray-400">Glissez un post programmé vers un autre jour pour le déplacer</p>
         )}
       </div>
+      {(onGoCreate || onGoDirect || onGoBatch) && (
+        <div className="flex gap-2 flex-wrap mt-3 pt-3 border-t border-gray-100" data-testid="calendar-entries">
+          {onGoCreate && <button type="button" onClick={onGoCreate} data-testid="calendar-go-create" className="bg-[#C2456F] hover:bg-[#9E3157] text-white text-xs font-semibold rounded-full px-4 py-2">Écrire avec l&apos;IA</button>}
+          {onGoDirect && <button type="button" onClick={onGoDirect} data-testid="calendar-go-direct" className="border border-[#C2456F] text-[#9E3157] text-xs font-semibold rounded-full px-4 py-2">Programmer directement</button>}
+          {onGoBatch && <button type="button" onClick={onGoBatch} data-testid="calendar-go-batch" className="border border-gray-300 text-gray-700 text-xs font-semibold rounded-full px-4 py-2">Importer en lot</button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -21064,6 +21097,7 @@ export default function Home() {
     [linkedinRaw, clientSpace, personalOk]
   );
   const [igGenerated, setIgGenerated] = useState(false); // le texte affiché a déjà été écrit pour Instagram
+  const [directDate, setDirectDate] = useState(null); // jour choisi dans le calendrier pour « Programmer ici »
   const [networksDraft, setNetworksDraft] = useState(null); // post déjà publié sur LinkedIn dont on prépare la version Instagram
   const [instagram, setInstagram] = useState(null); // null = chargement, false = non connecté, objet = connecté
   const [publishingId, setPublishingId] = useState(null);
@@ -25220,7 +25254,7 @@ export default function Home() {
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (
-            <DirectSchedule key="direct" linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onGoBatch={() => setView("batch")} onCreated={afterDirectCreate} />
+            <DirectSchedule key={`direct-${directDate ? directDate.getTime() : "none"}`} initialDate={directDate} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onGoBatch={() => setView("batch")} onCreated={afterDirectCreate} />
           ) : (
             <BatchImport key="batch" linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onBack={() => setView("schedule")} onCreated={afterDirectCreate} />
           )}
@@ -25471,7 +25505,7 @@ export default function Home() {
           {/* Calendrier mensuel des programmations — au-dessus du kanban */}
           {(!v2Shell || postsMode === "calendar") && (
           <div className="mb-6">
-            <CalendarMonth drafts={visiblePosts} onReschedule={rescheduleDraft} />
+            <CalendarMonth drafts={visiblePosts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} />
           </div>
           )}
 
