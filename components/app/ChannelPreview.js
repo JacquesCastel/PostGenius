@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import { cutPreview } from "@/lib/channelPreview";
 
 // Aperçu d'un post sur son canal : fil LinkedIn (coupure « …voir plus ») ou publication Instagram (image carrée, légende coupée).
 export default function ChannelPreview({ kind, text, imageUrl, name = "", subtitle = "", picture = "" }) {
-  const { visible, cut } = cutPreview(text, kind);
+  const [device, setDevice] = useState("mobile"); // LinkedIn : le fil mobile est plus étroit que celui de l'ordinateur
+  const { visible, cut } = cutPreview(text, kind, device);
   const empty = !String(text ?? "").trim();
   const avatar = picture ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -13,7 +15,16 @@ export default function ChannelPreview({ kind, text, imageUrl, name = "", subtit
   );
   return (
     <section className="app-card p-4" aria-label={`Aperçu ${kind === "instagram" ? "Instagram" : "LinkedIn"}`} data-testid={`preview-${kind}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Aperçu {kind === "instagram" ? "Instagram" : "LinkedIn"}</p>
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Aperçu {kind === "instagram" ? "Instagram" : "LinkedIn"}</p>
+        {kind === "linkedin" && (
+          <span className="ml-auto inline-flex rounded-full border border-gray-200 p-0.5 text-[11.5px]" role="group" aria-label="Appareil">
+            {[["mobile", "Mobile"], ["desktop", "Ordinateur"]].map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={device === k} onClick={() => setDevice(k)} data-testid={`preview-device-${k}`} className={`px-2.5 py-1 rounded-full ${device === k ? "bg-[#F6E3E0] text-[#9E3157] font-semibold" : "text-gray-500"}`}>{l}</button>
+            ))}
+          </span>
+        )}
+      </div>
       <div className="flex items-center gap-2 mb-2.5">
         {avatar}
         <span className="text-[13px] leading-tight min-w-0"><b className="block truncate">{name || (kind === "instagram" ? "votre compte" : "Votre nom")}</b>{subtitle && <span className="text-[11.5px] text-gray-500 block truncate">{subtitle}</span>}</span>

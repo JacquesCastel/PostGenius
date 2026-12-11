@@ -22308,6 +22308,77 @@ export default function Home() {
     }
   };
 
+  // Outils d'une version LinkedIn dans l'écran « Écrire » : mêmes pièces que l'ancien écran de résultat (consignes, mentions, bibliothèque,
+  // sondage, premier commentaire, contrôle de forme, « Pourquoi ce post ? », compagnon éditorial), appliquées au texte de l'onglet.
+  const composeTools = ({ channelKey, text, setText, extras, setExtras, textareaRef, idea, source, why, setWhy, hasMedia }) => {
+    const reanalyze = async () => {
+      if (reanalyzing) return;
+      setReanalyzing(true);
+      try {
+        const res = await fetch("/api/generate/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+        const d = await readJson(res);
+        if (!res.ok) throw new Error(d.error || "Erreur");
+        setWhy(d.why);
+      } catch (e) { showToast(e.message); } finally { setReanalyzing(false); }
+    };
+    const mentions = extras.mentions ?? [];
+    const first = extras.firstComment ?? "";
+    const sc = canScore ? scorePost({ text, type: "simple" }) : null;
+    const todo = sc ? sc.factors.filter((f) => !f.ok).slice(0, 2) : [];
+    const done = sc ? sc.factors.filter((f) => f.ok).slice(0, 2) : [];
+    const cursor = () => textareaRef.current?.selectionStart;
+    const improveForm = async () => {
+      try {
+        const res = await fetch("/api/score/rewrite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, type: "simple", scope: "all", tips: [] }) });
+        const d = await readJson(res);
+        if (!res.ok) throw new Error(d.error);
+        setText(d.text);
+        showToast("Forme améliorée ✓");
+      } catch (e) { showToast(e.message); }
+    };
+    const focus = (quote) => {
+      const loc = locatePassage(text, quote), el = textareaRef.current;
+      if (el && loc) { el.focus(); el.setSelectionRange(loc.start, loc.end); }
+    };
+    return {
+      below: (
+        <div className="space-y-3 mt-4" data-testid="compose-tools">
+          <ConsignesCheck text={text} contextId={activeContextId} language={form.language} maxChars={form.maxChars} voiceKind={channelKey.startsWith("linkedin_org:") ? "org" : "person"} />
+          <div className="app-card p-4 space-y-2">
+            <MentionTool local text={text} mentions={mentions} onMentions={(m) => setExtras({ mentions: m })} showToast={showToast} getCursor={cursor} onInsert={(name, pos) => setText((t) => insertMention(t, name, pos ?? t.length).text)} />
+            <SnippetTool text={text} contextId={activeContextId || undefined} showToast={showToast} getCursor={cursor} getSelection={() => { const t = textareaRef.current; return t ? t.value.slice(t.selectionStart, t.selectionEnd) : ""; }} setText={(t) => setText(t)} />
+            <PollTool poll={extras.poll ?? null} onChange={(p) => setExtras({ poll: p })} hasMedia={hasMedia} />
+          </div>
+          <div className="app-card p-4" data-testid="first-comment-block">
+            <p className="text-sm font-semibold">Premier commentaire <span className="text-xs text-gray-400 font-normal">(optionnel : publié par vous juste après le post)</span></p>
+            <textarea value={first} onChange={(e) => setExtras({ firstComment: e.target.value.slice(0, 1250) })} rows={2} placeholder="ex : Le lien vers l'article : https://… (LinkedIn pénalise les liens dans le post lui-même)" data-testid="first-comment-input" className="w-full mt-2 border border-gray-200 rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F] resize-y" />
+            <p className="text-[11px] text-gray-400 mt-1">{first.length}/1250</p>
+          </div>
+        </div>
+      ),
+      aside: (
+        <div className="space-y-4" data-testid="compose-aside">
+          {sc ? (
+            <section className="app-card px-5 py-4" data-testid="result-score">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-[#c2456f] mr-2 align-middle" />Contrôle de forme</p>
+              <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-5xl text-[#9e3157]">{sc.score}</span><span className="text-gray-500">sur 100 · {sc.level}</span></p>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {done.map((f) => (<li key={f.label} className="flex gap-2"><b className="text-[#1f4030]">✓</b><span>{f.label}</span></li>))}
+                {todo.map((f) => (<li key={f.label} className="flex gap-2"><b className="text-[#8a3b12]">!</b><span>{f.label} <span className="text-gray-500">: {f.advice}</span></span></li>))}
+              </ul>
+              <p className="text-xs text-gray-500 mt-3">Ce score décrit la forme du texte. Il ne prédit pas les résultats.</p>
+              {todo.length > 0 && <button type="button" onClick={improveForm} data-testid="result-score-improve" className="mt-2 text-sm font-semibold text-[#9e3157] hover:underline">Améliorer la forme du post →</button>}
+            </section>
+          ) : (
+            <button type="button" onClick={() => setUpgrade({ feature: "Le contrôle de forme", requires: "scoring" })} className="app-card px-5 py-4 w-full text-left text-sm text-gray-500">Contrôle de forme et réécriture : inclus à partir de l&apos;offre Pro.</button>
+          )}
+          {why && <PostWhy text={text} why={why} onReanalyze={reanalyze} reanalyzing={reanalyzing} />}
+          {advisorOn && <ReviewCard text={text} brief={idea} contextId={activeContextId || undefined} source={source ? { title: source.title, origin: source.origin, text: source.text } : undefined} onEditPassage={focus} onApplyText={(t) => setText(t)} />}
+        </div>
+      ),
+    };
+  };
+
   // Après une programmation directe ou un import en lot : la liste des posts est rechargée et on va voir le résultat
   const afterDirectCreate = () => {
     setComposePrefill(null);
@@ -25249,7 +25320,7 @@ export default function Home() {
       ) : view === "calendar" ? (
         <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
       ) : view === "compose" ? (
-        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onGoShare={() => setView("share")} onGoSchedule={() => { setDirectDate(null); setComposePrefill(null); setView("schedule"); }} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
+        <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} onGoShare={() => setView("share")} renderTools={composeTools} onGoSchedule={() => { setDirectDate(null); setComposePrefill(null); setView("schedule"); }} onAdvanced={(idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setView("create"); }} onSource={(mode, idea) => { if (idea?.trim()) setForm((f) => ({ ...f, theme: idea.trim().slice(0, 1500) })); setGenMode("single"); setSourceMode(mode); setSource(null); setSourceError(null); if (mode === "voice") { setVoiceText(""); setVoiceMode("free"); } setView("create"); }} /></main>
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (

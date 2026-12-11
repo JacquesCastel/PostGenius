@@ -194,7 +194,7 @@ test("question finale : une signature après la question ne la masque pas", () =
 
 test("interface : le contrôle des consignes couvre le post seul, la variante affichée et chaque post d'une série, avec une seule requête de règles (lecture du code)", () => {
   const page = fs.readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
-  assert.equal((page.match(/<ConsignesCheck /g) ?? []).length, 2, "un contrôle sous l'aperçu (post seul ou variante affichée), un par carte de série");
+  assert.equal((page.match(/<ConsignesCheck /g) ?? []).length, 3, "un contrôle sous l'aperçu (post seul ou variante affichée), un par carte de série, un dans l'écran d'écriture par canal");
   assert.ok(page.includes("<ConsignesCheck text={p.text}"), "série : un contrôle par post");
   assert.ok(page.includes("setResult(variants[i])"), "variantes : la variante choisie devient le post affiché, donc contrôlé");
   assert.ok(page.includes("consigneRulesCache") && page.includes("loadConsigneRules("), "règles partagées : une requête par jeu de paramètres");
