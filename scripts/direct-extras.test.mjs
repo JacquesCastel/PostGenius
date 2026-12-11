@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanDirectItem, planDirectItem } from "../lib/directPostsPlan.js";
+
+const now = new Date("2026-12-01T10:00:00Z");
+const base = { asDraft: true };
+
+test("post LinkedIn écrit avec l'IA : mentions, sondage, premier commentaire, version d'origine, sujet et humeur suivent", () => {
+  const r = cleanDirectItem({ ...base, channels: [{
+    channel: "linkedin_person", text: "Merci @Wharf pour ce contrat signé",
+    mentions: [{ name: "Wharf", urn: "urn:li:organization:123" }, { name: "Absent", urn: "urn:li:organization:456" }],
+    poll: { question: "Et vous ?", options: ["Oui", "Non"], duration: "THREE_DAYS" },
+    firstComment: "  https://exemple.fr  ", generatedText: "Version IA", theme: "Un contrat", mood: "fierte",
+  }] }, { now });
+  assert.ok(!r.error, r.error);
+  const [d] = planDirectItem(r.item);
+  assert.equal(d.extras.firstComment, "https://exemple.fr");
+  assert.equal(d.extras.generatedText, "Version IA");
+  assert.equal(d.extras.mood, "fierte");
+  assert.equal(d.extras.theme, "Un contrat");
+  assert.deepEqual(JSON.parse(d.extras.mentions).map((m) => m.name), ["Wharf"]); // la mention absente du texte est écartée
+  assert.equal(JSON.parse(d.extras.poll).options.length, 2);
+});
+
+test("sans compléments : valeurs vides, humeur inconnue ignorée ; Instagram n'en reçoit pas", () => {
+  const r = cleanDirectItem({ ...base, imageUrl: null, channels: [{ channel: "linkedin_person", text: "Un texte simple", mood: "inconnue" }] }, { now });
+  const [d] = planDirectItem(r.item);
+  assert.equal(d.extras.mood, null);
+  assert.equal(d.extras.poll, null);
+  assert.equal(d.extras.mentions, null);
+  assert.equal(d.extras.firstComment, null);
+});

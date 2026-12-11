@@ -317,7 +317,7 @@ test("compagnon : en tête de la colonne du résultat, puis dans la page d'édit
   assert.ok(page.includes("key={optimizeText.draftId ?? \"post-en-cours\"}"), "une relecture par brouillon");
   assert.ok(page.includes("const focusOptPassage") && page.includes("const applyOptAdvisorText"));
   assert.ok(/applyOptAdvisorText = \(newText\) => \{\s*setVersions\(/.test(page) && !/applyOptAdvisorText[\s\S]{0,400}patchDraft/.test(page), "appliquer ne sauvegarde jamais : version récupérable, enregistrement explicite");
-  assert.equal((page.match(/<ReviewCard/g) ?? []).length, 3, "trois emplacements seulement : résultat, page d'édition d'un brouillon, publication d'une campagne");
+  assert.equal((page.match(/<ReviewCard/g) ?? []).length, 4, "quatre emplacements seulement : résultat, page d'édition d'un brouillon, publication d'une campagne, écran d'écriture par canal");
 });
 
 // ── 11. Activation par compte (Administration) ─────────────────────────────────────────────────────────────────────────────

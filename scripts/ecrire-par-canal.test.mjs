@@ -54,3 +54,16 @@ test("idée : cinq origines en onglets sur le même écran (texte libre, lien, d
   assert.match(src, /VoiceRecorder/);
   assert.match(wc, /source: \{ title: source\.title/);
 });
+
+const prev = readFileSync(new URL("../components/app/ChannelPreview.js", import.meta.url), "utf8");
+test("outils LinkedIn dans l'écran d'écriture : mentions, bibliothèque, sondage, premier commentaire, forme, pourquoi, compagnon", () => {
+  assert.match(wc, /renderTools/);
+  assert.match(wc, /tools\?\.below/);
+  assert.match(wc, /tools\?\.aside/);
+  for (const piece of ["ConsignesCheck", "MentionTool", "SnippetTool", "PollTool", "first-comment-input", "result-score", "PostWhy", "ReviewCard"]) {
+    const i = page.indexOf("const composeTools");
+    assert.ok(page.indexOf(piece, i) > i && page.indexOf(piece, i) < i + 9000, piece);
+  }
+  assert.match(page, /renderTools=\{composeTools\}/);
+  assert.match(prev, /preview-device-\$\{k\}/);
+});
