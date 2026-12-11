@@ -65,7 +65,7 @@ test("écran : entrée « Programmer », carte dans « Écrire », import en lot
   assert.match(page, /id: "schedule", label: "Programmer un post"/);
   assert.match(page, /"schedule", "batch", "calendar", "compose"\];/);
   const hub = readFileSync(new URL("../components/app/ShellV2.js", import.meta.url), "utf8");
-  assert.match(hub, /id: "schedule", title: "Un texte déjà prêt"/);
+  assert.doesNotMatch(hub, /id: "schedule", title/); // l'accueil « Écrire » n'a que trois cartes ; « texte déjà prêt » se trouve dans « Un post »
   const ds = readFileSync(new URL("../components/app/DirectSchedule.js", import.meta.url), "utf8");
   assert.match(ds, /\/api\/drafts\/direct/);
   assert.match(ds, /Instagram exige une image/);
