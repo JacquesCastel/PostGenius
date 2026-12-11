@@ -117,7 +117,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
     const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
       const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);

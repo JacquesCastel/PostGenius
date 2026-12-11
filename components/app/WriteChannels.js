@@ -9,15 +9,18 @@ import { pollProblem } from "@/lib/postExtras";
 import { uploadImageFile } from "./uploadImage";
 
 // Écrire avec l'IA, une version par canal : l'idée, l'humeur et les canaux à gauche ; au centre un onglet par canal, chaque version écrite dans la forme
-// de son réseau (LinkedIn : voix « je » ou « nous » ; Instagram : image et légende courte) ; à droite l'aperçu. Le moment se choisit ensuite.
+// de son réseau (LinkedIn : voix « je » ou « nous » ; Instagram : image et légende courte) ; à droite l'aperçu. Puis la relecture (outils de l'ancien écran de
+// résultat, fournis par la page), puis le moment.
 const LIMITS = { linkedin: 3000, instagram: 2200 };
 async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
 }
 
-export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare, onGoSchedule, renderTools }) {
+export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare, onGoSchedule, renderReview }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
-  const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu
+  const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu ; "review" : relecture
+  const [threads, setThreads] = useState({}); // conversation « Réécrire », par canal
+  const [editing, setEditing] = useState(false);
   const [angle, setAngle] = useState(null);
   const [source, setSource] = useState(null); // matière lue (lien, document, dictée, vidéo) : { title, origin, text }
   const [idea, setIdea] = useState("");
@@ -44,14 +47,40 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const expertise = profile?.expertise || profile?.headline || profile?.companyName || "Communication professionnelle";
   const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const ideaOk = idea.trim().length >= 5 || Boolean(source);
-  const step = hasText ? 3 : stage === "write" ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
+  const step = stage === "review" ? 4 : hasText ? 3 : stage === "write" ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
 
   const voiceFor = (k) => (k.startsWith("linkedin_org:") ? { kind: "org", pageName: channels.find((c) => c.key === k)?.label.replace("LinkedIn · page ", "") ?? "" } : { kind: "person" });
   const generate = async (k) => {
     const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: mood ?? undefined, publishAs: voiceFor(k), mode: "single", ...(source ? { source: { title: source.title, origin: source.origin, text: source.text } } : {}), ...(angle ? { postContext: { angle: POST_ANGLES.find((a) => a.id === angle)?.prompt } } : {}) }) });
     const d = await readJson(res);
     if (!res.ok) throw new Error(d.error || "Erreur de rédaction");
-    return { text: String(d.text ?? ""), why: d.why ?? null };
+    return { text: String(d.text ?? ""), why: d.why ?? null, figureBase: d.figureBase ?? null };
+  };
+  // Réécriture d'une version LinkedIn selon une consigne (conversation « Réécrire » de la relecture)
+  const refine = async (k, instruction, moodOverride, label) => {
+    const t = (texts[k] ?? "").trim();
+    if (!t || !instruction.trim() || busyKey === k) return;
+    setBusyKey(k);
+    try {
+      const thread = threads[k] ?? [];
+      const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: (moodOverride !== undefined ? moodOverride : mood) ?? undefined, publishAs: voiceFor(k), mode: "single", refine: { text: t, instruction, history: thread.filter((m) => m.role === "user").map((m) => m.text) } }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur inconnue");
+      setTexts((m) => ({ ...m, [k]: String(d.text ?? t) }));
+      if (d.why) setWhys((w) => ({ ...w, [k]: d.why }));
+      if (moodOverride !== undefined) setMood(moodOverride);
+      setThreads((m) => ({ ...m, [k]: [...(m[k] ?? []), { role: "user", text: label || instruction }, { role: "assistant", text: d.reply || "C'est fait : voici la nouvelle version.", remember: (d.remember ?? []).map((text) => ({ text, state: "open" })) }] }));
+    } catch (e) { showToast?.(e.message); } finally { setBusyKey(null); }
+  };
+  const setRemember = (k, i, j, state) => setThreads((m) => ({ ...m, [k]: (m[k] ?? []).map((x, a) => (a === i ? { ...x, remember: x.remember.map((r, b) => (b === j ? { ...r, state } : r)) } : x)) }));
+  const remember = async (k, i, j, text) => {
+    try {
+      const res = await fetch("/api/remarks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      setRemember(k, i, j, "saved");
+      showToast?.("Retenu : cela guidera vos prochains posts ✓");
+    } catch (e) { showToast?.(e.message); }
   };
   const adapt = async (text) => {
     const res = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", text }) });
@@ -67,6 +96,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     try {
       const lis = shown.filter((k) => k !== "instagram");
       const done = await Promise.all(lis.map(async (k) => [k, await generate(k)]));
+      setExtras((m) => ({ ...m, ...Object.fromEntries(done.map(([k, g]) => [k, { ...(m[k] ?? {}), figureBase: g.figureBase }])) }));
       const next = Object.fromEntries(done.map(([k, g]) => [k, g.text]));
       setWhys(Object.fromEntries(done.map(([k, g]) => [k, g.why])));
       setOrigin({ ...next });
@@ -84,7 +114,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     try {
       let t;
       if (k === "instagram") t = await adapt(texts[firstLi] || (await generate("linkedin_person")).text);
-      else { const g = await generate(k); t = g.text; setWhys((w) => ({ ...w, [k]: g.why })); setOrigin((o) => ({ ...o, [k]: t })); }
+      else { const g = await generate(k); t = g.text; setWhys((w) => ({ ...w, [k]: g.why })); setOrigin((o) => ({ ...o, [k]: t })); setExtras((m) => ({ ...m, [k]: { ...(m[k] ?? {}), figureBase: g.figureBase } })); }
       setTexts((m) => ({ ...m, [k]: t }));
     } catch (e) { showToast?.(e.message); } finally { setBusyKey(null); }
   };
@@ -105,6 +135,9 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     } catch (e) { showToast?.(e.message); } finally { setImgBusy(false); }
   };
 
+  // Compléments d'un post LinkedIn transmis au serveur (ou à l'écran « Moment »)
+  const extrasFor = (k) => ({ generatedText: origin[k] || undefined, theme: idea.trim(), mood: mood ?? undefined, mentions: extras[k]?.mentions ?? [], poll: extras[k]?.poll ?? undefined, firstComment: extras[k]?.firstComment ?? "", documentSlides: extras[k]?.documentSlides ?? undefined });
+
   const save = async (mode) => {
     if (!hasText) { showToast?.("Écrivez d'abord les versions."); return; }
     if (shown.includes("instagram") && !image?.url) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
@@ -114,7 +147,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     }
     setSaving(true);
     try {
-      const body = { items: [{ channels: shown.map((k) => (k === "instagram" ? { channel: k, text: texts[k] ?? "" } : { channel: k, text: texts[k] ?? "", generatedText: origin[k] || undefined, theme: idea.trim(), mood: mood ?? undefined, mentions: extras[k]?.mentions ?? [], poll: extras[k]?.poll ?? undefined, firstComment: extras[k]?.firstComment ?? "" })), imageUrl: image?.url ?? null, asDraft: mode === "draft", scheduledAt: mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : null }] };
+      const body = { items: [{ channels: shown.map((k) => (k === "instagram" ? { channel: k, text: texts[k] ?? "" } : { channel: k, text: texts[k] ?? "", ...extrasFor(k) })), imageUrl: image?.url ?? null, asDraft: mode === "draft", scheduledAt: mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : null }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
       if (!res.ok) throw new Error(d.error || "Erreur");
@@ -130,12 +163,12 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const ideaStage = stage === "idea";
   const setCurText = (t) => setTexts((m) => ({ ...m, [current]: typeof t === "function" ? t(m[current] ?? "") : t }));
   const setCurExtras = (patch) => setExtras((m) => ({ ...m, [current]: { ...(m[current] ?? {}), ...patch } }));
-  const tools = cur && cur.kind === "linkedin" && (texts[current] ?? "").trim() && renderTools
-    ? renderTools({ channelKey: current, text: texts[current] ?? "", setText: setCurText, extras: extras[current] ?? {}, setExtras: setCurExtras, textareaRef: taRef, idea, source, why: whys[current] ?? null, setWhy: (w) => setWhys((m) => ({ ...m, [current]: w })), hasMedia: Boolean(image?.url) })
+  const review = cur && cur.kind === "linkedin" && (texts[current] ?? "").trim() && renderReview
+    ? renderReview({ channelKey: current, text: texts[current] ?? "", setText: setCurText, extras: extras[current] ?? {}, setExtras: setCurExtras, textareaRef: taRef, idea, source, why: whys[current] ?? null, setWhy: (w) => setWhys((m) => ({ ...m, [current]: w })), thread: threads[current] ?? [], loading: busyKey === current, mood, refine: (instr, mo, label) => refine(current, instr, mo, label), setRemember: (i, j, st) => setRemember(current, i, j, st), remember: (i, j, t) => remember(current, i, j, t), editing, setEditing, hasMedia: Boolean(image?.url) })
     : null;
   const steps = (
     <ol className="flex flex-wrap gap-2 text-[13px]" aria-label="Étapes">
-      {["L'idée", "Les canaux", "L'écriture", "Le moment"].map((l, i) => (
+      {["L'idée", "Les canaux", "L'écriture", "La relecture", "Le moment"].map((l, i) => (
         <li key={l} aria-current={step === i + 1 ? "step" : undefined} className={`px-3.5 py-1.5 rounded-full ${step === i + 1 ? "bg-[#C2456F] text-white font-semibold" : "text-gray-500"}`}>{i + 1} · {l}</li>
       ))}
       {onAdvanced && <li className="ml-auto"><button type="button" onClick={() => onAdvanced(idea)} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
@@ -177,6 +210,57 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
     );
   }
   const max = cur ? LIMITS[cur.kind] : 0;
+  const btnLight = "border border-gray-300 text-gray-700 font-semibold rounded-full px-4 py-2 text-sm hover:border-[#C2456F] disabled:opacity-50";
+  const footer = (
+    <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-200 flex items-center gap-3 flex-wrap" data-testid="write-footer">
+      {stage === "review" ? <button type="button" onClick={() => setStage("write")} data-testid="review-back" className="text-sm font-semibold text-[#9E3157] hover:underline">← Modifier le texte</button> : null}
+      <span className="flex-1 min-w-[12rem] text-xs text-gray-500">{stage === "review" ? "Relisez chaque version avant de choisir le moment." : "Une version par canal coché : chacune se relit et se modifie séparément."}</span>
+      <button type="button" onClick={() => save("draft")} disabled={saving || !hasText} data-testid="write-draft" className={btnLight}>Enregistrer en brouillon</button>
+      {stage === "review" ? (
+        <>
+          <button type="button" onClick={() => save("now")} disabled={saving || !hasText} data-testid="write-now" title="Part dans la minute qui suit" className="border border-[#C2456F] text-[#9E3157] font-semibold rounded-full px-4 py-2 text-sm disabled:opacity-50">Publier maintenant</button>
+          <button type="button" onClick={() => onNext?.({ picked: shown, texts, image, extras: Object.fromEntries(shown.filter((k) => k !== "instagram").map((k) => [k, extrasFor(k)])) })} disabled={!hasText} data-testid="write-next" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Choisir le moment →</button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setStage("review")} disabled={!hasText} data-testid="write-review" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Relire mon post →</button>
+      )}
+    </div>
+  );
+  const tabs = (
+    <div className="flex flex-nowrap overflow-x-auto" role="tablist">
+      {shown.map((k) => {
+        const c = channels.find((x) => x.key === k);
+        return <button key={k} type="button" role="tab" aria-selected={k === current} onClick={() => setActive(k)} data-testid={`write-tab-${k}`} className={`px-4 py-2 rounded-t-xl border border-b-0 text-sm flex items-center gap-2 mr-1 whitespace-nowrap shrink-0 ${k === current ? "bg-white font-semibold border-gray-200" : "bg-[#f4ece8] text-gray-600 border-transparent"}`}><span className="w-2 h-2 rounded-full" style={{ background: c.dot }} aria-hidden="true" />{c.label.replace(" mon profil", " profil")}</button>;
+      })}
+    </div>
+  );
+  if (stage === "review") {
+    return (
+      <div className="max-w-6xl mx-auto px-6 py-6 space-y-4" data-testid="write-review-stage">
+        {steps}
+        {tabs}
+        <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
+          <div className="min-w-0" data-testid="review-main">
+            {cur?.kind === "instagram" ? (
+              <div className="space-y-4">
+                <ChannelPreview kind="instagram" text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={instagram?.igUsername ?? ""} picture={instagram?.igPicture ?? ""} />
+                <div className="app-card p-4 space-y-2">
+                  <textarea value={texts[current] ?? ""} onChange={(e) => setTexts((m) => ({ ...m, [current]: e.target.value }))} rows={6} data-testid="review-instagram-text" className="w-full border border-gray-200 rounded-lg p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
+                  <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap">
+                    <span className={(texts[current] ?? "").length > 2200 ? "text-red-600 font-semibold" : ""}>{(texts[current] ?? "").length} / 2 200</span><span>Pas de lien cliquable</span><span className="flex-1" />
+                    <button type="button" onClick={() => rewrite(current)} disabled={busyKey === current} className="text-[#9E3157] font-semibold hover:underline">{busyKey === current ? "Rédaction…" : "Réécrire depuis LinkedIn"}</button>
+                  </div>
+                  {!image?.url && <p className="text-sm text-red-700">Instagram exige une image : retournez à l&apos;écriture pour en ajouter une.</p>}
+                </div>
+              </div>
+            ) : review ? review.main : <p className="app-card p-6 text-sm text-gray-600">Aucun texte à relire pour ce canal.</p>}
+          </div>
+          <div className="space-y-4 min-w-0" data-testid="review-aside">{cur?.kind === "linkedin" ? review?.aside : null}</div>
+        </div>
+        {footer}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-6 space-y-4" data-testid="write-channels">
@@ -237,17 +321,12 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
               </>
             ) : <p className="p-6 text-sm text-gray-600">Cochez un canal pour écrire sa version.</p>}
           </div>
-          {tools?.below}
+          
         </section>
 
-        {cur ? <div className="lg:col-start-2 xl:col-start-3 xl:pt-10 space-y-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} />{tools?.aside}</div> : <div />}
+        {cur ? <div className="lg:col-start-2 xl:col-start-3 xl:pt-10 space-y-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "linkedin" && cur.key !== "linkedin_person" ? "Page" : ""} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div> : <div />}
       </div>
-      <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-200 flex items-center gap-3 flex-wrap" data-testid="write-footer">
-        <span className="flex-1 min-w-[12rem] text-xs text-gray-500">Une version par canal coché : chacune se relit et se modifie séparément.</span>
-        <button type="button" onClick={() => save("draft")} disabled={saving || !hasText} data-testid="write-draft" className="border border-gray-300 text-gray-700 font-semibold rounded-full px-4 py-2 text-sm hover:border-[#C2456F] disabled:opacity-50">Enregistrer en brouillon</button>
-        <button type="button" onClick={() => save("now")} disabled={saving || !hasText} data-testid="write-now" title="Part dans la minute qui suit" className="border border-[#C2456F] text-[#9E3157] font-semibold rounded-full px-4 py-2 text-sm disabled:opacity-50">Publier maintenant</button>
-        <button type="button" onClick={() => onNext?.({ picked: shown, texts, image })} disabled={!hasText} data-testid="write-next" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">Choisir le moment →</button>
-      </div>
+      {footer}
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );

@@ -32,7 +32,7 @@ test("câblage : vue compose, carte Écrire, préremplissage de Programmer", () 
 });
 
 test("l'idée reste la première étape et se conserve vers l'ancien parcours", () => {
-  assert.match(wc, /const step = hasText \? 3 : stage === "write" \? 2 : 1/);
+  assert.match(wc, /stage === "review" \? 4 : hasText \? 3 : stage === "write" \? 2 : 1/);
   assert.match(wc, /onAdvanced\(idea\)/);
   assert.match(wc, /xl:grid-cols-\[300px_minmax\(0,1fr\)_300px\]/);
 });
@@ -57,13 +57,22 @@ test("idée : cinq origines en onglets sur le même écran (texte libre, lien, d
 
 const prev = readFileSync(new URL("../components/app/ChannelPreview.js", import.meta.url), "utf8");
 test("outils LinkedIn dans l'écran d'écriture : mentions, bibliothèque, sondage, premier commentaire, forme, pourquoi, compagnon", () => {
-  assert.match(wc, /renderTools/);
-  assert.match(wc, /tools\?\.below/);
-  assert.match(wc, /tools\?\.aside/);
-  for (const piece of ["ConsignesCheck", "MentionTool", "SnippetTool", "PollTool", "first-comment-input", "result-score", "PostWhy", "ReviewCard"]) {
-    const i = page.indexOf("const composeTools");
-    assert.ok(page.indexOf(piece, i) > i && page.indexOf(piece, i) < i + 9000, piece);
+  assert.match(wc, /renderReview/);
+  assert.match(wc, /review-main/);
+  assert.match(wc, /review-aside/);
+  for (const piece of ["ConsignesCheck", "MentionTool", "SnippetTool", "PollTool", "first-comment-input", "result-score", "PostWhy", "ReviewCard", "RefineChat", "PhotoCarouselBlock", "LinkedInPreview", "figures-check"]) {
+    const i = page.indexOf("const composeReview");
+    assert.ok(page.indexOf(piece, i) > i && page.indexOf(piece, i) < i + 14000, piece);
   }
-  assert.match(page, /renderTools=\{composeTools\}/);
+  assert.match(page, /renderReview=\{composeReview\}/);
   assert.match(prev, /preview-device-\$\{k\}/);
+});
+
+test("étape « La relecture » : cinq étapes, outils réservés à la relecture, compléments transmis au moment", () => {
+  assert.match(wc, /"La relecture"/);
+  assert.match(wc, /Relire mon post →/);
+  assert.match(wc, /stage === "review"/);
+  assert.match(wc, /extras: Object\.fromEntries/);
+  assert.match(ds, /prefill\?\.extras/);
+  assert.match(wc, /documentSlides/);
 });
