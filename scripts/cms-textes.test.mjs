@@ -86,3 +86,49 @@ test("câblage : la page d'accueil lit ses textes via getTexts, l'API est réser
   assert.match(app, /\{ id: "texts", label: "Textes du site" \}/);
   assert.match(app, /<SiteTextsAdmin showToast=\{showToast\} \/>/);
 });
+
+// ---- HTML autorisé dans les textes ----
+import { sanitizeHtml, stripHtml, hasHtml } from "../lib/cms/html.js";
+
+test("HTML : retours à la ligne, gras, italique et liens sûrs sont gardés", () => {
+  assert.equal(sanitizeHtml("Vos connaissances,<br>vos <strong>expertises</strong> et <em>convictions</em>"), "Vos connaissances,<br>vos <strong>expertises</strong> et <em>convictions</em>");
+  assert.equal(sanitizeHtml('<a href="/tarifs">tarifs</a>'), '<a href="/tarifs" rel="noopener">tarifs</a>');
+  assert.equal(sanitizeHtml('<a href="https://exemple.fr/a?b=1&c=2">x</a>'), '<a href="https://exemple.fr/a?b=1&amp;c=2" rel="noopener" target="_blank">x</a>');
+  assert.match(sanitizeHtml('<a href="mailto:contact@exemple.fr">écrire</a>'), /href="mailto:contact@exemple\.fr"/);
+});
+
+test("HTML : scripts, gestionnaires d'événements, adresses dangereuses et autres balises sont retirés", () => {
+  assert.equal(sanitizeHtml("<script>alert(1)</script>Texte"), "Texte");
+  assert.equal(sanitizeHtml('<style>p{}</style><iframe src="x"></iframe>ok'), "ok");
+  assert.equal(sanitizeHtml('<img src=x onerror="alert(1)">visible'), "visible");
+  assert.equal(sanitizeHtml('<b onclick="x()" style="color:red">gras</b>'), "<b>gras</b>");
+  for (const href of ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,x", "//evil.example", "vbscript:x"]) {
+    assert.doesNotMatch(sanitizeHtml(`<a href="${href}">clic</a>`), /href|<a/i, href);
+  }
+  assert.equal(sanitizeHtml("<div><p>para</p></div>"), "para");
+});
+
+test("HTML : balises refermées, chevrons isolés échappés, texte brut reconnu", () => {
+  assert.equal(sanitizeHtml("<b>gras <i>mixte</b> fin"), "<b>gras <i>mixte</i></b> fin");
+  assert.equal(sanitizeHtml("<strong>jamais refermé"), "<strong>jamais refermé</strong>");
+  assert.equal(sanitizeHtml("a < b et c > d"), "a &lt; b et c &gt; d");
+  assert.equal(hasHtml("x < y"), false);
+  assert.equal(hasHtml("x <b>y</b>"), true);
+  assert.equal(stripHtml("Un <b>mot</b><br>et un autre"), "Un mot et un autre");
+});
+
+test("HTML : à l'enregistrement et à la lecture, un texte est nettoyé avant d'être gardé ou servi", () => {
+  const D2 = { t: "x" };
+  assert.equal(validateTexts(D2, { t: 'Titre<script>alert(1)</script><br>ligne 2' }).texts.t, "Titre<br>ligne 2");
+  assert.equal(mergeTexts(D2, { t: '<img src=x onerror=alert(1)>propre' }).t, "propre");
+});
+
+test("accueil : les textes passent par h()/ht() (HTML nettoyé), les retours automatiques ne s'appliquent qu'au texte d'origine, le JSON-LD est sans balises", () => {
+  const home = read("components/home/HomeV3.js");
+  assert.match(home, /sanitizeHtml\(t\)/);
+  assert.match(home, /<Acc actif=\{T\.hero\.intro1 === ACCUEIL_DEFAULTS\.hero\.intro1\}>/);
+  assert.match(home, /<Acc actif=\{T\.hero\.intro2 === ACCUEIL_DEFAULTS\.hero\.intro2\}>/);
+  assert.match(home, /name: stripHtml\(q\)/);
+  assert.doesNotMatch(home, /\{T\.[a-zA-Z.]+\}/, "aucun texte modifiable affiché sans h()");
+  assert.match(read("app/app/page.js"), /data-testid="cms-html-help"/);
+});
