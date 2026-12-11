@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { readXlsx, inflateInBrowser } from "@/lib/xlsxRead";
 import { BATCH_TEMPLATE, editCell, parseCsv, reviewGrid } from "@/lib/batchImport";
 import { channelList } from "./DirectSchedule";
 import { uploadImageFile } from "./uploadImage";
@@ -42,6 +43,11 @@ export default function BatchImport({ linkedin, orgs, instagram, clientSpace = f
     if (!f) return;
     setFileName(f.name);
     setImages({});
+    if (/\.xlsx$/i.test(f.name)) {
+      try { setGrid(await readXlsx(await f.arrayBuffer(), inflateInBrowser)); setCsvText(""); } catch (e) { setGrid([]); showToast?.(e.message || "Classeur illisible."); }
+      return;
+    }
+    if (/\.xls$/i.test(f.name)) { showToast?.("Ancien format .xls : enregistrez le classeur en .xlsx ou en CSV."); return; }
     setCsv(await f.text());
   };
   const download = () => {
@@ -101,9 +107,9 @@ export default function BatchImport({ linkedin, orgs, instagram, clientSpace = f
       <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
         <section className="app-card p-4 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">1 · Le fichier</p>
-          <button type="button" onClick={() => fileRef.current?.click()} data-testid="batch-file" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">{fileName || "Choisir un fichier .csv"}</button>
-          <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-          <p className="text-xs text-gray-500 leading-relaxed">Colonnes : <b>date</b> (15/12/2026), <b>heure</b> (08:30), <b>canaux</b> (linkedin, page, instagram, ou linkedin+instagram), <b>texte</b>. Depuis Excel : Enregistrer sous &gt; CSV.</p>
+          <button type="button" onClick={() => fileRef.current?.click()} data-testid="batch-file" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">{fileName || "Choisir un fichier .csv ou .xlsx"}</button>
+          <input ref={fileRef} type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          <p className="text-xs text-gray-500 leading-relaxed">Colonnes : <b>date</b> (15/12/2026), <b>heure</b> (08:30), <b>canaux</b> (linkedin, page, instagram, ou linkedin+instagram), <b>texte</b>. Le classeur Excel (.xlsx, première feuille) se charge directement.</p>
           <button type="button" onClick={download} className="text-sm font-semibold text-[#9E3157] hover:underline">Télécharger le modèle</button>
           <details className="text-xs text-gray-600"><summary className="cursor-pointer">Ou coller le contenu</summary>
             <textarea value={csv} onChange={(e) => { setFileName(""); setCsv(e.target.value); }} rows={6} data-testid="batch-paste" className="mt-2 w-full border border-gray-200 rounded-lg p-2 text-xs font-mono" placeholder={BATCH_TEMPLATE} />
