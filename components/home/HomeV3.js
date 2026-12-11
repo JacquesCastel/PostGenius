@@ -136,7 +136,7 @@ export default async function HomeV3() {
               </article>
             ))}
           </div>
-          <p className="text-sm text-[#6B5A70] mt-6">{h(T.univers.note)} <Link href="/tarifs" className="underline hover:text-[#9E3157]">tarifs</Link>.</p>
+          <p className="text-sm text-[#6B5A70] mt-6 max-w-none" data-testid="univers-note">{h(T.univers.note)} <Link href="/tarifs" className="underline hover:text-[#9E3157]">tarifs</Link>.</p>
         </section>
       </div>
 
