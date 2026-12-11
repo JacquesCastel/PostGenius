@@ -33,9 +33,7 @@ test("câblage : vue compose, carte Écrire, préremplissage de Programmer", () 
 
 test("l'idée reste la première étape et se conserve vers l'ancien parcours", () => {
   assert.match(wc, /const step = hasText \? 3 : stage === "write" \? 2 : 1/);
-  assert.match(wc, /write-source-voice/);
   assert.match(wc, /onAdvanced\(idea\)/);
-  assert.match(page, /onSource=\{\(mode, idea\)/);
   assert.match(wc, /xl:grid-cols-\[300px_minmax\(0,1fr\)_300px\]/);
 });
 
@@ -43,8 +41,16 @@ test("première étape « De quoi voulez-vous parler ? » : idée, angles, dicte
   assert.match(wc, /De quoi voulez-vous/);
   assert.match(wc, /POST_ANGLES/);
   assert.match(wc, /NEWS_STARTERS/);
-  assert.match(wc, /Partir d&apos;un article, d&apos;un document ou d&apos;une série/);
+  assert.match(wc, /IdeaSources/);
   assert.match(wc, /Décrivez votre sujet pour continuer/);
   assert.match(wc, /postContext: \{ angle/);
-  assert.match(page, /onGoShare=\{\(\) => setView\("share"\)\}/);
+});
+
+const src = readFileSync(new URL("../components/app/IdeaSources.js", import.meta.url), "utf8");
+test("idée : cinq origines en onglets sur le même écran (texte libre, lien, document, dictée, vidéo ou audio)", () => {
+  for (const l of ["Texte libre", "Lien", "Document", "Dictée", "Vidéo ou audio"]) assert.ok(src.includes(`"${l}"`), l);
+  assert.match(src, /\/api\/generate\/source/);
+  assert.match(src, /\/api\/repurpose\/media/);
+  assert.match(src, /VoiceRecorder/);
+  assert.match(wc, /source: \{ title: source\.title/);
 });

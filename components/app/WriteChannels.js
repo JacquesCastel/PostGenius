@@ -4,6 +4,7 @@ import { MOOD_CHOICES, NEWS_STARTERS } from "@/lib/moods";
 import { POST_ANGLES } from "@/lib/postAngles";
 import { channelList } from "./DirectSchedule";
 import ChannelPreview from "./ChannelPreview";
+import IdeaSources from "./IdeaSources";
 import { uploadImageFile } from "./uploadImage";
 
 // Écrire avec l'IA, une version par canal : l'idée, l'humeur et les canaux à gauche ; au centre un onglet par canal, chaque version écrite dans la forme
@@ -17,6 +18,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu
   const [angle, setAngle] = useState(null);
+  const [source, setSource] = useState(null); // matière lue (lien, document, dictée, vidéo) : { title, origin, text }
   const [idea, setIdea] = useState("");
   const [mood, setMood] = useState(null);
   const [picked, setPicked] = useState(() => channels.map((c) => c.key).slice(0, 1));
@@ -36,12 +38,12 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   const firstLi = shown.find((k) => k !== "instagram");
   const expertise = profile?.expertise || profile?.headline || profile?.companyName || "Communication professionnelle";
   const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
-  const ideaOk = idea.trim().length >= 5;
+  const ideaOk = idea.trim().length >= 5 || Boolean(source);
   const step = hasText ? 3 : stage === "write" ? 2 : 1; // 1 · l'idée tant qu'elle n'est pas posée, 2 · les canaux ensuite, 3 · l'écriture une fois les versions écrites
 
   const voiceFor = (k) => (k.startsWith("linkedin_org:") ? { kind: "org", pageName: channels.find((c) => c.key === k)?.label.replace("LinkedIn · page ", "") ?? "" } : { kind: "person" });
   const generate = async (k) => {
-    const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: mood ?? undefined, publishAs: voiceFor(k), mode: "single", ...(angle ? { postContext: { angle: POST_ANGLES.find((a) => a.id === angle)?.prompt } } : {}) }) });
+    const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "simple", theme: idea.trim(), expertise, tone: "Professionnel", maxChars: 1300, mood: mood ?? undefined, publishAs: voiceFor(k), mode: "single", ...(source ? { source: { title: source.title, origin: source.origin, text: source.text } } : {}), ...(angle ? { postContext: { angle: POST_ANGLES.find((a) => a.id === angle)?.prompt } } : {}) }) });
     const d = await readJson(res);
     if (!res.ok) throw new Error(d.error || "Erreur de rédaction");
     return String(d.text ?? "");
@@ -54,7 +56,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   };
 
   const writeAll = async () => {
-    if (idea.trim().length < 5) { showToast?.("Décrivez votre idée en quelques mots."); return; }
+    if (!ideaOk) { showToast?.("Décrivez votre idée en quelques mots."); return; }
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
     setWriting(true);
     try {
@@ -130,7 +132,8 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
         </div>
         {steps}
         <section className="app-card p-6 space-y-4" aria-label="Votre idée">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Votre idée, en quelques mots</p>
+          <IdeaSources idea={idea} setIdea={setIdea} source={source} setSource={setSource} language={profile?.postLanguage ?? ""} showToast={showToast} />
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">{source ? "Votre sujet, modifiable" : "Votre idée, en quelques mots"}</p>
           <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={4} maxLength={1500} placeholder="ex : La prospection sur LinkedIn, ou une consigne libre : « explique pourquoi les managers ne relaient pas le message »" data-testid="write-idea" className="w-full border border-gray-200 rounded-xl p-3.5 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
           <div data-testid="write-angles">
             <p className="text-sm text-gray-600 mb-2">Sous quel angle traiter ce sujet ? <span className="text-gray-400">(facultatif)</span></p>
@@ -141,13 +144,11 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-testid="write-starters">
-            {onSource && <button type="button" onClick={() => onSource("voice", idea)} data-testid="write-source-voice" className="px-4 py-2 rounded-full border border-[#C2456F] bg-[#fff0f0] text-[#9E3157] font-semibold text-sm">Dicter</button>}
-            <span className="text-sm text-gray-500">ou partez d&apos;un temps fort :</span>
+            <span className="text-sm text-gray-500">Ou partez d&apos;un temps fort :</span>
             {NEWS_STARTERS.slice(0, 3).map((n) => (
               <button key={n.code} type="button" data-testid="write-starter" onClick={() => { setIdea(n.theme); setMood(n.mood); }} className={`px-4 py-2 rounded-full border text-sm ${idea === n.theme ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-700"}`}>{n.label}</button>
             ))}
           </div>
-          {onGoShare && <button type="button" onClick={onGoShare} data-testid="write-go-share" className="text-[#9E3157] font-semibold hover:underline text-[15px]">Partir d&apos;un article, d&apos;un document ou d&apos;une série</button>}
           {onGoSchedule && <p className="text-sm text-gray-500">Votre texte est déjà prêt ? <button type="button" onClick={onGoSchedule} data-testid="write-go-schedule" className="text-[#9E3157] font-semibold hover:underline">Choisir les canaux et la date directement</button></p>}
           <div className="border-t border-gray-100 pt-4 flex items-center gap-4 flex-wrap">
             <button type="button" onClick={() => setStage("write")} disabled={!ideaOk} data-testid="write-continue" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:bg-gray-300 text-white font-semibold rounded-full px-6 py-3">Continuer : choisir les canaux →</button>
