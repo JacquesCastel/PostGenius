@@ -33,7 +33,7 @@ test("câblage : vue compose, carte Écrire, préremplissage de Programmer", () 
 
 test("l'idée reste la première étape et se conserve vers l'ancien parcours", () => {
   assert.match(wc, /stage === "review" \? 4 : hasText \? 3 : stage === "write" \? 2 : 1/);
-  assert.match(wc, /onAdvanced\(idea\)/);
+  assert.doesNotMatch(wc, /write-advanced/); // plus de lien « Plus d'options » : les sources sont dans les onglets de l'idée
   assert.match(wc, /xl:grid-cols-\[300px_minmax\(0,1fr\)_300px\]/);
 });
 

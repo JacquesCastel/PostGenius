@@ -16,7 +16,7 @@ async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
 }
 
-export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onAdvanced, onSource, onGoShare, onGoSchedule, renderReview }) {
+export default function WriteChannels({ profile, linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onNext, onGoSchedule, renderReview }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const [stage, setStage] = useState("idea"); // "idea" : De quoi voulez-vous parler ? ; "write" : canaux, versions, aperçu ; "review" : relecture
   const [threads, setThreads] = useState({}); // conversation « Réécrire », par canal
@@ -171,7 +171,6 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
       {["L'idée", "Les canaux", "L'écriture", "La relecture", "Le moment"].map((l, i) => (
         <li key={l} aria-current={step === i + 1 ? "step" : undefined} className={`px-3.5 py-1.5 rounded-full ${step === i + 1 ? "bg-[#C2456F] text-white font-semibold" : "text-gray-500"}`}>{i + 1} · {l}</li>
       ))}
-      {onAdvanced && <li className="ml-auto"><button type="button" onClick={() => onAdvanced(idea)} data-testid="write-advanced" className="text-[#9E3157] font-semibold hover:underline">Plus d&apos;options : sources, angles, série →</button></li>}
     </ol>
   );
   if (ideaStage) {
