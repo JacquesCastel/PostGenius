@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
@@ -19,7 +20,7 @@ const metadataAvant = {
 };
 
 // Refonte : avec SITE_V2 ou SITE_PREVIEW, la page de la refonte (components/site/MethodeV3.js) ; sinon la page d'avant, inchangée.
-export async function generateMetadata() {
+async function metadataCode() {
   return siteV2Actif() ? metadataMethodeV3 : metadataAvant;
 }
 
@@ -142,4 +143,8 @@ export default function MethodePage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/produit/methode", await metadataCode());
 }

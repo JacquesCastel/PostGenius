@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -7,7 +8,7 @@ import { siteV2Actif } from "@/lib/sitePreview";
 import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Politique de confidentialité — Vercéa", alternates: { canonical: "/confidentialite" } };
+const metadataCode = { title: "Politique de confidentialité — Vercéa", alternates: { canonical: "/confidentialite" } };
 
 export default async function Confidentialite() {
   await redirigerSiNecessaire("/confidentialite");
@@ -43,4 +44,8 @@ export default async function Confidentialite() {
       <SiteFooter />
     </div>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/confidentialite", metadataCode);
 }

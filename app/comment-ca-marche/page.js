@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import {
   Sparkles, Megaphone, BarChart3, Check, ChevronRight, ShieldCheck,
@@ -10,7 +11,9 @@ import { siteV2Actif } from "@/lib/sitePreview";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { redirigerSiNecessaire } from "@/lib/siteNavServer";
 
-export const metadata = {
+export const dynamic = "force-dynamic";
+
+const metadataCode = {
   title: "Comment ça marche — Vercéa",
   description:
     "De l'inscription à la statistique : vous déposez votre matière et fixez votre voix, Vercéa rédige à partir de vos faits, puis programme et publie après votre accord.",
@@ -187,4 +190,8 @@ export default async function CommentCaMarchePage() {
       </div>
     </div>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/comment-ca-marche", metadataCode);
 }

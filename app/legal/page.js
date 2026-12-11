@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
@@ -9,7 +10,7 @@ import { siteV2Actif } from "@/lib/sitePreview";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataCode = {
   title: `Informations légales — ${BRAND_NAME}`,
   description: "Mentions légales, conditions générales d'utilisation et politique de confidentialité.",
   alternates: { canonical: "/legal" },
@@ -63,4 +64,8 @@ export default async function LegalPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/legal", metadataCode);
 }

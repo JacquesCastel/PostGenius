@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Acc from "@/components/site/Accroche";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { liaisons } from "@/lib/typo";
 // Univers 01 — Expert (lot S2). Fermée (404) tant que SITE_CONSULTANTS, SITE_V2 ou SITE_PREVIEW n'est pas posé.
 // Texte : base rédactionnelle du brief de refonte, ajustable. Chaque phrase décrit une capacité existante ; l'offre est lue dans lib/plans.js.
 export const dynamic = "force-dynamic";
-export const metadata = {
+const metadataCode = {
   title: `Consultants et experts — ${BRAND_NAME}`,
   description: `Votre expertise mérite d'être entendue. ${BRAND_NAME} vous aide à mobiliser vos connaissances, vos convictions et votre expérience pour développer des prises de parole singulières.`,
   alternates: { canonical: "/consultants-experts" },
@@ -147,4 +148,8 @@ export default async function ConsultantsExpertsPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/consultants-experts", metadataCode);
 }

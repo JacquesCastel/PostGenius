@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import {
   Sparkles, Megaphone, Eye, Clock, BarChart3, Image as ImageIcon, Check, ChevronRight,
@@ -11,7 +12,9 @@ import { siteV2Actif } from "@/lib/sitePreview";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { redirigerSiNecessaire } from "@/lib/siteNavServer";
 
-export const metadata = {
+export const dynamic = "force-dynamic";
+
+const metadataCode = {
   title: "Fonctionnalités — Vercéa",
   description:
     "Dictée vocale, base de connaissances, seconde vie d'un contenu (article, document, vidéo), campagnes guidées, coach, accès par assistant IA (Claude, ChatGPT), suivi de contacts, veille, images et vidéos, programmation, statistiques, équipe et clients : toutes les fonctions de Vercéa.",
@@ -743,4 +746,8 @@ export default async function FonctionnalitesPage() {
       </div>
     </div>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/fonctionnalites", metadataCode);
 }

@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
@@ -10,7 +11,7 @@ import NoteE4 from "@/components/site/NoteE4";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataCode = {
   title: `Test E4 : une IA invente-t-elle des faits ? — ${BRAND_NAME}`,
   description: "Dix sujets fictifs, une génération par cas, un seul classeur. Résultats, limites et tout ce qui ne nous avantage pas.",
   alternates: { canonical: "/preuves/test-e4" },
@@ -147,4 +148,8 @@ export default function TestE4Page() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/preuves/test-e4", metadataCode);
 }
