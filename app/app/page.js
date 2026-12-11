@@ -71,6 +71,7 @@ import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
 import DirectSchedule from "@/components/app/DirectSchedule";
 import BatchImport from "@/components/app/BatchImport";
 import PlanningCalendar from "@/components/app/PlanningCalendar";
+import LinkedinMedia from "@/components/app/LinkedinMedia";
 import WriteChannels from "@/components/app/WriteChannels";
 import { postChannels } from "@/lib/postChannels";
 import { scorePost } from "@/lib/score";
@@ -22315,7 +22316,7 @@ export default function Home() {
   // Relecture d'une version LinkedIn dans l'écran « Écrire » : mêmes pièces que l'ancien écran de résultat (aperçu mobile/ordinateur, chiffres et consignes
   // à vérifier, mentions, bibliothèque, sondage, premier commentaire, carrousel de photos, contrôle de forme, « Pourquoi ce post ? », compagnon
   // éditorial, conversation « Réécrire »), appliquées au texte de l'onglet.
-  const composeReview = ({ channelKey, text, setText, extras, setExtras, textareaRef, idea, source, why, setWhy, thread, loading, mood, refine, setRemember, remember, editing, setEditing, hasMedia }) => {
+  const composeReview = ({ channelKey, text, setText, extras, setExtras, textareaRef, idea, source, why, setWhy, thread, loading, mood, refine, setRemember, remember, editing, setEditing, image, setImage, hasMedia }) => {
     const isOrg = channelKey.startsWith("linkedin_org:");
     const orgName = isOrg ? orgs.find((o) => `linkedin_org:${o.urn}` === channelKey)?.name || profile?.companyName || "Votre page" : "";
     const mentions = extras.mentions ?? [];
@@ -22383,10 +22384,7 @@ export default function Home() {
             <textarea value={first} onChange={(e) => setExtras({ firstComment: e.target.value.slice(0, 1250) })} rows={3} placeholder="ex : Le lien vers l'article : https://… (LinkedIn pénalise les liens dans le post lui-même)" data-testid="first-comment-input" className="w-full mt-3 border border-gray-200 rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F] resize-y" />
             <p className="text-[11px] text-gray-400 mt-1">Posté depuis le même compte que le post, y compris pour un post programmé. {first.length}/1250</p>
           </div>
-          <div className="app-card p-5" data-testid="carousel-block">
-            <p className="text-sm font-semibold mb-2">Carrousel de photos <span className="text-xs text-gray-400 font-normal">(optionnel : vos propres photos en document)</span></p>
-            <PhotoCarouselBlock standalone initial={extras.documentSlides ?? null} onImages={(a) => setExtras({ documentSlides: a })} hasOtherMedia={hasMedia} />
-          </div>
+          <LinkedinMedia image={image} setImage={setImage} extras={extras} setExtras={setExtras} text={text} showToast={showToast} renderCarousel={() => <PhotoCarouselBlock standalone initial={extras.documentSlides ?? null} onImages={(a) => setExtras({ documentSlides: a })} hasOtherMedia={Boolean(image?.url || extras.videoUrl || extras.youtubeUrl)} />} />
         </div>
       ),
       aside: (

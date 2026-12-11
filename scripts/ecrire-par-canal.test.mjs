@@ -84,3 +84,14 @@ test("relecture : l'ancien lien « Voir et améliorer la forme du post » rouvre
   assert.match(page, /else if \(optimizeSinkRef\.current\) \{/);
   assert.match(page, /optimizeSinkRef\.current = null;/);
 });
+
+const media = readFileSync(new URL("../components/app/LinkedinMedia.js", import.meta.url), "utf8");
+test("relecture : image, vidéo importée, lien YouTube et carrousel dans « Image et médias »", () => {
+  assert.match(page, /<LinkedinMedia /);
+  assert.match(media, /\/api\/videos/);
+  assert.match(media, /parseYouTubeId/);
+  assert.match(media, /\/api\/image\/generate/);
+  assert.match(media, /renderCarousel/);
+  assert.match(media, /un post n'a qu'une seule vidéo/);
+  assert.match(wc, /videoUrl: extras\[k\]\?\.videoUrl/);
+});
