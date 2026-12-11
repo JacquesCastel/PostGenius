@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
+import ChannelPreview from "./ChannelPreview";
 
 // Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
 // Les canaux sont des pastilles ; chaque canal coché a son onglet et sa propre version du texte.
@@ -177,6 +178,7 @@ export default function DirectSchedule({ initialDate = null, linkedin, orgs, ins
               <p className="text-sm text-gray-600 p-4">Cochez un canal pour écrire sa version.</p>
             )}
           </div>
+          {cur && <div className="mt-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "instagram" ? "" : cur.key === "linkedin_person" ? "" : "Page"} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div>}
         </section>
 
         <section className="app-card p-4 space-y-3" aria-label="Moment">
