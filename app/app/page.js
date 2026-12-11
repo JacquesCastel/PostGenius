@@ -12717,7 +12717,7 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
     : next ? `Prochain : « ${next.theme || "Post"} », ${fmtDateTime(next.scheduledAt)}.` : "Dictez une idée ou laissez le copilote proposer un sujet.";
   const primary = errors.length ? { label: "Voir l'échec", go: onGoHistory } : toValidate.length ? { label: toValidate.length > 1 ? "Relire et valider" : "Relire et valider le post", go: onGoHistory } : { label: "Créer un post", go: onGoCreate };
   const second = emptyName && primary.go !== onGoCreate ? { label: `Écrire pour ${emptyName === "aujourd'hui" ? "aujourd'hui" : emptyName}`, go: onGoCreate } : voiceOk && onGoVoice ? { label: "Dicter une idée", go: () => onGoVoice("free") } : null;
-  const live = (campaigns ?? []).filter((c) => c.status === "active" && (filter === "all" || (c.contextId ?? "main") === filter)).slice(0, 2);
+  const live = (campaigns ?? []).filter((c) => c.status === "active" && !(c.postCount > 0 && c.published >= c.postCount) && (filter === "all" || (c.contextId ?? "main") === filter)).slice(0, 2); // une campagne dont tous les posts sont publiés est terminée, même si son statut est resté « active »
   const startItems = [
     ...(ns?.steps ?? []).slice(0, 3).map((st) => ({ key: st.id, label: st.title, go: () => goNextStep(st, { onGoCreate, onGoProfileField, onGoView }) })),
     { key: "share", label: "Partager un lien vers Vercéa", go: () => onGoView?.("share") },
@@ -12940,7 +12940,7 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
 
       <div className={v2 ? "flex flex-col gap-6 min-w-0" : "grid md:grid-cols-2 md:[&>*:only-child]:col-span-2 gap-3.5 items-start"}>
         <div className={v2 ? "flex flex-col gap-6" : "contents"}>
-          {canCampaigns && (
+          {canCampaigns && live.length > 0 && (
             <div className={card} data-testid="dash-campaigns">
               <span className={lb}>Campagnes en cours</span>
               {live.length === 0 ? (
