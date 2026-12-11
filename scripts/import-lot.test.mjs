@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, reviewBatch, parseChannels, parseDate, parseTime } from "../lib/batchImport.js";
+import { parseCsv, reviewBatch, editCell, reviewGrid, parseChannels, parseDate, parseTime } from "../lib/batchImport.js";
 
 const ctx = { hasPerson: true, hasInstagram: true, orgs: [{ urn: "urn:li:organization:9", name: "Wharf" }] };
 const now = new Date(2026, 11, 11, 10, 0);
@@ -42,4 +42,15 @@ test("contrôle du lot : lignes prêtes et lignes à corriger", () => {
   assert.ok(rows[0].scheduledAt);
   assert.match(reviewBatch("x;y\n1;2", ctx, { now }).error, /Colonnes attendues/);
   assert.match(reviewBatch("", ctx, { now }).error, /vide/);
+});
+
+test("correction d'une ligne : la cellule modifiée est recontrôlée", () => {
+  const csv = "date;heure;canaux;texte\n01/12/2026;09:00;linkedin;Trop tard\n";
+  const grid = parseCsv(csv);
+  assert.equal(reviewGrid(grid, ctx, { now }).rows[0].errors[0], "Date passée");
+  const fixed = editCell(grid, 1, "date", "20/12/2026");
+  const r = reviewGrid(fixed, ctx, { now }).rows[0];
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.cells.date, "20/12/2026");
+  assert.equal(grid[1][0], "01/12/2026", "le tableau d'origine n'est pas modifié");
 });

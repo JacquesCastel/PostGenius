@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
 import ChannelPreview from "./ChannelPreview";
 
@@ -16,6 +16,21 @@ function tomorrowAt(h = 8, m = 30) {
   d.setDate(d.getDate() + 1);
   const p = (n) => String(n).padStart(2, "0");
   return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(h)}:${p(m)}` };
+}
+
+// Prochains créneaux conseillés : jours (1 = lundi … 7 = dimanche) et heure du coach, les trois prochaines occurrences à venir
+export function upcomingSlots(slots, now = new Date(), count = 3) {
+  const days = Array.isArray(slots?.days) ? slots.days : [];
+  if (!days.length) return [];
+  const [h, m] = String(slots.time ?? "08:30").split(":").map((x) => parseInt(x, 10));
+  const out = [];
+  for (let i = 0; i < 28 && out.length < count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, Number.isFinite(h) ? h : 8, Number.isFinite(m) ? m : 30);
+    if (d <= now || !days.includes(((d.getDay() + 6) % 7) + 1)) continue;
+    const p = (n) => String(n).padStart(2, "0");
+    out.push({ date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}`, label: d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) + " " + `${p(d.getHours())}:${p(d.getMinutes())}` });
+  }
+  return out;
 }
 
 export function channelList({ linkedin, orgs, instagram, clientSpace }) {
@@ -45,6 +60,13 @@ export default function DirectSchedule({ initialDate = null, linkedin, orgs, ins
   const [date, setDate] = useState(init.date);
   const [time, setTime] = useState(init.time);
   const [validate, setValidate] = useState(false);
+  const [perChannel, setPerChannel] = useState(false); // « Heure par canal »
+  const [times, setTimes] = useState({}); // canal → { date, time }
+  const [slots, setSlots] = useState(null); // jours et heure conseillés par le coach
+  useEffect(() => {
+    fetch("/api/stats/coach?scope=all").then(readJson).then((x) => setSlots(x?.slots ?? { days: [] })).catch(() => setSlots({ days: [] }));
+  }, []);
+  const suggestions = useMemo(() => upcomingSlots(slots), [slots]);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
 
@@ -83,17 +105,24 @@ export default function DirectSchedule({ initialDate = null, linkedin, orgs, ins
     }
   };
 
-  const submit = async (asDraft) => {
+  const stamp = (c) => {
+    const t = perChannel ? times[c] ?? { date, time } : { date, time };
+    return new Date(`${t.date}T${t.time}`).toISOString();
+  };
+  // mode : "schedule" (date choisie), "now" (dans la minute), "draft"
+  const submit = async (mode) => {
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
     if (needsImage && !image?.url) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
-    const scheduledAt = asDraft ? null : new Date(`${date}T${time}`).toISOString();
+    const asDraft = mode === "draft";
+    const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const body = { items: [{ channels: shown.map((k) => ({ channel: k, text: texts[k] ?? "" })), imageUrl: image?.url ?? null, scheduledAt, asDraft, validate }] };
+      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
       if (!res.ok) throw new Error(d.error || "Erreur");
-      showToast?.(asDraft ? "Brouillon enregistré ✓" : validate ? "Post en attente de validation ✓" : "Post programmé ✓");
+      showToast?.(asDraft ? "Brouillon enregistré ✓" : mode === "now" ? "Publication dans la minute ✓" : validate ? "Post en attente de validation ✓" : "Post programmé ✓");
       onCreated?.(d.created ?? []);
     } catch (e) {
       showToast?.(e.message);
@@ -143,8 +172,8 @@ export default function DirectSchedule({ initialDate = null, linkedin, orgs, ins
               <button type="button" onClick={() => setImage(null)} className="text-xs text-[#9E3157] hover:underline">Retirer l&apos;image</button>
             </div>
           ) : (
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} data-testid="direct-image-add" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">
-              {uploading ? "Import…" : needsImage ? "Ajouter une image (obligatoire pour Instagram)" : "Ajouter une image (facultatif)"}
+            <button type="button" onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }} disabled={uploading} data-testid="direct-image-add" className="w-full border-2 border-dashed border-gray-300 rounded-xl p-5 text-sm text-gray-600 hover:border-[#C2456F]">
+              {uploading ? "Import…" : needsImage ? "Déposez une image (obligatoire pour Instagram)" : "Déposez une image ou cliquez pour en choisir une"}
             </button>
           )}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -183,18 +212,58 @@ export default function DirectSchedule({ initialDate = null, linkedin, orgs, ins
 
         <section className="app-card p-4 space-y-3" aria-label="Moment">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Le moment</p>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs text-gray-500">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="direct-date" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
-            <label className="text-xs text-gray-500">Heure<input type="time" value={time} onChange={(e) => setTime(e.target.value)} data-testid="direct-time" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
+          <div className="flex gap-2 flex-wrap" role="group" aria-label="Heure">
+            {[[false, "Même heure partout"], [true, "Heure par canal"]].map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={perChannel === v} onClick={() => setPerChannel(v)} data-testid={v ? "direct-per-channel" : "direct-same-time"} className={`px-3 py-1.5 rounded-full border text-[12.5px] ${perChannel === v ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-600"}`}>{label}</button>
+            ))}
           </div>
+          {perChannel ? (
+            <div className="space-y-2" data-testid="direct-times">
+              {shown.map((k) => {
+                const t = times[k] ?? { date, time };
+                const set = (patch) => setTimes((m) => ({ ...m, [k]: { ...t, ...patch } }));
+                return (
+                  <div key={k}>
+                    <p className="text-xs text-gray-500 mb-1">{channels.find((c) => c.key === k).label}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="date" aria-label="Date" value={t.date} onChange={(e) => set({ date: e.target.value })} className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm" />
+                      <input type="time" aria-label="Heure" value={t.time} onChange={(e) => set({ time: e.target.value })} className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs text-gray-500">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="direct-date" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
+              <label className="text-xs text-gray-500">Heure<input type="time" value={time} onChange={(e) => setTime(e.target.value)} data-testid="direct-time" className="mt-1 w-full border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-900" /></label>
+            </div>
+          )}
+          {suggestions.length > 0 && (
+            <div data-testid="direct-suggestions">
+              <p className="text-xs text-gray-500 mb-1.5">Meilleurs créneaux pour votre audience</p>
+              <div className="flex gap-1.5 flex-wrap">
+                {suggestions.map((sg) => (
+                  <button key={sg.label} type="button" onClick={() => { setDate(sg.date); setTime(sg.time); if (perChannel) setTimes({}); }} className={`px-3 py-1.5 rounded-full border text-[12.5px] ${date === sg.date && time === sg.time ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-600"}`}>{sg.label}</button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={validate} onChange={(e) => setValidate(e.target.checked)} /> Me demander de valider avant l&apos;envoi</label>
-          <div className="rounded-lg bg-[#fbf7f4] p-3 text-xs leading-relaxed text-gray-700">
+          <div className="rounded-lg bg-[#fbf7f4] p-3 text-xs leading-relaxed text-gray-700" data-testid="direct-summary">
             <b>Résumé</b>
-            {shown.length ? shown.map((k) => <div key={k}>{channels.find((c) => c.key === k).label} · {date.split("-").reverse().join("/")} à {time}</div>) : <div>Aucun canal choisi</div>}
+            {shown.length ? shown.map((k) => {
+              const t = perChannel ? times[k] ?? { date, time } : { date, time };
+              return <div key={k}>{channels.find((c) => c.key === k).label} · {t.date.split("-").reverse().join("/")} à {t.time}</div>;
+            }) : <div>Aucun canal choisi</div>}
           </div>
-          <button type="button" onClick={() => submit(false)} disabled={busy || !shown.length} data-testid="direct-submit" className="w-full bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full py-2.5">{busy ? "Enregistrement…" : validate ? "Envoyer en validation" : "Programmer"}</button>
-          <button type="button" onClick={() => submit(true)} disabled={busy || !shown.length} data-testid="direct-draft" className="w-full border border-gray-300 text-gray-700 font-semibold rounded-full py-2.5 hover:border-[#C2456F]">Enregistrer en brouillon</button>
         </section>
+      </div>
+      <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-200 flex items-center gap-3 flex-wrap" data-testid="direct-footer">
+        <span className="flex-1 min-w-[12rem] text-xs text-gray-500">Une version par canal coché : chacune se relit et se modifie séparément.</span>
+        <button type="button" onClick={() => submit("draft")} disabled={busy || !shown.length} data-testid="direct-draft" className="border border-gray-300 text-gray-700 font-semibold rounded-full px-4 py-2 text-sm hover:border-[#C2456F] disabled:opacity-50">Enregistrer en brouillon</button>
+        <button type="button" onClick={() => submit("now")} disabled={busy || !shown.length} data-testid="direct-now" title="Part dans la minute qui suit" className="border border-[#C2456F] text-[#9E3157] font-semibold rounded-full px-4 py-2 text-sm disabled:opacity-50">Publier maintenant</button>
+        <button type="button" onClick={() => submit("schedule")} disabled={busy || !shown.length} data-testid="direct-submit" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">{busy ? "Enregistrement…" : validate ? "Envoyer en validation" : "Programmer"}</button>
       </div>
     </div>
   );

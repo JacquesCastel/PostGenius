@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { BATCH_TEMPLATE, reviewBatch } from "@/lib/batchImport";
+import { BATCH_TEMPLATE, editCell, parseCsv, reviewGrid } from "@/lib/batchImport";
 import { channelList } from "./DirectSchedule";
 import { uploadImageFile } from "./uploadImage";
 
@@ -13,7 +13,10 @@ const fmt = (iso) => new Date(iso).toLocaleString("fr-FR", { weekday: "short", d
 export default function BatchImport({ linkedin, orgs, instagram, clientSpace = false, showToast, onCreated, onBack }) {
   const channels = useMemo(() => channelList({ linkedin, orgs, instagram, clientSpace }), [linkedin, orgs, instagram, clientSpace]);
   const ctx = useMemo(() => ({ hasPerson: channels.some((c) => c.key === "linkedin_person"), hasInstagram: Boolean(instagram), orgs: (linkedin?.orgConnected ? orgs : []) ?? [] }), [channels, instagram, linkedin, orgs]);
-  const [csv, setCsv] = useState("");
+  const [grid, setGrid] = useState([]); // lignes brutes du fichier (modifiables à l'écran)
+  const [csv, setCsvText] = useState("");
+  const setCsv = (t) => { setCsvText(t); setGrid(t.trim() ? parseCsv(t) : []); };
+  const [only, setOnly] = useState(false); // n'afficher que les lignes à corriger
   const [fileName, setFileName] = useState("");
   const [images, setImages] = useState({}); // numéro de ligne → adresse de l'image
   const [adapt, setAdapt] = useState(true);
@@ -24,13 +27,16 @@ export default function BatchImport({ linkedin, orgs, instagram, clientSpace = f
   const imgRef = useRef(null);
   const pendingRow = useRef(null);
 
-  const review = useMemo(() => (csv.trim() ? reviewBatch(csv, ctx) : { rows: [] }), [csv, ctx]);
+  const review = useMemo(() => (grid.length ? reviewGrid(grid, ctx) : { rows: [] }), [grid, ctx]);
   const rows = review.rows.map((r) => {
     const errors = [...r.errors];
     if (r.channels.includes("instagram") && !images[r.n]) errors.push("Image manquante");
     return { ...r, errors };
   });
   const ready = rows.filter((r) => !r.errors.length);
+  const bad = rows.length - ready.length;
+  const shownRows = only ? rows.filter((r) => r.errors.length) : rows;
+  const edit = (n, column, value) => setGrid((g) => editCell(g, n, column, value));
 
   const onFile = async (f) => {
     if (!f) return;
@@ -119,32 +125,39 @@ export default function BatchImport({ linkedin, orgs, instagram, clientSpace = f
                 <table className="w-full text-sm">
                   <thead><tr className="text-left text-xs uppercase tracking-wide text-gray-500"><th className="p-2">#</th><th className="p-2">Date</th><th className="p-2">Canaux</th><th className="p-2">Texte</th><th className="p-2">Contrôle</th></tr></thead>
                   <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.n} className="border-t border-gray-100 align-top" data-testid="batch-row">
-                        <td className="p-2 text-gray-500">{r.n}</td>
-                        <td className="p-2 whitespace-nowrap">{r.scheduledAt ? fmt(r.scheduledAt) : "—"}</td>
-                        <td className="p-2">{r.channels.map((c) => channels.find((x) => x.key === c)?.label.replace("LinkedIn · ", "LinkedIn ") ?? c).join(" + ") || "—"}</td>
-                        <td className="p-2 max-w-[22rem]"><span className="line-clamp-2">{r.text}</span></td>
-                        <td className="p-2">
-                          {r.errors.length ? (
-                            <span className="text-red-700 font-semibold">
-                              {r.errors.join(" · ")}
-                              {r.errors.includes("Image manquante") && <button type="button" onClick={() => pickImage(r.n)} disabled={uploadingRow === r.n} className="ml-2 text-[#9E3157] underline">{uploadingRow === r.n ? "…" : "Ajouter"}</button>}
-                            </span>
-                          ) : <span className="text-emerald-700 font-semibold">Prêt</span>}
-                        </td>
-                      </tr>
-                    ))}
+                    {shownRows.map((r) => {
+                      const bad1 = r.errors.length > 0;
+                      const inp = "w-full border border-gray-200 rounded px-1.5 py-1 text-xs";
+                      return (
+                        <tr key={r.n} className="border-t border-gray-100 align-top" data-testid="batch-row">
+                          <td className="p-2 text-gray-500">{r.n}</td>
+                          <td className="p-2 whitespace-nowrap">{bad1 ? <span className="flex gap-1"><input aria-label={`Date ligne ${r.n}`} value={r.cells.date} onChange={(e) => edit(r.n, "date", e.target.value)} className={`${inp} w-24`} /><input aria-label={`Heure ligne ${r.n}`} value={r.cells.heure} onChange={(e) => edit(r.n, "heure", e.target.value)} className={`${inp} w-16`} /></span> : r.scheduledAt ? fmt(r.scheduledAt) : "—"}</td>
+                          <td className="p-2">{bad1 ? <input aria-label={`Canaux ligne ${r.n}`} value={r.cells.canaux} onChange={(e) => edit(r.n, "canaux", e.target.value)} className={`${inp} w-36`} /> : r.channels.map((c) => channels.find((x) => x.key === c)?.label.replace("LinkedIn · ", "LinkedIn ") ?? c).join(" + ") || "—"}</td>
+                          <td className="p-2 max-w-[22rem]">{bad1 ? <textarea aria-label={`Texte ligne ${r.n}`} value={r.cells.texte} onChange={(e) => edit(r.n, "texte", e.target.value)} rows={2} className={inp} /> : <span className="line-clamp-2">{r.text}</span>}</td>
+                          <td className="p-2">
+                            {bad1 ? (
+                              <span className="text-red-700 font-semibold">
+                                {r.errors.join(" · ")}
+                                {r.errors.includes("Image manquante") && <button type="button" onClick={() => pickImage(r.n)} disabled={uploadingRow === r.n} className="ml-2 text-[#9E3157] underline">{uploadingRow === r.n ? "…" : "Ajouter"}</button>}
+                              </span>
+                            ) : <span className="text-emerald-700 font-semibold">Prêt</span>}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-gray-500 mt-3">Rien n&apos;est programmé tant que vous n&apos;avez pas confirmé. Les lignes à corriger sont ignorées : corrigez le fichier et rechargez-le.</p>
-              <div className="flex justify-end mt-4">
-                <button type="button" onClick={submit} disabled={busy || !ready.length} data-testid="batch-submit" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-6 py-2.5">{busy ? "Enregistrement…" : `${validate ? "Envoyer en validation" : "Programmer"} ${ready.length} post${ready.length > 1 ? "s" : ""}`}</button>
-              </div>
+              <p className="text-xs text-gray-500 mt-3">Les lignes à corriger se modifient ici, ou sont ignorées : rien n&apos;est programmé tant que vous n&apos;avez pas confirmé.</p>
             </>
           )}
         </section>
+      </div>
+      <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-200 flex items-center gap-3 flex-wrap" data-testid="batch-footer">
+        <span className="flex-1 min-w-[12rem] text-xs text-gray-500">Une version par canal coché : chacune se relit et se modifie séparément.</span>
+        <button type="button" onClick={() => { setGrid([]); setCsvText(""); setFileName(""); setImages({}); setOnly(false); onBack?.(); }} data-testid="batch-cancel" className="border border-gray-300 text-gray-700 font-semibold rounded-full px-4 py-2 text-sm">Annuler</button>
+        <button type="button" onClick={() => setOnly((v) => !v)} disabled={!bad && !only} data-testid="batch-fix" className="border border-[#C2456F] text-[#9E3157] font-semibold rounded-full px-4 py-2 text-sm disabled:opacity-50">{only ? "Voir toutes les lignes" : `Corriger les ${bad} autre${bad > 1 ? "s" : ""}`}</button>
+        <button type="button" onClick={submit} disabled={busy || !ready.length} data-testid="batch-submit" className="bg-[#C2456F] hover:bg-[#9E3157] disabled:opacity-50 text-white font-semibold rounded-full px-5 py-2 text-sm">{busy ? "Enregistrement…" : `${validate ? "Envoyer en validation" : "Programmer"} les ${ready.length} post${ready.length > 1 ? "s" : ""} prêt${ready.length > 1 ? "s" : ""}`}</button>
       </div>
       <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = ""; }} />
     </div>

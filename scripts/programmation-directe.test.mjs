@@ -63,11 +63,32 @@ test("écran : entrée « Programmer », carte dans « Écrire », import en lot
   const page = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
   assert.match(page, /view === "schedule" \|\| view === "batch"/);
   assert.match(page, /id: "schedule", label: "Programmer un post"/);
-  assert.match(page, /"schedule", "batch"\];/);
+  assert.match(page, /"schedule", "batch", "calendar"\];/);
   const hub = readFileSync(new URL("../components/app/ShellV2.js", import.meta.url), "utf8");
   assert.match(hub, /id: "schedule", title: "Un texte déjà prêt"/);
   const ds = readFileSync(new URL("../components/app/DirectSchedule.js", import.meta.url), "utf8");
   assert.match(ds, /\/api\/drafts\/direct/);
   assert.match(ds, /Instagram exige une image/);
-  assert.match(readFileSync(new URL("../components/app/BatchImport.js", import.meta.url), "utf8"), /reviewBatch/);
+  assert.match(readFileSync(new URL("../components/app/BatchImport.js", import.meta.url), "utf8"), /reviewGrid/);
+});
+
+test("heure par canal : Instagram à une autre heure devient un post à part, à la même heure il part avec LinkedIn", () => {
+  const base = { scheduledAt: future, imageUrl: IMG };
+  const same = planDirectItem(cleanDirectItem({ ...base, channels: [{ channel: "linkedin_person", text: "Texte LinkedIn" }, { channel: "instagram", text: "Légende", scheduledAt: future }] }, { now }).item);
+  assert.equal(same.length, 1);
+  const other = planDirectItem(cleanDirectItem({ ...base, channels: [{ channel: "linkedin_person", text: "Texte LinkedIn" }, { channel: "instagram", text: "Légende", scheduledAt: "2026-12-18T12:00:00Z" }] }, { now }).item);
+  assert.deepEqual(other.map((d) => d.target), ["person", "instagram"]);
+  assert.equal(other[1].scheduledAt.toISOString(), "2026-12-18T12:00:00.000Z");
+  assert.equal(other[0].scheduledAt.toISOString(), "2026-12-17T08:30:00.000Z");
+  assert.match(cleanDirectItem({ ...base, channels: [{ channel: "linkedin_person", text: "Texte LinkedIn", scheduledAt: "2026-12-01T00:00:00Z" }] }, { now }).error, /futur/);
+});
+
+test("« Programmer » suit la maquette : barre d'actions (brouillon, maintenant, programmer), heure par canal, créneaux conseillés", () => {
+  const ds = readFileSync(new URL("../components/app/DirectSchedule.js", import.meta.url), "utf8");
+  for (const t of ["direct-footer", "direct-draft", "direct-now", "direct-submit", "direct-per-channel", "direct-same-time", "direct-suggestions", "direct-summary"]) assert.ok(ds.includes(`"${t}"`), t);
+  assert.match(ds, /Même heure partout/);
+  assert.match(ds, /Meilleurs créneaux pour votre audience/);
+  const lot = readFileSync(new URL("../components/app/BatchImport.js", import.meta.url), "utf8");
+  for (const t of ["batch-footer", "batch-cancel", "batch-fix", "batch-submit"]) assert.ok(lot.includes(`"${t}"`), t);
+  assert.match(lot, /Corriger les \$\{bad\}/);
 });

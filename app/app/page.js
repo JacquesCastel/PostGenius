@@ -77,6 +77,8 @@ import { parseYouTubeId, youtubeWatchUrl, youtubeEmbedUrl, youtubeThumbUrl } fro
 import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
 import DirectSchedule from "@/components/app/DirectSchedule";
 import BatchImport from "@/components/app/BatchImport";
+import PlanningCalendar from "@/components/app/PlanningCalendar";
+import { postChannels } from "@/lib/postChannels";
 import { scorePost } from "@/lib/score";
 import { markdownToHtml } from "@/lib/markdown";
 import { parsePostUrn, REACTIONS, parseCommentLink } from "@/lib/linkedinPost";
@@ -1366,13 +1368,6 @@ function CommentsPanel({ draft, onClose, showToast, onIntegrate }) {
 // ----------------------------------------------------------------
 const DRAGGABLE_STATUSES = ["programmé", "à valider"];
 
-// Canaux d'un post : LinkedIn (profil ou page), Instagram seul, ou LinkedIn + une version Instagram prévue
-function postChannels(d) {
-  if (d?.target === "instagram") return ["instagram"];
-  const ch = ["linkedin"];
-  if ((d?.networkPosts ?? []).some((n) => n.network === "instagram")) ch.push("instagram");
-  return ch;
-}
 const CHANNEL_BADGE = { linkedin: ["in", "bg-[#e8f0fb] text-[#0a66c2]", "LinkedIn"], instagram: ["ig", "bg-[#fbe6f0] text-[#b3175f]", "Instagram"] };
 function ChannelBadges({ draft }) {
   return postChannels(draft).map((c) => (
@@ -15687,7 +15682,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -22621,6 +22616,7 @@ export default function Home() {
   const NAV_V2 = [
     { id: "dashboard", label: "Aujourd'hui", icon: LayoutDashboard, pico: "sun" },
     { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview", "schedule", "batch"] },
+    { id: "calendar", label: "Calendrier", icon: CalendarDays, pico: "doc" },
     { id: "history", label: "Mes posts", icon: History, pico: "doc", badge: drafts.filter((d) => d.status === "à valider").length || null, match: ["history", "engage"] },
     { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats", "leads"] },
     ...(user.plan === "agence" ? [{ id: "clients", label: "Mes clients", icon: Users, pico: "users" }] : []),
@@ -22671,6 +22667,7 @@ export default function Home() {
         { id: "datalake", label: "Datalake éditorial", icon: Database, group: "Créer" },
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
+        { id: "calendar", label: "Calendrier", icon: CalendarDays, group: "Piloter" },
         { id: "history", label: "Posts", icon: History, badge: drafts.length || null, group: "Piloter" },
         { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
         { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
@@ -22688,6 +22685,7 @@ export default function Home() {
         { id: "datalake", label: "Datalake éditorial", icon: Database, group: "Créer" },
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
         { id: "events", label: "Événements", icon: MapPin, requires: "events", featureLabel: "Le module Événements", group: "Créer" },
+        { id: "calendar", label: "Calendrier", icon: CalendarDays, group: "Piloter" },
         { id: "history", label: "Mes posts", icon: History, badge: drafts.length || null, group: "Piloter" },
         { id: "engage", label: "Commentaires", icon: ThumbsUp, group: "Piloter" },
         { id: "leads", label: "Contacts", icon: Users, group: "Piloter" },
@@ -23437,7 +23435,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "schedule" || view === "batch" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -25251,6 +25249,8 @@ export default function Home() {
             onFree={() => { setGenMode("single"); setSourceMode("voice"); setSource(null); setVoiceText(""); setVoiceMode("free"); setView("create"); }}
           />
         </main>
+      ) : view === "calendar" ? (
+        <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
       ) : view === "schedule" || view === "batch" ? (
         <main>
           {view === "schedule" ? (
