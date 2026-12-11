@@ -75,6 +75,8 @@ const POST_ANGLES = [
 ];
 import { parseYouTubeId, youtubeWatchUrl, youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/youtube";
 import ImageEditor, { canvasToSafePng } from "@/components/ImageEditor";
+import DirectSchedule from "@/components/app/DirectSchedule";
+import BatchImport from "@/components/app/BatchImport";
 import { scorePost } from "@/lib/score";
 import { markdownToHtml } from "@/lib/markdown";
 import { parsePostUrn, REACTIONS, parseCommentLink } from "@/lib/linkedinPost";
@@ -15652,7 +15654,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -22281,6 +22283,14 @@ export default function Home() {
     }
   };
 
+  // Après une programmation directe ou un import en lot : la liste des posts est rechargée et on va voir le résultat
+  const afterDirectCreate = () => {
+    fetch("/api/drafts").then((r) => r.json()).then((d) => setDrafts(d.drafts ?? [])).catch(() => {});
+    setPostsMode("list");
+    setListCol("programmé");
+    setView("history");
+  };
+
   // Wizard : Programmer (sauvegarde puis ouvre la modal de date)
   const scheduleNow = async () => {
     const d = await saveDraft({ silent: true });
@@ -22576,7 +22586,7 @@ export default function Home() {
   const v2Shell = appV2Active({ mode: appV2Env, isAdmin: user.isAdmin, pref: appV2Pref }) && !user.isSuperAdmin && !agencyHome && !clientMode;
   const NAV_V2 = [
     { id: "dashboard", label: "Aujourd'hui", icon: LayoutDashboard, pico: "sun" },
-    { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview"] },
+    { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview", "schedule", "batch"] },
     { id: "history", label: "Mes posts", icon: History, pico: "doc", badge: drafts.filter((d) => d.status === "à valider").length || null, match: ["history", "engage"] },
     { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats", "leads"] },
     ...(user.plan === "agence" ? [{ id: "clients", label: "Mes clients", icon: Users, pico: "users" }] : []),
@@ -22622,6 +22632,7 @@ export default function Home() {
     ? [
         { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
         { id: "create", label: "Créer un post", icon: Sparkles, group: "Créer" },
+        { id: "schedule", label: "Programmer un post", icon: Clock, group: "Créer" },
         { id: "campaigns", label: "Campagnes", icon: LayersIcon, requires: "campaigns", featureLabel: "Les campagnes", group: "Créer" },
         { id: "datalake", label: "Datalake éditorial", icon: Database, group: "Créer" },
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
@@ -22638,6 +22649,7 @@ export default function Home() {
     : [
         { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
         { id: "create", label: "Créer un post", icon: Sparkles, group: "Créer" },
+        { id: "schedule", label: "Programmer un post", icon: Clock, group: "Créer" },
         { id: "campaigns", label: "Campagnes", icon: LayersIcon, requires: "campaigns", featureLabel: "Les campagnes", group: "Créer" },
         { id: "datalake", label: "Datalake éditorial", icon: Database, group: "Créer" },
         { id: "share", label: "Partager un lien", icon: Share2, group: "Créer" },
@@ -23391,7 +23403,7 @@ export default function Home() {
 
         {/* Barre supérieure */}
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
-          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
+          <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "schedule" || view === "batch" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
             <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
@@ -25204,6 +25216,14 @@ export default function Home() {
             onDone={(t) => { setGenMode("single"); setSourceMode("voice"); setSource(null); setVoiceMode("free"); setVoiceText(t); setView("create"); }}
             onFree={() => { setGenMode("single"); setSourceMode("voice"); setSource(null); setVoiceText(""); setVoiceMode("free"); setView("create"); }}
           />
+        </main>
+      ) : view === "schedule" || view === "batch" ? (
+        <main>
+          {view === "schedule" ? (
+            <DirectSchedule key="direct" linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onGoBatch={() => setView("batch")} onCreated={afterDirectCreate} />
+          ) : (
+            <BatchImport key="batch" linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onBack={() => setView("schedule")} onCreated={afterDirectCreate} />
+          )}
         </main>
       ) : view === "share" ? (
         <ShareView
