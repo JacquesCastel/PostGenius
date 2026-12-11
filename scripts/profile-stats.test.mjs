@@ -90,3 +90,13 @@ test("mesure refusée par LinkedIn : aucune mesure enregistrée pour ce post (va
   const { created } = await run({ drafts: [d], performance: {}, failFor: new Set(["urn:li:share:x"]) });
   assert.equal(created.length, 0, "pas de mesure à 0 enregistrée");
 });
+
+test("réponse vide de LinkedIn pour un post : mesure inconnue (erreur), pas un zéro ; le total du membre reste à 0", async () => {
+  const { fetchMemberMetric } = await import(url("lib/linkedin/memberStats.js"));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ elements: [] }) });
+  try {
+    await assert.rejects(() => fetchMemberMetric("tok-vide-1", { entity: "urn:li:share:1", queryType: "IMPRESSION" }), (e) => e.status === 204);
+    assert.equal(await fetchMemberMetric("tok-vide-1", { queryType: "IMPRESSION" }), 0);
+  } finally { globalThis.fetch = realFetch; }
+});
