@@ -150,8 +150,8 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
         <p className="text-sm text-gray-600">Votre texte, vos canaux, votre date : sans passer par la création.</p>
         {onGoBatch && <button type="button" onClick={onGoBatch} data-testid="direct-go-batch" className="ml-auto text-sm font-semibold text-[#9E3157] hover:underline">Importer en lot →</button>}
       </div>
-      <div className="grid lg:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
-        <section className="app-card p-4 space-y-3" aria-label="Canaux et image">
+      <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] gap-5 items-start">
+        <section className="app-card p-4 space-y-3 lg:row-span-2 xl:row-span-1" aria-label="Canaux et image">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Canaux</p>
           {channels.map((c) => (
             <label key={c.key} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer ${picked.includes(c.key) ? "border-[#C2456F] bg-[#fff8f8]" : "border-gray-200 bg-white"}`}>
@@ -210,7 +210,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
           {cur && <div className="mt-4"><ChannelPreview kind={cur.kind} text={texts[current] ?? ""} imageUrl={image?.url ?? null} name={cur.kind === "instagram" ? instagram?.igUsername ?? "" : cur.key === "linkedin_person" ? linkedin?.name ?? "" : cur.label.replace("LinkedIn · page ", "")} subtitle={cur.kind === "instagram" ? "" : cur.key === "linkedin_person" ? "" : "Page"} picture={cur.kind === "instagram" ? instagram?.igPicture ?? "" : ""} /></div>}
         </section>
 
-        <section className="app-card p-4 space-y-3" aria-label="Moment">
+        <section className="app-card p-4 space-y-3 lg:col-start-2 xl:col-start-3" aria-label="Moment">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Le moment</p>
           <div className="flex gap-2 flex-wrap" role="group" aria-label="Heure">
             {[[false, "Même heure partout"], [true, "Heure par canal"]].map(([v, label]) => (
