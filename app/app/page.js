@@ -5970,6 +5970,7 @@ function SiteTextsAdmin({ showToast }) {
         <a href={data.href} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#c2456f] hover:underline ml-auto">Voir la page ↗</a>
       </div>
       <p className="text-xs text-gray-500 px-1">Modifiez les textes puis enregistrez : la page publique est mise à jour aussitôt. Les liens, les boutons et la mise en page ne changent pas. Une formulation que le site s&apos;interdit (fonction désactivée, promesse de résultat) est refusée à l&apos;enregistrement.</p>
+      <p className="text-xs text-gray-500 px-1" data-testid="cms-html-help">HTML accepté dans les textes : <code>&lt;br&gt;</code> retour à la ligne, <code>&lt;strong&gt;gras&lt;/strong&gt;</code>, <code>&lt;em&gt;italique&lt;/em&gt;</code>, <code>&lt;a href=&quot;/tarifs&quot;&gt;lien&lt;/a&gt;</code> (adresse du site, http, https ou mailto). Tout autre balisage est retiré à l&apos;enregistrement. Un texte d&apos;introduction que vous modifiez n&apos;a plus de retour à la ligne automatique après les virgules : les retours sont ceux que vous écrivez.</p>
       {Object.keys(draft).map((section) => (
         <section key={section} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4" data-testid={`cms-section-${section}`}>
           <h3 className="font-semibold text-gray-800">{data.labels[section] ?? section}</h3>

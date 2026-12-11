@@ -10,6 +10,7 @@ import { liaisons } from "@/lib/typo";
 import { chargerOuvertures } from "@/lib/siteNavServer";
 import { getTexts } from "@/lib/cms/texts";
 import { ACCUEIL_DEFAULTS } from "@/lib/cms/accueil";
+import { hasHtml, sanitizeHtml, stripHtml } from "@/lib/cms/html";
 
 // Accueil de la refonte (lot S1). Servie seulement avec SITE_V2=1 ou en prévisualisation (lib/siteAccueil.js : accueilV3Ouvert).
 // Progression : promesse, problématique, capital éditorial, trois univers, fonctionnement, singularité et contrôles, méthode et preuves, conversion.
@@ -22,6 +23,11 @@ export const metadataV3 = {
 
 const KICK = "text-[13px] font-semibold uppercase tracking-[0.1em] text-[#C2456F]";
 const H2 = "font-display text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.015em]";
+
+// Texte modifiable : brut (React l'échappe) ou, s'il contient du HTML, nettoyé par la liste blanche de lib/cms/html.js (br, gras, italique, liens).
+// ht : pour un titre, la typographie (liaisons insécables) s'applique au texte brut seulement : elle casserait un balisage.
+const h = (t) => (hasHtml(t) ? <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(t) }} /> : t);
+const ht = (t) => (hasHtml(t) ? h(t) : liaisons(t));
 
 // Structure des trois univers (ordre, cibles et pages liées) ; les textes viennent de lib/cms/accueil.js, modifiables dans l'administration.
 const UNIVERS = [
@@ -46,18 +52,18 @@ export default async function HomeV3() {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* 1. Promesse */}
         <section className="pt-10 sm:pt-16 pb-6" data-testid="accueil-hero">
-          <p className={KICK}>{T.hero.kicker}</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{liaisons(T.hero.titre)}</h1>
+          <p className={KICK}>{h(T.hero.kicker)}</p>
+          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{ht(T.hero.titre)}</h1>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]"><Acc>
-              {T.hero.intro1}
-              <span className="block mt-4"><Acc>{T.hero.intro2}</Acc></span>
+            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]"><Acc actif={T.hero.intro1 === ACCUEIL_DEFAULTS.hero.intro1}>
+              {h(T.hero.intro1)}
+              <span className="block mt-4"><Acc actif={T.hero.intro2 === ACCUEIL_DEFAULTS.hero.intro2}>{h(T.hero.intro2)}</Acc></span>
             </Acc></p>
             <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4">{T.hero.aside}</p>
+              <p className="text-[15px] text-[#6B5A70] mb-4">{h(T.hero.aside)}</p>
               <div className="flex flex-wrap gap-3.5">
-                <Link href={produit} className={cta}>{T.hero.boutonPrincipal}</Link>
-                <Link href={demo} className={ctaSec}>{T.hero.boutonSecondaire}</Link>
+                <Link href={produit} className={cta}>{h(T.hero.boutonPrincipal)}</Link>
+                <Link href={demo} className={ctaSec}>{h(T.hero.boutonSecondaire)}</Link>
               </div>
             </div>
           </div>
@@ -68,11 +74,11 @@ export default async function HomeV3() {
         <section className="py-20 sm:py-28 border-t border-[#EFE4E0] mt-16">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
             <div>
-              <p className={KICK}>{T.constat.kicker}</p>
-              <h2 className={`${H2} mt-3`}>{liaisons(T.constat.titre)}</h2>
+              <p className={KICK}>{h(T.constat.kicker)}</p>
+              <h2 className={`${H2} mt-3`}>{ht(T.constat.titre)}</h2>
             </div>
             <div className="text-[18px] leading-[1.7] text-[#4A3A50] space-y-5">
-              {T.constat.paragraphes.map((p, i) => <p key={i}>{p}</p>)}
+              {T.constat.paragraphes.map((p, i) => <p key={i}>{h(p)}</p>)}
             </div>
           </div>
         </section>
@@ -81,14 +87,14 @@ export default async function HomeV3() {
       {/* 3. Le capital éditorial */}
       <section className="bg-[#2E1F33] text-[#FCF8F5]" data-testid="accueil-capital">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-20 sm:py-28">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#F2B7C9]">{T.capital.kicker}</p>
+          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#F2B7C9]">{h(T.capital.kicker)}</p>
           <p className="font-display text-[28px] sm:text-[40px] leading-[1.2] tracking-[-0.01em] mt-5 max-w-[960px]">
-            {T.capital.definition}
+            {h(T.capital.definition)}
           </p>
-          <p className="font-display italic text-[22px] sm:text-[28px] text-[#F2B7C9] mt-8">{T.capital.phrase}</p>
+          <p className="font-display italic text-[22px] sm:text-[28px] text-[#F2B7C9] mt-8">{h(T.capital.phrase)}</p>
           <ul className="mt-14 grid gap-x-12 gap-y-7 md:grid-cols-2 border-t border-white/15 pt-10">
             {T.capital.cadre.map(([sujet, suite]) => (
-              <li key={sujet} className="font-display text-[26px] sm:text-[30px] leading-[1.15]"><span className="text-[#FCF8F5]">{sujet}</span> <span className="text-[#C9B8CF]">{suite}</span></li>
+              <li key={sujet} className="font-display text-[26px] sm:text-[30px] leading-[1.15]"><span className="text-[#FCF8F5]">{h(sujet)}</span> <span className="text-[#C9B8CF]">{h(suite)}</span></li>
             ))}
           </ul>
         </div>
@@ -97,13 +103,13 @@ export default async function HomeV3() {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* 3 bis. Bénéfices */}
         <section className="pt-20 sm:pt-28" data-testid="accueil-benefices">
-          <p className={KICK}>{T.benefices.kicker}</p>
-          <h2 className={`${H2} mt-3 max-w-[820px]`}>{liaisons(T.benefices.titre)}</h2>
+          <p className={KICK}>{h(T.benefices.kicker)}</p>
+          <h2 className={`${H2} mt-3 max-w-[820px]`}>{ht(T.benefices.titre)}</h2>
           <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {T.benefices.items.map(([titre, texte]) => (
               <li key={titre} className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-6 list-none" style={{ maxWidth: "none" }}>
-                <h3 className="font-display text-[22px] leading-[1.2]">{liaisons(titre)}</h3>
-                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
+                <h3 className="font-display text-[22px] leading-[1.2]">{ht(titre)}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{h(texte)}</p>
               </li>
             ))}
           </ul>
@@ -111,44 +117,44 @@ export default async function HomeV3() {
 
         {/* 4. Les trois univers */}
         <section className="py-20 sm:py-28" data-testid="accueil-univers">
-          <p className={KICK}>{T.univers.kicker}</p>
-          <h2 className={`${H2} mt-3 max-w-[760px]`}>{liaisons(T.univers.titre)}</h2>
+          <p className={KICK}>{h(T.univers.kicker)}</p>
+          <h2 className={`${H2} mt-3 max-w-[760px]`}>{ht(T.univers.titre)}</h2>
           <div className="mt-12 border-t border-[#E8DCD8]">
             {univers.map((u) => (
               <article key={u.n} className="grid gap-6 lg:grid-cols-[110px_1fr_1.1fr] py-9 border-b border-[#E8DCD8]" data-testid={`univers-${u.nom.toLowerCase()}`}>
                 <p className="font-display text-[56px] sm:text-[72px] leading-none text-[#C2456F]">{u.n}</p>
                 <div>
                   <h3 className="font-display text-[30px] leading-none">{u.nom}</h3>
-                  <p className="text-[15px] text-[#6B5A70] mt-3 max-w-[340px]">{u.public}</p>
-                  <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mt-4">{u.concept}</p>
+                  <p className="text-[15px] text-[#6B5A70] mt-3 max-w-[340px]">{h(u.public)}</p>
+                  <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mt-4">{h(u.concept)}</p>
                 </div>
                 <div>
-                  <p className="font-display italic text-[24px] sm:text-[28px] leading-[1.2] text-[#9E3157]">{liaisons(u.accroche)}</p>
-                  <p className="text-[16px] leading-relaxed text-[#4A3A50] mt-4 max-w-[520px]">{u.texte}</p>
-                  {o[u.cle] && <p className="mt-4"><Link href={u.href} className="font-semibold text-[#9E3157] hover:text-[#7A2342]">{u.lien} →</Link></p>}
+                  <p className="font-display italic text-[24px] sm:text-[28px] leading-[1.2] text-[#9E3157]">{ht(u.accroche)}</p>
+                  <p className="text-[16px] leading-relaxed text-[#4A3A50] mt-4 max-w-[520px]">{h(u.texte)}</p>
+                  {o[u.cle] && <p className="mt-4"><Link href={u.href} className="font-semibold text-[#9E3157] hover:text-[#7A2342]">{h(u.lien)} →</Link></p>}
                 </div>
               </article>
             ))}
           </div>
-          <p className="text-sm text-[#6B5A70] mt-6">{T.univers.note} <Link href="/tarifs" className="underline hover:text-[#9E3157]">tarifs</Link>.</p>
+          <p className="text-sm text-[#6B5A70] mt-6">{h(T.univers.note)} <Link href="/tarifs" className="underline hover:text-[#9E3157]">tarifs</Link>.</p>
         </section>
       </div>
 
       {/* 5. Fonctionnement */}
       <section className="bg-white border-y border-[#EFE4E0]" data-testid="accueil-fonctionnement">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-20 sm:py-28">
-          <p className={KICK}>{T.fonctionnement.kicker}</p>
-          <h2 className={`${H2} mt-3 max-w-[760px]`}>{liaisons(T.fonctionnement.titre)}</h2>
+          <p className={KICK}>{h(T.fonctionnement.kicker)}</p>
+          <h2 className={`${H2} mt-3 max-w-[760px]`}>{ht(T.fonctionnement.titre)}</h2>
           <ol className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
             {T.fonctionnement.etapes.map(([nom, texte], i) => (
               <li key={nom} className="carte-centree border-t-2 border-[#2E1F33] pt-5">
                 <p className="font-display text-[15px] text-[#C2456F]">0{i + 1}</p>
-                <h3 className="font-display text-[26px] leading-[1.1] mt-2">{nom}</h3>
-                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{texte}</p>
+                <h3 className="font-display text-[26px] leading-[1.1] mt-2">{h(nom)}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">{h(texte)}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-10"><Link href={o.produit ? "/produit/methode" : "/comment-ca-marche"} className="font-semibold text-[#9E3157] hover:text-[#7A2342]">{T.fonctionnement.lien}</Link></p>
+          <p className="mt-10"><Link href={o.produit ? "/produit/methode" : "/comment-ca-marche"} className="font-semibold text-[#9E3157] hover:text-[#7A2342]">{h(T.fonctionnement.lien)}</Link></p>
         </div>
       </section>
 
@@ -157,15 +163,15 @@ export default async function HomeV3() {
         <section className="py-20 sm:py-28" data-testid="accueil-controles">
           <div className="grid gap-12 lg:grid-cols-[1fr_1fr]">
             <div>
-              <p className={KICK}>{T.singularite.kicker}</p>
-              <h2 className={`${H2} mt-3`}>{liaisons(T.singularite.titre)}</h2>
+              <p className={KICK}>{h(T.singularite.kicker)}</p>
+              <h2 className={`${H2} mt-3`}>{ht(T.singularite.titre)}</h2>
               <div className="text-[17px] leading-[1.7] text-[#4A3A50] mt-6 space-y-4 max-w-[540px]">
-                {T.singularite.paragraphes.map((p, i) => <p key={i}>{p}</p>)}
+                {T.singularite.paragraphes.map((p, i) => <p key={i}>{h(p)}</p>)}
               </div>
-              <p className={`${KICK} mt-12`}>{T.singularite.controlesKicker}</p>
+              <p className={`${KICK} mt-12`}>{h(T.singularite.controlesKicker)}</p>
               <div className="text-[17px] leading-[1.7] text-[#4A3A50] mt-4 space-y-4 max-w-[540px]">
                 {T.singularite.controles.map((p, i) => (
-                  <p key={i}>{p}{i === T.singularite.controles.length - 1 && <>{" "}<Link href="/scoring" className="font-semibold text-[#9E3157] hover:underline">{T.singularite.controlesLien}</Link></>}</p>
+                  <p key={i}>{h(p)}{i === T.singularite.controles.length - 1 && <>{" "}<Link href="/scoring" className="font-semibold text-[#9E3157] hover:underline">{h(T.singularite.controlesLien)}</Link></>}</p>
                 ))}
               </div>
             </div>
@@ -213,24 +219,24 @@ export default async function HomeV3() {
 
         {/* 7 bis. FAQ */}
         <section className="pb-20 sm:pb-28" data-testid="accueil-faq">
-          <p className={KICK}>{T.faq.kicker}</p>
-          <h2 className={`${H2} mt-3`}>{liaisons(T.faq.titre)}</h2>
+          <p className={KICK}>{h(T.faq.kicker)}</p>
+          <h2 className={`${H2} mt-3`}>{ht(T.faq.titre)}</h2>
           <div className="mt-10 flex flex-col gap-3 max-w-[860px]">
             {T.faq.questions.map(([q, r]) => (
               <details key={q} className="bg-white border border-[#EFE4E0] rounded-[20px] px-6 py-5">
-                <summary className="font-semibold text-[17px] leading-snug cursor-pointer">{q}</summary>
-                <p className="mt-3 text-base leading-[1.7] text-[#4A3A50]" style={{ maxWidth: "none" }}>{r}</p>
+                <summary className="font-semibold text-[17px] leading-snug cursor-pointer">{h(q)}</summary>
+                <p className="mt-3 text-base leading-[1.7] text-[#4A3A50]" style={{ maxWidth: "none" }}>{h(r)}</p>
               </details>
             ))}
           </div>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: T.faq.questions.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) }).replace(/</g, "\\u003c") }} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: T.faq.questions.map(([q, r]) => ({ "@type": "Question", name: stripHtml(q), acceptedAnswer: { "@type": "Answer", text: stripHtml(r) } })) }).replace(/</g, "\\u003c") }} />
         </section>
 
         {/* 8. Conversion */}
         <section className="pb-24" data-testid="accueil-conversion">
           <div className="bg-[#F6E3E0] rounded-[36px] px-6 sm:px-14 py-12 sm:py-16 flex flex-wrap gap-8 items-center justify-between">
             <div className="flex-[1_1_440px] min-w-0">
-              <h2 className="font-display text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.015em]">{liaisons(T.conversion.titre)}</h2>
+              <h2 className="font-display text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.015em]">{ht(T.conversion.titre)}</h2>
               <p className="text-[17px] leading-relaxed text-[#4A3A50] mt-4">{pick("Accès offert aux testeurs invités, sans carte bancaire. Tarifs prévus à l'ouverture publique.", "14 jours d'essai gratuit, sans carte bancaire.")}</p>
             </div>
             <div className="flex flex-wrap gap-3.5">
