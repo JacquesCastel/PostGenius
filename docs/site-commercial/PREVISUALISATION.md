@@ -1,5 +1,7 @@
 # Prévisualisation de la refonte du site commercial
 
+> **Préversion démantelée (11 décembre 2026).** L'instance `preview.vercea.app` n'est plus en service. Nettoyage prévu côté serveur : `docker compose -f docker-compose.preview.yml down --rmi local --volumes`, suppression du bloc Caddy `preview.vercea.app` (puis rechargement), `shred -u /opt/postgenius-preview/.env.preview`, suppression du dossier `/opt/postgenius-preview`, de la branche Neon `preview` et de l'enregistrement DNS A. Le reste du document décrit la mise en place d'origine et reste utile seulement pour recréer une préversion.
+
 Branche : `feature/vercea-commercial-website-v2`. Rien de ce document ne s'applique à la production. Aucun déploiement de la branche en production.
 
 ## Principe d'isolation (trois verrous indépendants)
