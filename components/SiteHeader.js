@@ -35,8 +35,8 @@ export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
   const [open, setOpen] = useState(false); // menu sur téléphone et tablette
 
   // Session : au chargement, et au retour sur une page restaurée par le navigateur (bouton retour sur téléphone : la page revient de
-  // la mémoire sans repasser par le serveur). Connecté : sur la page d'accueil, ou sur n'importe quelle page du site atteinte par le bouton
-  // retour (ou avancer), on repart sur le tableau de bord. Un clic volontaire sur un lien du site reste libre.
+  // la mémoire sans repasser par le serveur). Connecté : sur une page du site atteinte par le bouton
+  // retour (ou avancer), on repart sur le tableau de bord ; la page d'accueil, tapée ou ouverte volontairement, reste affichée. Un clic volontaire sur un lien du site reste libre.
   useEffect(() => {
     // Trois façons d'arriver ici par l'historique : page restaurée de la mémoire (persisted), rechargée par le bouton retour
     // (type « back_forward »), ou affichée sans rechargement par le routeur après un « popstate » (le cas du bouton « Tableau de bord »,
@@ -52,7 +52,7 @@ export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
           setLoggedIn(Boolean(d.user));
           setUserName(d.user?.name ?? "");
           const path = window.location.pathname;
-          if (d.user && !path.startsWith("/app") && (path === "/" || viaHistory(persisted))) window.location.replace("/app");
+          if (d.user && !path.startsWith("/app") && path !== "/" && viaHistory(persisted)) window.location.replace("/app");
         })
         .catch(() => {});
     check();
