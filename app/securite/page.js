@@ -1,10 +1,11 @@
+import { withSeo } from "@/lib/cms/seo";
 import Shell from "@/components/v2/Shell";
 import { getFooterPage } from "@/lib/footer-pages";
 import { siteV2Actif } from "@/lib/sitePreview";
 import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sécurité et confidentialité — Vercéa", description: "Où sont hébergées vos données, comment elles sont protégées, ce que Vercéa peut et ne peut pas faire avec LinkedIn et avec les assistants IA.", alternates: { canonical: "/securite" } };
+const metadataCode = { title: "Sécurité et confidentialité — Vercéa", description: "Où sont hébergées vos données, comment elles sont protégées, ce que Vercéa peut et ne peut pas faire avec LinkedIn et avec les assistants IA.", alternates: { canonical: "/securite" } };
 
 export default async function Securite() {
   const page = await getFooterPage("securite");
@@ -39,4 +40,8 @@ export default async function Securite() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/securite", metadataCode);
 }

@@ -5795,10 +5795,11 @@ function AdminView({ showToast }) {
 // Contenu du site (admin) : blog + landing + pages légales
 // ----------------------------------------------------------------
 function ContentAdminView({ showToast }) {
-  const [tab, setTab] = useState("blog"); // blog | texts | landing | legal
+  const [tab, setTab] = useState("blog"); // blog | texts | seo | landing | legal
   const tabs = [
     { id: "blog", label: "Blog" },
     { id: "texts", label: "Textes du site" },
+    { id: "seo", label: "Référencement" },
     { id: "landing", label: "Ancienne page d'accueil" },
     { id: "legal", label: "Pages légales" },
   ];
@@ -5817,6 +5818,7 @@ function ContentAdminView({ showToast }) {
       </div>
       {tab === "blog" && <BlogAdmin showToast={showToast} />}
       {tab === "texts" && <SiteTextsAdmin showToast={showToast} />}
+      {tab === "seo" && <SeoAdmin showToast={showToast} />}
       {tab === "landing" && <LandingAdmin showToast={showToast} />}
       {tab === "legal" && <FooterPagesAdmin showToast={showToast} />}
     </main>
@@ -5984,6 +5986,96 @@ function SiteTextsAdmin({ showToast }) {
           <span className="ml-auto text-sm text-gray-700">Tout rétablir ? <button type="button" onClick={reset} disabled={saving} className="font-semibold text-red-600 hover:underline mx-1">Oui, rétablir</button><button type="button" onClick={() => setConfirmReset(false)} className="text-gray-500 hover:underline">Non</button></span>
         )}
       </div>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------
+// Référencement (admin) : titre, description et indexation des pages publiques (valeurs d'origine dans lib/cms/seoPages.js)
+// ----------------------------------------------------------------
+function SeoAdmin({ showToast }) {
+  const [data, setData] = useState(null); // { pages, limits }
+  const [edits, setEdits] = useState({}); // chemin → { title, description, noindex } en cours de saisie
+  const [saving, setSaving] = useState("");
+
+  const load = () =>
+    fetch("/api/admin/seo")
+      .then(readJson)
+      .then((d) => { setData(d); setEdits({}); })
+      .catch((e) => showToast(e.message));
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  if (!data) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center text-gray-400">
+        <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-[#ff5a5f]" />
+      </div>
+    );
+  }
+
+  const { limits } = data;
+  const current = (p) => edits[p.path] ?? { title: p.override?.title ?? "", description: p.override?.description ?? "", noindex: Boolean(p.override?.noindex) };
+  const dirtyOf = (p) => {
+    const c = current(p);
+    return c.title !== (p.override?.title ?? "") || c.description !== (p.override?.description ?? "") || c.noindex !== Boolean(p.override?.noindex);
+  };
+  const change = (p, k, v) => setEdits((e) => ({ ...e, [p.path]: { ...current(p), [k]: v } }));
+  const send = async (p, body, okMsg) => {
+    setSaving(p.path);
+    try {
+      const res = await fetch("/api/admin/seo", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p.path, ...body }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error);
+      setData((x) => ({ ...x, pages: x.pages.map((q) => (q.path === p.path ? { ...q, override: d.override } : q)) }));
+      setEdits((e) => { const { [p.path]: _drop, ...rest } = e; return rest; });
+      showToast(okMsg);
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving("");
+    }
+  };
+
+  const area = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
+  const counter = (n, advised, max) => (
+    <span className={`text-[11px] ${n > max ? "text-red-600 font-semibold" : n > advised ? "text-amber-600" : "text-gray-400"}`}>{n} / {advised} conseillés</span>
+  );
+
+  return (
+    <div className="space-y-4" data-testid="seo-admin">
+      <p className="text-xs text-gray-500 px-1">Titre et description des pages publiques, tels que les moteurs de recherche et les aperçus de partage (LinkedIn, messageries) les affichent. Un champ laissé vide garde le texte d&apos;origine, affiché en grisé. Le changement est visible aussitôt ; les moteurs le reprennent à leur prochain passage.</p>
+      {data.pages.map((p) => {
+        const c = current(p);
+        const dirty = dirtyOf(p);
+        return (
+          <section key={p.path} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3" data-testid={`seo-page-${p.path}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold text-gray-800">{p.label}</h3>
+              <a href={p.path} target="_blank" rel="noreferrer" className="text-xs text-[#c2456f] hover:underline">{p.path} ↗</a>
+              {p.override && <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">Modifié</span>}
+            </div>
+            <label className="block">
+              <span className="flex justify-between text-xs font-medium text-gray-600 mb-1">Titre {counter((c.title || p.title).length, limits.titleAdvised, limits.titleMax)}</span>
+              <input value={c.title} onChange={(e) => change(p, "title", e.target.value)} placeholder={p.title} maxLength={limits.titleMax} data-testid="seo-title" className={area} />
+            </label>
+            <label className="block">
+              <span className="flex justify-between text-xs font-medium text-gray-600 mb-1">Description {counter((c.description || p.description).length, limits.descriptionAdvised, limits.descriptionMax)}</span>
+              <textarea value={c.description} onChange={(e) => change(p, "description", e.target.value)} placeholder={p.description || "(aucune description d'origine)"} maxLength={limits.descriptionMax} rows={3} data-testid="seo-description" className={area} />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={c.noindex} onChange={(e) => change(p, "noindex", e.target.checked)} data-testid="seo-noindex" className="accent-[#c2456f]" />
+              Ne pas faire apparaître cette page dans les moteurs de recherche
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => send(p, c, "Référencement enregistré")} disabled={!dirty || saving === p.path} data-testid="seo-save" className="bg-[#c2456f] hover:bg-[#9e3157] disabled:opacity-50 text-white font-semibold px-4 py-1.5 rounded-lg text-sm">
+                {saving === p.path ? "Enregistrement…" : "Enregistrer"}
+              </button>
+              {dirty && <button type="button" onClick={() => setEdits((e) => { const { [p.path]: _drop, ...rest } = e; return rest; })} className="text-sm text-gray-500 hover:underline">Annuler</button>}
+              {p.override && !dirty && <button type="button" onClick={() => send(p, { reset: true }, "Valeurs d'origine rétablies")} disabled={saving === p.path} className="text-sm text-gray-500 hover:underline">Rétablir les valeurs d&apos;origine</button>}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

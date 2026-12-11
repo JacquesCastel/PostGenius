@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
@@ -12,7 +13,7 @@ import { liaisons, liaisonsEm } from "@/lib/typo";
 // Les nombres affichés (points par critère, seuils) sont contrôlés contre lib/score.js par scripts/scoring-page.test.mjs.
 export const dynamic = "force-dynamic"; // l'interrupteur du lien « Chiffres à vérifier » se lit à chaque requête
 
-export const metadata = {
+const metadataCode = {
   title: `Le contrôle de forme — ${BRAND_NAME}`,
   description:
     `Comment ${BRAND_NAME} contrôle la forme de vos posts LinkedIn : une note sur 100, sept critères à règles fixes, le même texte obtenant toujours la même note. Un indicateur de mise en forme, pas une prévision de vues.`,
@@ -120,4 +121,8 @@ export default function ScoringPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/scoring", metadataCode);
 }

@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Acc from "@/components/site/Accroche";
 import Link from "next/link";
@@ -20,7 +21,7 @@ const metadataAvant = {
   alternates: { canonical: "/a-propos" },
 };
 
-export async function generateMetadata() {
+async function metadataCode() {
   if (!siteV2Actif()) return metadataAvant;
   return {
     ...metadataAvant,
@@ -152,4 +153,8 @@ export default function AProposPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/a-propos", await metadataCode());
 }

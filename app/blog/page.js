@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { memo, MEMO_TTL } from "@/lib/memoCache";
@@ -10,7 +11,7 @@ import { siteV2Actif } from "@/lib/sitePreview";
 // Rendu à la requête : pas de lecture base au build (DB factice en build Docker)
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+const metadataCode = {
   title: `Blog — ${BRAND_NAME}`,
   description: "Conseils et stratégies pour réussir sur LinkedIn : contenu, campagnes, régularité et engagement.",
   alternates: { canonical: "/blog" },
@@ -92,4 +93,8 @@ export default async function BlogIndex() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/blog", metadataCode);
 }

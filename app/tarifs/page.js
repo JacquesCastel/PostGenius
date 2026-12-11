@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import Acc from "@/components/site/Accroche";
 import { Check, Minus, ChevronRight } from "lucide-react";
@@ -28,7 +29,7 @@ const DESC_V2 = {
   agence: "Capitalisez sur vos connaissances clients et organisez votre production.",
 };
 
-export async function generateMetadata() {
+async function metadataCode() {
   if (!siteV2Actif()) return metadataAvant;
   return {
     ...metadataAvant,
@@ -149,4 +150,8 @@ export default async function TarifsPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/tarifs", await metadataCode());
 }

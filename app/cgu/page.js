@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -7,7 +8,7 @@ import { siteV2Actif } from "@/lib/sitePreview";
 import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Conditions générales d'utilisation — Vercéa", alternates: { canonical: "/cgu" } };
+const metadataCode = { title: "Conditions générales d'utilisation — Vercéa", alternates: { canonical: "/cgu" } };
 
 export default async function CGU() {
   await redirigerSiNecessaire("/cgu");
@@ -43,4 +44,8 @@ export default async function CGU() {
       <SiteFooter />
     </div>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/cgu", metadataCode);
 }

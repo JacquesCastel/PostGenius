@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { accueilV2Ouvert, accueilV3Ouvert } from "@/lib/siteAccueil";
 import LegacyHome, { metadata as legacyMetadata } from "@/components/home/LegacyHome";
 import HomeV2 from "@/components/home/HomeV2";
@@ -9,7 +10,7 @@ import { pick } from "@/lib/access";
 // Rendu à la requête : l'interrupteur se lit à chaque requête, et le contenu de l'ancienne (offres, hero, FAQ) est éditable depuis l'admin.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata() {
+async function metadataCode() {
   if (accueilV3Ouvert()) return metadataV3;
   if (!accueilV2Ouvert()) return legacyMetadata;
   return {
@@ -22,4 +23,8 @@ export async function generateMetadata() {
 export default async function Page() {
   if (accueilV3Ouvert()) return <HomeV3 />;
   return accueilV2Ouvert() ? <HomeV2 /> : <LegacyHome />;
+}
+
+export async function generateMetadata() {
+  return withSeo("/", await metadataCode());
 }

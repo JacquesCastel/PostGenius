@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { notFound } from "next/navigation";
 import Acc from "@/components/site/Accroche";
 import Link from "next/link";
@@ -19,7 +20,7 @@ const metadataAvant = {
   alternates: { canonical: "/produit/verification" },
 };
 
-export async function generateMetadata() {
+async function metadataCode() {
   return siteV2Actif()
     ? { ...metadataAvant, description: "Vercéa compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés pour faciliter votre relecture. Ce que le contrôle fait, et ce qu'il ne fait pas." }
     : metadataAvant;
@@ -100,4 +101,8 @@ export default function VerificationPage() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/produit/verification", await metadataCode());
 }

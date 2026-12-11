@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import { getFooterPage } from "@/lib/footer-pages";
@@ -6,7 +7,7 @@ import { siteV2Actif } from "@/lib/sitePreview";
 import PageJuridique, { CarteJuridique } from "@/components/site/PageJuridique";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+const metadataCode = {
   title: `Privacy Policy — ${BRAND_NAME}`,
   description: `How ${BRAND_NAME} collects, uses and protects personal data, including data received from LinkedIn.`,
   alternates: { canonical: "/privacy-policy" },
@@ -77,4 +78,8 @@ export default async function PrivacyPolicy() {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/privacy-policy", metadataCode);
 }

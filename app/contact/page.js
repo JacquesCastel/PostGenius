@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/cms/seo";
 import { Mail, Clock, MessagesSquare } from "lucide-react";
 import Shell from "@/components/v2/Shell";
 import ContactForm from "./ContactForm";
@@ -19,7 +20,7 @@ const metadataV2 = {
   description: `Une question sur ${BRAND_NAME}, une démonstration, l'offre Agence ou le programme pilote Entreprise ? Parlons de votre communication éditoriale.`,
   alternates: { canonical: "/contact" },
 };
-export async function generateMetadata() {
+async function metadataCode() {
   return siteV2Actif() ? metadataV2 : metadataAvant;
 }
 
@@ -115,4 +116,8 @@ export default async function ContactPage({ searchParams } = {}) {
       </div>
     </Shell>
   );
+}
+
+export async function generateMetadata() {
+  return withSeo("/contact", await metadataCode());
 }
