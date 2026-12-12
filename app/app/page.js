@@ -1427,7 +1427,7 @@ function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = n
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between gap-1 mb-3">
         <button
           onClick={() => (week ? setWeekStart(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7)) : setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)))}
           aria-label={week ? "Semaine précédente" : "Mois précédent"}
@@ -1436,8 +1436,8 @@ function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = n
         >
           <ChevronLeft size={16} />
         </button>
-        <div className="flex items-center gap-3">
-          <p className="text-sm font-semibold capitalize" data-testid="calendar-title">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 min-w-0 flex-1">
+          <p className="text-sm font-semibold capitalize w-full text-center sm:w-auto" data-testid="calendar-title">
             {week
               ? `${cells[0].toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} au ${cells[6].toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`
               : month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
@@ -25546,14 +25546,14 @@ export default function Home() {
                 onChange={(e) => setPostSearch(e.target.value)}
                 placeholder="Rechercher dans vos posts…"
                 aria-label="Rechercher dans vos posts"
-                className="flex-1 min-w-[8rem] sm:min-w-[12rem] border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
+                className="w-full sm:w-auto flex-1 min-w-[8rem] sm:min-w-[12rem] border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
               />
               {campaignOptions.length > 0 && (
                 <select
                   value={postCampaign}
                   onChange={(e) => setPostCampaign(e.target.value)}
                   aria-label="Filtrer par campagne"
-                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-[45%] sm:max-w-full"
+                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] flex-1 min-w-0 sm:flex-none sm:max-w-full"
                 >
                   <option value="all">Toutes les campagnes</option>
                   {campaignOptions.map(([id, name]) => (
