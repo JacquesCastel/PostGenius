@@ -22424,11 +22424,15 @@ export default function Home() {
   };
 
   // Après une programmation directe ou un import en lot : la liste des posts est rechargée et on va voir le résultat
-  const afterDirectCreate = () => {
+  // « Mes posts » n'affiche que les posts du compte choisi dans « Publier en tant que » : on se place sur le compte et l'onglet des posts qui viennent d'être créés
+  // (sinon un réel, une story ou un post « Instagram seulement » créé depuis le profil personnel donne « Aucun post »)
+  const afterDirectCreate = (created = []) => {
     setComposePrefill(null);
     fetch("/api/drafts").then((r) => r.json()).then((d) => setDrafts(d.drafts ?? [])).catch(() => {});
+    const first = Array.isArray(created) ? created[0] : null;
+    if (first?.target) setTarget(first.target);
     setPostsMode("list");
-    setListCol("programmé");
+    setListCol(["programmé", "à valider", "brouillon"].includes(first?.status) ? first.status : "programmé");
     setView("history");
   };
 

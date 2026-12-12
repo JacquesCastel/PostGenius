@@ -17,3 +17,7 @@ test("accueil : sans campagne ni « Pour bien démarrer », les idées du copilo
   assert.match(src, /cloneElement\(ideas, \{ wide: true \}\)/);
   assert.match(src, /grid md:grid-cols-2 gap-x-8/);
 });
+
+test("après une création directe, « Mes posts » se place sur le compte et l'onglet des posts créés", () => {
+  assert.match(page, /const afterDirectCreate = \(created = \[\]\) => \{[\s\S]*?if \(first\?\.target\) setTarget\(first\.target\);[\s\S]*?setListCol\(\["programmé", "à valider", "brouillon"\]\.includes\(first\?\.status\)/);
+});
