@@ -20,3 +20,6 @@ test("programmer depuis la création : la fermeture qui suit ne supprime pas le 
 test("après une programmation, la liste des posts est relue côté serveur", () => {
   assert.match(page, /scheduledOkRef\.current = true;[\s\S]{0,300}fetch\("\/api\/drafts"\)/);
 });
+test("après une programmation : accès direct au calendrier", () => {
+  assert.match(page, /data-testid="scheduled-see-calendar"/);
+});
