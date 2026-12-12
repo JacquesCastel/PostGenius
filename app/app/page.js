@@ -25385,7 +25385,7 @@ export default function Home() {
           />
         </main>
       ) : view === "calendar" ? (
-        <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} /></main>
+        <main><PlanningCalendar drafts={drafts} onReschedule={rescheduleDraft} onCreateAt={(d) => { setDirectDate(d); setView("schedule"); }} onGoCreate={() => setView("create")} onGoDirect={() => { setDirectDate(null); setView("schedule"); }} onGoBatch={() => setView("batch")} onOpen={() => { setPostsMode("list"); setView("history"); }} onGoDrafts={() => { setPostsMode("list"); setListCol("brouillon"); setView("history"); }} /></main>
       ) : view === "compose" ? (
         <main><WriteChannels key="compose" profile={profile} linkedin={linkedin} orgs={orgs} instagram={instagram || null} clientSpace={Boolean(clientSpace && !personalOk)} showToast={showToast} onCreated={afterDirectCreate} onNext={(p) => { setComposePrefill(p); setDirectDate(null); setView("schedule"); }} renderReview={composeReview} onGoSchedule={() => { setDirectDate(null); setComposePrefill(null); setView("schedule"); }} /></main>
       ) : view === "schedule" || view === "batch" ? (
