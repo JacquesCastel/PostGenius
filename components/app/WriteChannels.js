@@ -250,6 +250,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
           <div className="min-w-0" data-testid="review-main">
             {cur?.kind === "instagram" ? (
               <div className="space-y-4">
+                <div className="app-card p-4"><InstagramFormat format={igFormat} setFormat={setIgFormat} video={igVideo} setVideo={setIgVideo} showToast={showToast} /></div>
                 <ChannelPreview kind="instagram" text={texts[current] ?? ""} imageUrl={effImage(current)} name={instagram?.igUsername ?? ""} picture={instagram?.igPicture ?? ""} />
                 <div className="app-card p-4 space-y-2">
                   <textarea value={texts[current] ?? ""} onChange={(e) => setTexts((m) => ({ ...m, [current]: e.target.value }))} rows={6} data-testid="review-instagram-text" className="w-full border border-gray-200 rounded-lg p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
