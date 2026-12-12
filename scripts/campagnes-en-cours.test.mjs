@@ -27,5 +27,6 @@ test("Mes posts sur téléphone : onglets d'état sur une rangée qui défile, t
   assert.match(shell, /flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible/);
   assert.match(shell, /text-\[1\.75rem\] sm:text-\[2\.25rem\]/);
   assert.match(page, /bottom-24 md:bottom-5 right-3 md:right-auto w-9 h-9 md:w-11 md:h-11/);
-  assert.match(page, /max-w-\[45%\] sm:max-w-full/);
+  assert.match(page, /flex-1 min-w-0 sm:flex-none sm:max-w-full/);
+  assert.match(page, /flex flex-wrap items-center justify-center gap-x-3 gap-y-2 min-w-0 flex-1/);
 });
