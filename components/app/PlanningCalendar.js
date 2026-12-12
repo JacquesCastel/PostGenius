@@ -21,7 +21,7 @@ export function calendarEvents(drafts, chan = "all") {
   return out.sort((a, b) => a.date - b.date);
 }
 
-export default function PlanningCalendar({ drafts, onReschedule, onCreateAt, onGoCreate, onGoDirect, onGoBatch, onOpen }) {
+export default function PlanningCalendar({ drafts, onReschedule, onCreateAt, onGoCreate, onGoDirect, onGoBatch, onOpen, onGoDrafts }) {
   const [mode, setMode] = useState("week");
   const [chan, setChan] = useState("all");
   const [anchor, setAnchor] = useState(() => new Date());
@@ -38,6 +38,9 @@ export default function PlanningCalendar({ drafts, onReschedule, onCreateAt, onG
   const title = week
     ? `Semaine du ${days[0].toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`
     : anchor.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const loose = useMemo(() => new Set(drafts.filter((d) => d.status === "brouillon" || (!d.scheduledAt && !["publié", "programmé", "à valider", "erreur"].includes(d.status))).map((d) => d.id)).size, [drafts]);
+  const inView = events.some((e) => e.date >= days[0] && e.date < new Date(days[days.length - 1].getFullYear(), days[days.length - 1].getMonth(), days[days.length - 1].getDate() + 1));
+  const nextEv = events.find((e) => e.date >= new Date(today.getFullYear(), today.getMonth(), today.getDate()));
   const future = (d) => d >= new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const pill = (on, c) => `px-3 py-1.5 rounded-full border text-[12.5px] ${on ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 bg-white text-gray-600"} ${c ?? ""}`;
 
@@ -57,6 +60,18 @@ export default function PlanningCalendar({ drafts, onReschedule, onCreateAt, onG
             {[["week", "Semaine"], ["month", "Mois"]].map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} data-testid={`planning-mode-${k}`} className={pill(mode === k)}>{l}</button>)}
             {[["all", "Tous"], ["linkedin", "LinkedIn"], ["instagram", "Instagram"]].map(([k, l]) => <button key={k} type="button" aria-pressed={chan === k} onClick={() => setChan(k)} data-testid={`planning-chan-${k}`} className={pill(chan === k)}>{l}</button>)}
           </div>
+          {!inView && nextEv && (
+            <p className="mb-3 text-[13px] text-gray-600" data-testid="planning-empty-hint">
+              Aucun post sur cette période.{" "}
+              <button type="button" onClick={() => setAnchor(new Date(nextEv.date))} data-testid="planning-jump" className="text-[#9E3157] font-semibold underline">Voir le prochain post prévu ({nextEv.date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })})</button>
+            </p>
+          )}
+          {loose > 0 && (
+            <p className="mb-3 rounded-lg bg-[#fff7e6] border border-[#f1d9a6] px-3 py-2 text-[13px] text-gray-700" data-testid="planning-loose">
+              {loose} brouillon{loose > 1 ? "s" : ""} sans date : {loose > 1 ? "ils n'apparaissent" : "il n'apparaît"} pas dans le calendrier tant {loose > 1 ? "qu'ils ne sont pas programmés" : "qu'il n'est pas programmé"}.{" "}
+              {onGoDrafts && <button type="button" onClick={onGoDrafts} data-testid="planning-go-drafts" className="text-[#9E3157] font-semibold underline">Voir les brouillons</button>}
+            </p>
+          )}
           <div className={`grid border border-gray-200 rounded-xl overflow-hidden ${week ? "grid-cols-1 md:grid-cols-7" : "grid-cols-7"}`} data-testid="planning-grid">
             {days.map((d, i) => {
               const evs = events.filter((e) => same(e.date, d));
