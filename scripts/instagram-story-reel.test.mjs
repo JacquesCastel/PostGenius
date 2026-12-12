@@ -103,3 +103,20 @@ test("« Réel / Story » : sixième choix de l'idée, écran dédié relié à 
   assert.match(screen, /igChannelKey\(format\)/);
   assert.match(screen, /igFormat: format, igVideo: video/);
 });
+
+import { parseInstagramStats, needsCapture } from "../lib/networkStatsParse.js";
+test("statistiques d'une story : les réponses comptent comme commentaires, pas de j'aime", () => {
+  const ins = { data: [{ name: "reach", values: [{ value: 40 }] }, { name: "views", values: [{ value: 55 }] }, { name: "replies", values: [{ value: 3 }] }, { name: "shares", values: [{ value: 2 }] }] };
+  const s = parseInstagramStats(null, ins, "story");
+  assert.deepEqual(s, { reach: 40, impressions: 55, likes: null, comments: 3, shares: 2, saves: null });
+});
+test("relevé d'une story : toutes les 2 h pendant 24 h, jamais après ; un réel suit la règle des posts", () => {
+  const pub = new Date("2026-12-10T10:00:00Z");
+  const np = (type, statsAt, h) => ({ status: "publié", externalId: "1", publishedAt: pub, statsAt, draft: { type }, _now: new Date(pub.getTime() + h * 3600000) });
+  const go = (x) => needsCapture(x, x._now);
+  assert.equal(go(np("story", null, 1)), true);
+  assert.equal(go(np("story", new Date(pub.getTime() + 1 * 3600000), 2)), false);
+  assert.equal(go(np("story", new Date(pub.getTime() + 1 * 3600000), 4)), true);
+  assert.equal(go(np("story", new Date(pub.getTime() + 20 * 3600000), 30)), false);
+  assert.equal(go(np("reel", new Date(pub.getTime() + 1 * 3600000), 14)), true);
+});
