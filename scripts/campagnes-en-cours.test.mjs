@@ -36,3 +36,11 @@ test("Calendrier vide : un bouton mène au prochain post prévu, et les trois ac
   assert.match(page, /const goToEvent = \(\) => \{[\s\S]*?setMonth\(new Date\(d\.getFullYear\(\), d\.getMonth\(\), 1\)\)/);
   assert.match(page, /grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100" data-testid="calendar-entries"/);
 });
+
+test("Relecture sur téléphone : barre d'actions en grille (principal en haut, pleine largeur), non collante, compagnon éditorial qui passe à la ligne", () => {
+  assert.match(page, /md:sticky md:top-4 z-30 bg-white\/95/);
+  assert.match(page, /grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap sm:justify-end gap-2 sm:gap-1\.5 w-full sm:w-auto/);
+  assert.match(page, /order-first sm:order-last col-span-2 sm:col-auto/);
+  const adv = readFileSync(new URL("../components/EditorialAdvisor.js", import.meta.url), "utf8");
+  assert.match(adv, /flex items-start justify-between gap-x-3 gap-y-2 flex-wrap/);
+});
