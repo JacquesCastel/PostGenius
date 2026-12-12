@@ -11,6 +11,19 @@ export default function ReelStory({ instagram, showToast, onBack, onNext, onCrea
   const [video, setVideo] = useState(null);
   const [image, setImage] = useState(null);
   const [text, setText] = useState("");
+  const [brief, setBrief] = useState(""); // description du réel, point de départ de la légende proposée par l'IA
+  const [writing, setWriting] = useState(false);
+  const [prevText, setPrevText] = useState(null); // légende avant la proposition, pour revenir en arrière
+  const proposeCaption = async () => {
+    if (brief.trim().length < 10) { showToast?.("Décrivez votre réel en une ou deux phrases."); return; }
+    setWriting(true);
+    try {
+      const res = await fetch("/api/networks/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ network: "instagram", format: "reel", brief: brief.trim() }) });
+      const d = await readJson(res);
+      if (!res.ok || !d.text) throw new Error(d.error || "Erreur");
+      setPrevText(text); setText(d.text);
+    } catch (e) { showToast?.(e.message); } finally { setWriting(false); }
+  };
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
@@ -50,6 +63,16 @@ export default function ReelStory({ instagram, showToast, onBack, onNext, onCrea
               <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="reel-image-import" className="px-3 py-1.5 rounded-full border border-gray-200 text-[12.5px] text-gray-600 hover:border-[#C2456F]">{busy ? "…" : image?.url ? "Changer l'image" : "Importer une image"}</button>
               {image?.url && <button type="button" onClick={() => setImage(null)} className="text-xs text-[#9E3157] hover:underline">Retirer l&apos;image</button>}
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { importImage(e.target.files?.[0]); e.target.value = ""; }} />
+            </div>
+          )}
+          {format === "reel" && (
+            <div data-testid="reel-brief">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">De quoi parle ce réel ?</p>
+              <div className="flex flex-wrap gap-2">
+                <input value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={1500} placeholder="Ex. : trois erreurs à éviter avant un salon professionnel" data-testid="reel-brief-input" className="flex-1 min-w-[12rem] border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+                <button type="button" onClick={proposeCaption} disabled={writing} data-testid="reel-propose" className="px-4 py-2 rounded-full border border-[#C2456F] text-[#9E3157] text-sm font-semibold disabled:opacity-50">{writing ? "Écriture…" : "Proposer une légende"}</button>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">L&apos;IA écrit la légende d&apos;après votre description : elle ne voit pas la vidéo. Relisez-la avant de publier.{prevText !== null && <> <button type="button" onClick={() => { setText(prevText); setPrevText(null); }} className="text-[#9E3157] hover:underline" data-testid="reel-undo">Revenir à ma légende</button></>}</p>
             </div>
           )}
           <div>

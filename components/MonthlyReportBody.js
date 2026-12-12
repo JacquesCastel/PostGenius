@@ -57,6 +57,21 @@ export default function MonthlyReportBody({ report, primary = "#1b2a4a", accent 
                     </div>
                   ))}
                 </div>
+                {n.formats?.length > 1 && (
+                  <table className="w-full text-xs mt-3" data-testid={`report-formats-${n.network}`}>
+                    <thead><tr className="text-gray-400 text-left"><th className="font-normal pb-1">Format</th><th className="font-normal pb-1 text-right">Posts</th><th className="font-normal pb-1 text-right">Touchées</th><th className="font-normal pb-1 text-right">Interactions</th></tr></thead>
+                    <tbody>
+                      {n.formats.map((f) => (
+                        <tr key={f.format} className="border-t border-gray-100">
+                          <td className="py-1">{f.label}</td>
+                          <td className="py-1 text-right">{f.posts}</td>
+                          <td className="py-1 text-right">{f.withStats ? f.reach.toLocaleString("fr-FR") : "—"}</td>
+                          <td className="py-1 text-right">{f.withStats ? f.engagements.toLocaleString("fr-FR") : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
                 {n.top && <p className="text-xs text-gray-400 mt-2 line-clamp-2">Meilleur post : « {n.top.excerpt} » ({n.top.engagements.toLocaleString("fr-FR")} interactions)</p>}
                 {!n.withStats && <p className="text-[11px] text-gray-300 mt-2">Mesures à venir (relevées quelques heures après la publication).</p>}
               </div>

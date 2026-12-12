@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
 import ChannelPreview from "./ChannelPreview";
 import ChannelImage from "./ChannelImage";
+import SlidesPicker from "./SlidesPicker";
+import { uploadVideoFile } from "./uploadVideo";
 import InstagramFormat, { igChannelKey, igMediaOk } from "./InstagramFormat";
 
 // Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
@@ -52,6 +54,11 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const [igFormat, setIgFormat] = useState(() => prefill?.igFormat ?? "post"); // format Instagram : post | story | réel
   const [igVideo, setIgVideo] = useState(() => prefill?.igVideo ?? null);
   const [igSlides, setIgSlides] = useState(() => prefill?.igSlides ?? []);
+  // Média des posts LinkedIn (vidéo ou carrousel publié en document) : le même pour tous les canaux LinkedIn choisis
+  const [liKind, setLiKind] = useState("none"); // none | video | carousel
+  const [liVideo, setLiVideo] = useState(null); // { url, name }
+  const [liSlides, setLiSlides] = useState([]);
+  const [liPct, setLiPct] = useState(null);
   const effImage = (k) => crops[k] || image?.url || null;
   const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
@@ -120,11 +127,14 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const submit = async (mode) => {
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
     if (needsImage && !shown.filter((k) => k === "instagram").every((k) => igMediaOk(igFormat, effImage(k), igVideo, igSlides))) { showToast?.(igFormat === "carousel" ? "Un carrousel Instagram exige de 2 à 10 images : ajoutez-les." : "Instagram exige une image : ajoutez-en une."); return; }
+    const hasLi = shown.some((k) => k !== "instagram");
+    if (hasLi && liKind === "video" && !liVideo?.url) { showToast?.("Importez la vidéo LinkedIn, ou choisissez « Aucun »."); return; }
+    if (hasLi && liKind === "carousel" && liSlides.length < 2) { showToast?.("Un carrousel LinkedIn exige au moins 2 images."); return; }
     const asDraft = mode === "draft";
     const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const chans = shown.map((k) => ({ channel: k === "instagram" ? igChannelKey(igFormat) : k, ...(k === "instagram" && (igFormat === "story" || igFormat === "reel") && igVideo?.url ? { videoUrl: igVideo.url } : {}), ...(k === "instagram" && igFormat === "carousel" ? { documentSlides: igSlides } : {}), text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const chans = shown.map((k) => ({ channel: k === "instagram" ? igChannelKey(igFormat) : k, ...(k === "instagram" && (igFormat === "story" || igFormat === "reel") && igVideo?.url ? { videoUrl: igVideo.url } : {}), ...(k === "instagram" && igFormat === "carousel" ? { documentSlides: igSlides } : {}), text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(k !== "instagram" && liKind === "video" && liVideo?.url ? { videoUrl: liVideo.url } : {}), ...(k !== "instagram" && liKind === "carousel" && liSlides.length ? { documentSlides: liSlides } : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
       const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
@@ -172,6 +182,30 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
             <span className="flex-1 text-sm"><b className="block">Facebook</b><span className="text-xs text-gray-500">Bientôt disponible</span></span>
           </label>
           {shown.includes("instagram") && <><p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Format Instagram</p><InstagramFormat format={igFormat} setFormat={setIgFormat} video={igVideo} setVideo={setIgVideo} slides={igSlides} setSlides={setIgSlides} showToast={showToast} /></>}
+          {shown.some((k) => k !== "instagram") && (
+            <div className="space-y-2" data-testid="direct-linkedin-media">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Média LinkedIn</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[["none", "Image seule"], ["video", "Vidéo"], ["carousel", "Carrousel"]].map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setLiKind(k)} aria-pressed={liKind === k} data-testid={`direct-li-${k}`}
+                    className={`px-3 py-1.5 rounded-full border text-[12.5px] ${liKind === k ? "border-[#C2456F] bg-[#F6E3E0] text-[#9E3157] font-semibold" : "border-gray-200 text-gray-600 hover:border-[#C2456F]"}`}>{l}</button>
+                ))}
+              </div>
+              {liKind === "video" && (liVideo?.url ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-emerald-700" data-testid="direct-li-video-ok">Vidéo : {liVideo.name}</span>
+                  <button type="button" onClick={() => setLiVideo(null)} className="text-[#9E3157] hover:underline">Retirer</button>
+                </div>
+              ) : (
+                <label className="inline-block px-3 py-1.5 rounded-full border border-gray-200 text-[12.5px] text-gray-600 hover:border-[#C2456F] cursor-pointer">
+                  {liPct != null ? `Envoi… ${liPct} %` : "Importer une vidéo (MP4, 200 Mo max)"}
+                  <input type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" className="hidden" data-testid="direct-li-video-file" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f || liPct != null) return; try { setLiVideo(await uploadVideoFile(f, setLiPct)); showToast?.("Vidéo ajoutée ✓"); } catch (err) { showToast?.(err.message); } finally { setLiPct(null); } }} />
+                </label>
+              ))}
+              {liKind === "carousel" && <SlidesPicker slides={liSlides} setSlides={setLiSlides} min={2} max={20} showToast={showToast} testId="direct-li-carousel" />}
+              {liKind !== "none" && <p className="text-xs text-gray-500">{liKind === "video" ? "La vidéo remplace l'image sur LinkedIn." : "Le carrousel est publié en document et remplace l'image."}</p>}
+            </div>
+          )}
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Image</p>
           {image?.url ? (
             <div className="space-y-2">
