@@ -23761,6 +23761,8 @@ export default function Home() {
           onScheduled={(patch) => {
             scheduledOkRef.current = true;
             setDrafts((d) => d.map((x) => (x.id === scheduleDraft.id ? { ...x, ...patch } : x)));
+            // La liste est relue côté serveur : ce qu'on voit ensuite dans Mes posts et le calendrier est l'état réel, pas une copie locale
+            fetch("/api/drafts").then((r) => r.json()).then((d) => { if (Array.isArray(d.drafts)) setDrafts(d.drafts); }).catch(() => {});
             if (scheduleFromCreate) {
               setScheduleFromCreate(false);
               if (v2Shell) clearResultArea();
