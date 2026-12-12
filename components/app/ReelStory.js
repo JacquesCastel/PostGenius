@@ -44,7 +44,7 @@ export default function ReelStory({ instagram, showToast, onBack, onNext, onCrea
       </div>
       <div className="grid md:grid-cols-[minmax(0,1fr)_260px] gap-5 items-start">
         <section className="app-card p-5 space-y-4">
-          <InstagramFormat format={format} setFormat={setFormat} video={video} setVideo={setVideo} showToast={showToast} />
+          <InstagramFormat format={format} setFormat={setFormat} video={video} setVideo={setVideo} formats={["post", "story", "reel"]} showToast={showToast} />
           {format === "story" && !video?.url && (
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="reel-image-import" className="px-3 py-1.5 rounded-full border border-gray-200 text-[12.5px] text-gray-600 hover:border-[#C2456F]">{busy ? "…" : image?.url ? "Changer l'image" : "Importer une image"}</button>
