@@ -25142,6 +25142,15 @@ export default function Home() {
                   )}
                   {nextStep.type === "scheduled" && (
                     <button
+                      onClick={() => { setNextStep(null); setView("calendar"); }}
+                      data-testid="scheduled-see-calendar"
+                      className="bg-[#ff5a5f] hover:bg-[#f63d44] text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5"
+                    >
+                      <CalendarDays size={13} /> Voir dans le calendrier
+                    </button>
+                  )}
+                  {nextStep.type === "scheduled" && (
+                    <button
                       onClick={() => setView("dashboard")}
                       className="bg-[#ff5a5f] hover:bg-[#f63d44] text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5"
                     >
