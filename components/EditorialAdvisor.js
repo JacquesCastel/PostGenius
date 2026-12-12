@@ -337,8 +337,8 @@ export function ReviewCard({ text, brief, contextId, sourceIds, source, disabled
 
   return (
     <section aria-label="Relecture factuelle indépendante" className={`rounded-2xl border-2 p-5 space-y-3 ${ACCENT[lab.code] ?? ACCENT.idle}`} data-testid="advisor-review" data-state={lab.code}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-start justify-between gap-x-3 gap-y-2 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-1 min-w-[13rem]">
           <span className="bg-[#ff5a5f] text-white p-2 rounded-xl shrink-0" aria-hidden="true"><Sparkles size={16} /></span>
           <div>
             <h3 className="font-extrabold text-sm text-[#1b2a4a] leading-tight">Votre compagnon éditorial</h3>

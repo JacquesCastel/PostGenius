@@ -23893,7 +23893,7 @@ export default function Home() {
             {v2Shell && <CreateStepsV2 step={scheduleDraft && scheduleFromCreate ? 3 : 2} onBack={() => setView("write")} onStep={(n) => { if (n === 1) setResultView(false); }} />}
             {/* Barre d'actions — en haut à droite dès la génération */}
           {result && (
-              <div className="sticky top-4 z-30 bg-white/95 backdrop-blur rounded-xl border border-[#ffd5d6] ring-1 ring-[#ffe0e0] shadow-md p-3 flex items-center justify-between flex-wrap gap-2">
+              <div className="md:sticky md:top-4 z-30 bg-white/95 backdrop-blur rounded-xl border border-[#ffd5d6] ring-1 ring-[#ffe0e0] shadow-md p-3 flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setResultView(false)}
@@ -23906,12 +23906,12 @@ export default function Home() {
                     <Check size={15} /> Post prêt
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap sm:justify-end gap-2 sm:gap-1.5 w-full sm:w-auto">
                   {(chooseDest || (instagram && target === "instagram")) && !pair && (
                     <select
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
-                      className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
+                      className="col-span-2 sm:col-auto border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                       title="Compte de publication"
                     >
                       {!pageOnly && linkedin.connected && <option value="person">Profil perso</option>}
@@ -23936,14 +23936,14 @@ export default function Home() {
                   )}
                   <button
                     onClick={saveDraftFlow}
-                    className="border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] text-gray-700 text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                    className="col-span-2 sm:col-auto justify-center border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] text-gray-700 text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
                   >
                     <Save size={13} /> {pair ? "Cette version" : v2Shell ? "Enregistrer en brouillon" : "Brouillon"}
                   </button>
                   <button
                     onClick={scheduleNow}
                     data-testid="result-schedule"
-                    className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-5 py-2 rounded-full flex items-center gap-1.5 order-last" : "bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
+                    className={v2Shell ? "bg-[#c2456f] hover:bg-[#9e3157] text-white text-sm font-semibold px-5 py-2.5 sm:py-2 rounded-full flex items-center justify-center gap-1.5 order-first sm:order-last col-span-2 sm:col-auto" : "bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
                   >
                     <Clock size={13} /> {v2Shell ? "Choisir le moment →" : "Programmer"}
                   </button>
@@ -23951,7 +23951,7 @@ export default function Home() {
                     onClick={publishNow}
                     disabled={publishingId !== null || (target === "instagram" ? !instagram : !linkedin.connected)}
                     title={target !== "instagram" && !linkedin.connected ? "Connectez d'abord votre compte LinkedIn" : undefined}
-                    className={v2Shell ? "border border-[#c2456f] text-[#9e3157] hover:bg-[#f6e3e0] disabled:opacity-50 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5" : "bg-[#0a66c2] hover:bg-[#004182] disabled:bg-gray-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
+                    className={v2Shell ? "border border-[#c2456f] text-[#9e3157] hover:bg-[#f6e3e0] disabled:opacity-50 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center justify-center gap-1.5" : "bg-[#0a66c2] hover:bg-[#004182] disabled:bg-gray-300 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"}
                   >
                     {publishingId !== null ? (
                       <RefreshCw size={13} className="animate-spin" />
@@ -23979,7 +23979,7 @@ export default function Home() {
                           showToast("Instagram : " + e.message);
                         }
                       }}
-                      className="bg-gradient-to-r from-pink-500 to-orange-400 hover:from-pink-600 hover:to-orange-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                      className="bg-gradient-to-r from-pink-500 to-orange-400 hover:from-pink-600 hover:to-orange-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5"
                       title="Publier ce post (avec son image) sur Instagram"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
