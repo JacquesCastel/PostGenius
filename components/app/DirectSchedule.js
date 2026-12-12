@@ -51,6 +51,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const [crops, setCrops] = useState(() => prefill?.crops ?? {}); // cadrage propre à un canal
   const [igFormat, setIgFormat] = useState(() => prefill?.igFormat ?? "post"); // format Instagram : post | story | réel
   const [igVideo, setIgVideo] = useState(() => prefill?.igVideo ?? null);
+  const [igSlides, setIgSlides] = useState(() => prefill?.igSlides ?? []);
   const effImage = (k) => crops[k] || image?.url || null;
   const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
@@ -118,12 +119,12 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   // mode : "schedule" (date choisie), "now" (dans la minute), "draft"
   const submit = async (mode) => {
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
-    if (needsImage && !shown.filter((k) => k === "instagram").every((k) => igMediaOk(igFormat, effImage(k), igVideo))) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
+    if (needsImage && !shown.filter((k) => k === "instagram").every((k) => igMediaOk(igFormat, effImage(k), igVideo, igSlides))) { showToast?.(igFormat === "carousel" ? "Un carrousel Instagram exige de 2 à 10 images : ajoutez-les." : "Instagram exige une image : ajoutez-en une."); return; }
     const asDraft = mode === "draft";
     const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const chans = shown.map((k) => ({ channel: k === "instagram" ? igChannelKey(igFormat) : k, ...(k === "instagram" && igFormat !== "post" && igVideo?.url ? { videoUrl: igVideo.url } : {}), text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const chans = shown.map((k) => ({ channel: k === "instagram" ? igChannelKey(igFormat) : k, ...(k === "instagram" && (igFormat === "story" || igFormat === "reel") && igVideo?.url ? { videoUrl: igVideo.url } : {}), ...(k === "instagram" && igFormat === "carousel" ? { documentSlides: igSlides } : {}), text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
       const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
@@ -170,7 +171,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
             <input type="checkbox" disabled /><span className="w-2 h-2 rounded-full bg-[#1877f2]" aria-hidden="true" />
             <span className="flex-1 text-sm"><b className="block">Facebook</b><span className="text-xs text-gray-500">Bientôt disponible</span></span>
           </label>
-          {shown.includes("instagram") && <><p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Format Instagram</p><InstagramFormat format={igFormat} setFormat={setIgFormat} video={igVideo} setVideo={setIgVideo} showToast={showToast} /></>}
+          {shown.includes("instagram") && <><p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Format Instagram</p><InstagramFormat format={igFormat} setFormat={setIgFormat} video={igVideo} setVideo={setIgVideo} slides={igSlides} setSlides={setIgSlides} showToast={showToast} /></>}
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Image</p>
           {image?.url ? (
             <div className="space-y-2">
