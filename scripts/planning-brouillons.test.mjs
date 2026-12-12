@@ -12,3 +12,8 @@ test("calendrier : signale les brouillons sans date et propose le prochain post"
 test("calendrier : s'ouvre sur le prochain post si la semaine en cours est vide", () => {
   assert.match(cal, /const nx = evs\.find\(\(e\) => e\.date >= wk1\)/);
 });
+test("programmer depuis la création : la fermeture qui suit ne supprime pas le brouillon", () => {
+  assert.match(page, /const scheduledOkRef = useRef\(false\)/);
+  assert.match(page, /scheduledOkRef\.current = true;/);
+  assert.match(page, /if \(scheduleFromCreate && !justScheduled\) \{/);
+});

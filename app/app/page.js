@@ -21071,6 +21071,7 @@ export default function Home() {
   // { type: "saved"|"published"|"scheduled", draft?, postId?, when? }
   const [nextStep, setNextStep] = useState(null);
   const [scheduleFromCreate, setScheduleFromCreate] = useState(false);
+  const scheduledOkRef = useRef(false); // la programmation vient d'aboutir : la fermeture qui suit ne doit pas supprimer le brouillon
   const [form, setForm] = useState({
     type: "simple",
     theme: "",
@@ -23719,8 +23720,10 @@ export default function Home() {
           onIdea={() => setResultView(false)}
           onClose={() => {
             const closing = scheduleDraft;
+            const justScheduled = scheduledOkRef.current;
+            scheduledOkRef.current = false;
             setScheduleDraft(null);
-            if (scheduleFromCreate) {
+            if (scheduleFromCreate && !justScheduled) {
               setScheduleFromCreate(false);
               if (v2Shell) {
                 // Retour à la relecture : le post est toujours à l'écran ; le brouillon créé à l'instant est retiré (sinon un doublon à chaque retour)
@@ -23735,6 +23738,7 @@ export default function Home() {
             }
           }}
           onScheduled={(patch) => {
+            scheduledOkRef.current = true;
             setDrafts((d) => d.map((x) => (x.id === scheduleDraft.id ? { ...x, ...patch } : x)));
             if (scheduleFromCreate) {
               setScheduleFromCreate(false);
