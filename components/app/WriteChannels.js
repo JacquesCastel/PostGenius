@@ -5,6 +5,7 @@ import { POST_ANGLES } from "@/lib/postAngles";
 import { channelList } from "./DirectSchedule";
 import ChannelPreview from "./ChannelPreview";
 import IdeaSources from "./IdeaSources";
+import ReelStory from "./ReelStory";
 import { pollProblem } from "@/lib/postExtras";
 import { uploadImageFile } from "./uploadImage";
 import ChannelImage from "./ChannelImage";
@@ -169,6 +170,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
   }
   const len = (texts[current] ?? "").length;
   const ideaStage = stage === "idea";
+  if (stage === "reel") return <ReelStory instagram={instagram} showToast={showToast} onBack={() => setStage("idea")} onNext={onNext} onCreated={onCreated} />;
   const setCurText = (t) => setTexts((m) => ({ ...m, [current]: typeof t === "function" ? t(m[current] ?? "") : t }));
   const setCurExtras = (patch) => setExtras((m) => ({ ...m, [current]: { ...(m[current] ?? {}), ...patch } }));
   const review = cur && cur.kind === "linkedin" && (texts[current] ?? "").trim() && renderReview
@@ -190,7 +192,7 @@ export default function WriteChannels({ profile, linkedin, orgs, instagram, clie
         </div>
         {steps}
         <section className="app-card p-6 space-y-4" aria-label="Votre idée">
-          <IdeaSources idea={idea} setIdea={setIdea} source={source} setSource={setSource} language={profile?.postLanguage ?? ""} showToast={showToast} />
+          <IdeaSources idea={idea} setIdea={setIdea} source={source} setSource={setSource} language={profile?.postLanguage ?? ""} showToast={showToast} onOpenReel={instagram ? () => setStage("reel") : null} />
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">{source ? "Votre sujet, modifiable" : "Votre idée, en quelques mots"}</p>
           <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={4} maxLength={1500} placeholder="ex : La prospection sur LinkedIn, ou une consigne libre : « explique pourquoi les managers ne relaient pas le message »" data-testid="write-idea" className="w-full border border-gray-200 rounded-xl p-3.5 text-[15px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C2456F]" />
           <div data-testid="write-angles">

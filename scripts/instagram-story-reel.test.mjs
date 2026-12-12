@@ -92,3 +92,14 @@ test("story image : media_type STORIES, pas de légende, pas d'attente", async (
   assert.equal(c.caption, undefined);
   assert.ok(!calls.some((x) => x.url.includes("status_code")));
 });
+
+test("« Réel / Story » : sixième choix de l'idée, écran dédié relié à Programmer et à l'enregistrement direct", () => {
+  const idea = fs.readFileSync(new URL("../components/app/IdeaSources.js", import.meta.url), "utf8");
+  const write = fs.readFileSync(new URL("../components/app/WriteChannels.js", import.meta.url), "utf8");
+  const screen = fs.readFileSync(new URL("../components/app/ReelStory.js", import.meta.url), "utf8");
+  assert.match(idea, /\["reel", "Réel \/ Story"\]/);
+  assert.match(write, /onOpenReel=\{instagram \? \(\) => setStage\("reel"\) : null\}/);
+  assert.match(write, /stage === "reel"\) return <ReelStory/);
+  assert.match(screen, /igChannelKey\(format\)/);
+  assert.match(screen, /igFormat: format, igVideo: video/);
+});
