@@ -9,3 +9,6 @@ test("calendrier : signale les brouillons sans date et propose le prochain post"
   assert.match(cal, /data-testid="planning-jump"/);
   assert.match(page, /onGoDrafts=\{\(\) => \{ setPostsMode\("list"\); setListCol\("brouillon"\)/);
 });
+test("calendrier : s'ouvre sur le prochain post si la semaine en cours est vide", () => {
+  assert.match(cal, /const nx = evs\.find\(\(e\) => e\.date >= wk1\)/);
+});
