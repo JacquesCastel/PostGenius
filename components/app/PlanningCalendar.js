@@ -24,7 +24,16 @@ export function calendarEvents(drafts, chan = "all") {
 export default function PlanningCalendar({ drafts, onReschedule, onCreateAt, onGoCreate, onGoDirect, onGoBatch, onOpen, onGoDrafts }) {
   const [mode, setMode] = useState("week");
   const [chan, setChan] = useState("all");
-  const [anchor, setAnchor] = useState(() => new Date());
+  // À l'ouverture : la semaine en cours ; si elle est vide et qu'un post est prévu plus tard, on s'ouvre sur ce post (sinon un post programmé pour jeudi prochain reste invisible)
+  const [anchor, setAnchor] = useState(() => {
+    const now = new Date();
+    const wk0 = startOfWeek(now);
+    const wk1 = new Date(wk0.getFullYear(), wk0.getMonth(), wk0.getDate() + 7);
+    const evs = calendarEvents(drafts);
+    if (evs.some((e) => e.date >= wk0 && e.date < wk1)) return now;
+    const nx = evs.find((e) => e.date >= wk1);
+    return nx ? new Date(nx.date) : now;
+  });
   const [over, setOver] = useState(null);
   const today = new Date();
   const events = useMemo(() => calendarEvents(drafts, chan), [drafts, chan]);
