@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
 import ChannelPreview from "./ChannelPreview";
 import ChannelImage from "./ChannelImage";
+import { igChannelKey, igMediaOk } from "./InstagramFormat";
 
 // Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
 // Les canaux sont des pastilles ; chaque canal coché a son onglet et sa propre version du texte.
@@ -48,6 +49,8 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const [texts, setTexts] = useState(() => prefill?.texts ?? {});
   const [active, setActive] = useState(null);
   const [crops, setCrops] = useState(() => prefill?.crops ?? {}); // cadrage propre à un canal
+  const igFormat = prefill?.igFormat ?? "post"; // format Instagram choisi dans « Écrire » (post | story | réel)
+  const igVideo = prefill?.igVideo ?? null;
   const effImage = (k) => crops[k] || image?.url || null;
   const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
@@ -115,12 +118,12 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   // mode : "schedule" (date choisie), "now" (dans la minute), "draft"
   const submit = async (mode) => {
     if (!shown.length) { showToast?.("Choisissez au moins un canal."); return; }
-    if (needsImage && !shown.filter((k) => k === "instagram").every((k) => effImage(k))) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
+    if (needsImage && !shown.filter((k) => k === "instagram").every((k) => igMediaOk(igFormat, effImage(k), igVideo))) { showToast?.("Instagram exige une image : ajoutez-en une."); return; }
     const asDraft = mode === "draft";
     const base = mode === "now" ? new Date(Date.now() + 90 * 1000).toISOString() : asDraft ? null : stamp(shown[0]);
     setBusy(true);
     try {
-      const chans = shown.map((k) => ({ channel: k, text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
+      const chans = shown.map((k) => ({ channel: k === "instagram" ? igChannelKey(igFormat) : k, ...(k === "instagram" && igFormat !== "post" && igVideo?.url ? { videoUrl: igVideo.url } : {}), text: texts[k] ?? "", ...(crops[k] ? { imageUrl: crops[k] } : {}), ...(k !== "instagram" ? prefill?.extras?.[k] ?? {} : {}), ...(mode === "schedule" && perChannel ? { scheduledAt: stamp(k) } : {}) }));
       const body = { items: [{ channels: chans, imageUrl: image?.url ?? null, scheduledAt: mode === "schedule" && perChannel ? stamp(shown[0]) : base, asDraft, validate: mode === "now" ? false : validate }] };
       const res = await fetch("/api/drafts/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await readJson(res);
