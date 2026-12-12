@@ -23013,7 +23013,7 @@ export default function Home() {
         onClick={() => setShowTutorial(true)}
         title="Revoir le tutoriel"
         aria-label="Revoir le tutoriel"
-        className={`fixed ${v2Shell ? "bottom-24 md:bottom-5" : "bottom-5"} left-5 z-40 w-11 h-11 rounded-full bg-white border border-gray-200 shadow-lg text-[#ff5a5f] hover:bg-[#fff1f1] font-extrabold text-lg flex items-center justify-center`}
+        className={`fixed ${v2Shell ? "bottom-24 md:bottom-5 right-3 md:right-auto w-9 h-9 md:w-11 md:h-11" : "bottom-5 w-11 h-11"} md:left-5 ${v2Shell ? "" : "left-5"} z-40 rounded-full bg-white border border-gray-200 shadow-lg text-[#ff5a5f] hover:bg-[#fff1f1] font-extrabold text-lg flex items-center justify-center`}
       >
         ?
       </button>
@@ -25496,15 +25496,14 @@ export default function Home() {
 
           {/* Barre d'options — le profil sélectionné filtre aussi la liste ci-dessous
               (ce select fixe aussi le compte utilisé par les actions rapides "Publier") */}
-          <div className="flex items-center justify-end mb-4 flex-wrap gap-3">
+          <div className="flex items-center sm:justify-end mb-3 sm:mb-4 flex-wrap gap-2 sm:gap-3">
             {/* Le sélecteur reste visible même si une connexion LinkedIn a expiré : sans lui, les posts d'une page (programmés compris) deviennent introuvables */}
             {(linkedin.connected || linkedin.orgConnected || orgs.length > 0 || orphanTargets.length > 0) && (
-              <label className="flex items-center gap-2 text-sm text-gray-600 flex-wrap">
-                Publier en tant que :
+              <label className="flex items-center gap-2 text-sm text-gray-600 flex-wrap w-full sm:w-auto"><span className="hidden sm:inline">Publier en tant que :</span><span className="sm:hidden text-xs">Compte :</span>
                 <select
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
-                  className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-full"
+                  className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-full flex-1 min-w-0 sm:flex-none"
                 >
                   {!linkedin.clientSpace && <option value="person">Profil personnel{linkedin.name ? ` (${linkedin.name})` : ""}{!linkedin.connected ? " (non connecté)" : ""} · {targetCounts.person ?? 0} post{(targetCounts.person ?? 0) > 1 ? "s" : ""}</option>}
                   {orgs.map((o) => (
@@ -25547,14 +25546,14 @@ export default function Home() {
                 onChange={(e) => setPostSearch(e.target.value)}
                 placeholder="Rechercher dans vos posts…"
                 aria-label="Rechercher dans vos posts"
-                className="flex-1 min-w-[12rem] border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
+                className="flex-1 min-w-[8rem] sm:min-w-[12rem] border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
               />
               {campaignOptions.length > 0 && (
                 <select
                   value={postCampaign}
                   onChange={(e) => setPostCampaign(e.target.value)}
                   aria-label="Filtrer par campagne"
-                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-full"
+                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] max-w-[45%] sm:max-w-full"
                 >
                   <option value="all">Toutes les campagnes</option>
                   {campaignOptions.map(([id, name]) => (

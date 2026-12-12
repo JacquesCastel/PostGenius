@@ -135,9 +135,9 @@ export function PostsToolbarV2({ mode, onMode, tabs, active, onTab, onEngage }) 
   return (
     <div className="mb-5 space-y-4" data-testid="posts-toolbar">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1 min-w-[16rem]">
+        <div className="flex-1 min-w-[min(16rem,100%)]">
           <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#C2456F] mb-2">Mes posts</p>
-          <h1 className="font-display text-[2.25rem] leading-[1.1]">Tout ce que vous avez <em className="text-[#C2456F]">écrit.</em></h1>
+          <h1 className="font-display text-[1.75rem] sm:text-[2.25rem] leading-[1.1]">Tout ce que vous avez <em className="text-[#C2456F]">écrit.</em></h1>
         </div>
         <div role="group" aria-label="Affichage des posts" className="flex gap-2">
           {[["list", "Liste"], ["calendar", "Calendrier"], ["board", "Tableau"]].map(([k, l]) => (
@@ -145,13 +145,14 @@ export function PostsToolbarV2({ mode, onMode, tabs, active, onTab, onEngage }) 
           ))}
         </div>
       </div>
-      <div role="tablist" aria-label="État des posts" className="flex flex-wrap gap-2">
+      {/* Téléphone : une seule rangée qui défile (au lieu de 4 lignes de pastilles) ; écran large : retour à la ligne */}
+      <div role="tablist" aria-label="État des posts" className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible -mx-6 px-6 sm:mx-0 sm:px-0 pb-1 sm:pb-0">
         {mode === "list" && tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onTab(t.id)} data-testid={`posts-tab-${t.id}`} className={`app-tab ${active === t.id ? "app-tab-on" : ""}`}>
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onTab(t.id)} data-testid={`posts-tab-${t.id}`} className={`app-tab shrink-0 whitespace-nowrap ${active === t.id ? "app-tab-on" : ""}`}>
             {t.title} <span className="text-xs font-medium text-gray-500">{t.count}</span>
           </button>
         ))}
-        <button type="button" role="tab" aria-selected="false" onClick={onEngage} data-testid="posts-tab-engage" className="app-tab">Réponses à traiter</button>
+        <button type="button" role="tab" aria-selected="false" onClick={onEngage} data-testid="posts-tab-engage" className="app-tab shrink-0 whitespace-nowrap">Réponses à traiter</button>
       </div>
     </div>
   );
