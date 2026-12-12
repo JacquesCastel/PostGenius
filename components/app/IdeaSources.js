@@ -5,7 +5,7 @@ import VoiceRecorder from "@/components/VoiceRecorder";
 // Première étape de « Écrire un post » : d'où vient l'idée ? Un onglet par origine, sur le même écran :
 // texte libre, lien, document, dictée, vidéo ou audio. Chaque origine donne un sujet (modifiable) et, sauf le texte libre,
 // une matière lue (source) dont s'appuie la rédaction.
-const TABS = [["free", "Texte libre"], ["link", "Lien"], ["file", "Document"], ["voice", "Dictée"], ["media", "Vidéo ou audio"]];
+const TABS = [["free", "Texte libre"], ["link", "Lien"], ["file", "Document"], ["voice", "Dictée"], ["media", "Vidéo ou audio"], ["reel", "Réel / Story"]];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function api(path, init) {
   const res = await fetch(path, init);
@@ -15,7 +15,7 @@ async function api(path, init) {
   return d;
 }
 
-export default function IdeaSources({ idea, setIdea, source, setSource, language = "", showToast }) {
+export default function IdeaSources({ idea, setIdea, source, setSource, language = "", showToast, onOpenReel = null }) {
   const [tab, setTab] = useState("free");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState(null);
@@ -95,8 +95,8 @@ export default function IdeaSources({ idea, setIdea, source, setSource, language
   return (
     <div data-testid="idea-sources">
       <div className="flex flex-nowrap overflow-x-auto gap-1 border-b border-gray-200 mb-4" role="tablist" aria-label="Origine de l'idée">
-        {TABS.map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setError(null); }} data-testid={`idea-tab-${k}`} className={`px-4 py-2 text-sm whitespace-nowrap shrink-0 border-b-2 -mb-px ${tab === k ? "border-[#C2456F] text-[#9E3157] font-semibold" : "border-transparent text-gray-500 hover:text-gray-800"}`}>{l}</button>
+        {TABS.filter(([k]) => k !== "reel" || onOpenReel).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { if (k === "reel") { onOpenReel?.(); return; } setTab(k); setError(null); }} data-testid={`idea-tab-${k}`} className={`px-4 py-2 text-sm whitespace-nowrap shrink-0 border-b-2 -mb-px ${tab === k ? "border-[#C2456F] text-[#9E3157] font-semibold" : "border-transparent text-gray-500 hover:text-gray-800"}`}>{l}</button>
         ))}
       </div>
       {tab === "link" && (

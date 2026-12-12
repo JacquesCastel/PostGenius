@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageFile } from "./uploadImage";
 import ChannelPreview from "./ChannelPreview";
 import ChannelImage from "./ChannelImage";
-import { igChannelKey, igMediaOk } from "./InstagramFormat";
+import InstagramFormat, { igChannelKey, igMediaOk } from "./InstagramFormat";
 
 // Programmer un post déjà rédigé, sans passer par la création : canaux, texte par canal, image, moment.
 // Les canaux sont des pastilles ; chaque canal coché a son onglet et sa propre version du texte.
@@ -49,8 +49,8 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
   const [texts, setTexts] = useState(() => prefill?.texts ?? {});
   const [active, setActive] = useState(null);
   const [crops, setCrops] = useState(() => prefill?.crops ?? {}); // cadrage propre à un canal
-  const igFormat = prefill?.igFormat ?? "post"; // format Instagram choisi dans « Écrire » (post | story | réel)
-  const igVideo = prefill?.igVideo ?? null;
+  const [igFormat, setIgFormat] = useState(() => prefill?.igFormat ?? "post"); // format Instagram : post | story | réel
+  const [igVideo, setIgVideo] = useState(() => prefill?.igVideo ?? null);
   const effImage = (k) => crops[k] || image?.url || null;
   const [image, setImage] = useState(() => prefill?.image ?? null); // { url } : adresse enregistrée par l'application
   const [uploading, setUploading] = useState(false);
@@ -170,6 +170,7 @@ export default function DirectSchedule({ initialDate = null, prefill = null, lin
             <input type="checkbox" disabled /><span className="w-2 h-2 rounded-full bg-[#1877f2]" aria-hidden="true" />
             <span className="flex-1 text-sm"><b className="block">Facebook</b><span className="text-xs text-gray-500">Bientôt disponible</span></span>
           </label>
+          {shown.includes("instagram") && <><p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Format Instagram</p><InstagramFormat format={igFormat} setFormat={setIgFormat} video={igVideo} setVideo={setIgVideo} showToast={showToast} /></>}
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Image</p>
           {image?.url ? (
             <div className="space-y-2">
