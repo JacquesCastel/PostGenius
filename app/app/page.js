@@ -7,7 +7,7 @@ import { figuresToCheck } from "@/lib/figureCheck";
 import { maturityName } from "@/lib/measures";
 import { adviceFor, isTentative, actionLabel } from "@/lib/coachAdvice";
 import { checkConsignes, CONSIGNES_CHECKED } from "@/lib/consigneRules";
-import { useState, useEffect, useRef, createContext, useContext, useMemo, Fragment } from "react";
+import { useState, useEffect, useRef, createContext, useContext, useMemo, Fragment, isValidElement, cloneElement } from "react";
 import { NotificationBell, AgencyPlanning } from "@/components/AgencyExtras";
 import {
   Sparkles, FileText, Layers, Video, Copy, Check, Trash2, Send,
@@ -11151,7 +11151,7 @@ function RecoCarousel({ recos, onGenerate, onIgnore, actingId, showFilters = tru
 
 // Tableau de bord : « Que publier aujourd'hui ? » = le prompt d'échange avec le copilote, puis le
 // slider de propositions. Filtres, réglages et suivi restent dans l'espace Copilote IA.
-function RecoToday({ v2 = false, onGenerate, onGoCopilot, onGoVoice, showToast, profile, onProfileSaved }) {
+function RecoToday({ v2 = false, wide = false, onGenerate, onGoCopilot, onGoVoice, showToast, profile, onProfileSaved }) {
   const [voiceOk, setVoiceOk] = useState(false);
   useEffect(() => { setVoiceOk(canRecordVoice()); }, []);
   const { recos, loading, refreshing, error, actingId, load, respond, updateReco, highlightId } = useRecommendations(showToast);
@@ -11171,9 +11171,9 @@ function RecoToday({ v2 = false, onGenerate, onGoCopilot, onGoVoice, showToast, 
         ) : !recos?.length ? (
           <p className="text-sm text-gray-500 py-4">Aucune idée pour l&apos;instant. <button type="button" onClick={() => load(true)} className="font-semibold text-[#9e3157] hover:underline">Réessayer</button></p>
         ) : (
-          <div className="mt-2">
-            {recos.slice(0, 3).map((r, i) => (
-              <div key={r.id} data-testid="reco-row" className={`flex items-start gap-3 py-4 ${i ? "border-t border-[#a88692]/20" : ""}`}>
+          <div className={wide ? "mt-2 grid md:grid-cols-2 gap-x-8" : "mt-2"} data-testid={wide ? "reco-wide" : undefined}>
+            {recos.slice(0, wide ? 4 : 3).map((r, i) => (
+              <div key={r.id} data-testid="reco-row" className={`flex items-start gap-3 py-4 ${wide ? "border-t border-[#a88692]/20" : i ? "border-t border-[#a88692]/20" : ""}`}>
                 {r.pillar?.name ? <span className="shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F6E3E0] text-[#7A2342] max-w-[9rem] truncate">{r.pillar.name}</span> : null}
                 <div className="flex-1 min-w-0 text-[15px] leading-snug">
                   <p className="font-semibold">{r.topic}</p>
@@ -12722,6 +12722,7 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
     ...(ns?.steps ?? []).slice(0, 3).map((st) => ({ key: st.id, label: st.title, go: () => goNextStep(st, { onGoCreate, onGoProfileField, onGoView }) })),
     { key: "share", label: "Partager un lien vers Vercéa", go: () => onGoView?.("share") },
   ];
+  const sideEmpty = v2 && !(canCampaigns && live.length > 0) && (startHidden || startItems.length <= 1); // colonne de droite vide : les idées prennent toute la largeur
   // Nouvelle application : « les choses pour aujourd'hui », dans l'ordre d'urgence ; sans rien d'urgent, on garde l'invitation habituelle
   const todoItems = [
     ...errors.slice(0, 1).map((d) => ({ key: `e-${d.id}`, title: `Une publication a échoué : « ${d.theme || "Post"} »`, text: d.publishError || "Voyez le détail dans Mes posts.", label: "Voir l'échec", go: onGoHistory, primary: true })),
@@ -12935,10 +12936,11 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
         </div>
       )}
       {v2 && weekBlock}
-      <div className={v2 ? "grid lg:grid-cols-[1.35fr_1fr] gap-6 items-start" : "space-y-4"}>
-      <div className="min-w-0" data-testid="dash-ideas">{ideas}</div>
+      {/* Sans campagne en cours ni « Pour bien démarrer », la colonne de droite serait vide : les idées passent sur toute la largeur, en deux colonnes */}
+      <div className={v2 ? (sideEmpty ? "grid gap-6" : "grid lg:grid-cols-[1.35fr_1fr] gap-6 items-start") : "space-y-4"}>
+      <div className="min-w-0" data-testid="dash-ideas">{sideEmpty && isValidElement(ideas) ? cloneElement(ideas, { wide: true }) : ideas}</div>
 
-      <div className={v2 ? "flex flex-col gap-6 min-w-0" : "grid md:grid-cols-2 md:[&>*:only-child]:col-span-2 gap-3.5 items-start"}>
+      {!sideEmpty && <div className={v2 ? "flex flex-col gap-6 min-w-0" : "grid md:grid-cols-2 md:[&>*:only-child]:col-span-2 gap-3.5 items-start"}>
         <div className={v2 ? "flex flex-col gap-6" : "contents"}>
           {canCampaigns && live.length > 0 && (
             <div className={card} data-testid="dash-campaigns">
@@ -12966,7 +12968,7 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
             </div>
           )}
         </div>
-      </div>
+      </div>}
       </div>
       </div>
       )}
