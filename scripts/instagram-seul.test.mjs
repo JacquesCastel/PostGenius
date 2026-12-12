@@ -54,7 +54,7 @@ test("Instagram seulement : le texte généré est réécrit en légende Instagr
   assert.match(s, /target === "instagram" && data\.text[\s\S]{0,400}\/api\/networks\/adapt/);
   assert.match(s, /const ensureInstagramVersion/);
   assert.match(s, /if \(!\(await ensureInstagramVersion\(d\)\)\) return;/);
-  assert.match(r("app/api/networks/adapt/route.js"), /text \} = await req\.json/);
+  assert.match(r("app/api/networks/adapt/route.js"), /text, format, brief \} = await req\.json/);
 });
 
 test("Instagram : la publication vise le compte du jeton (« me »), pas l'identifiant mémorisé à la connexion", () => {
