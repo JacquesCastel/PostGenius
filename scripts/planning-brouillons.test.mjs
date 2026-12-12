@@ -17,3 +17,6 @@ test("programmer depuis la création : la fermeture qui suit ne supprime pas le 
   assert.match(page, /scheduledOkRef\.current = true;/);
   assert.match(page, /if \(scheduleFromCreate && !justScheduled\) \{/);
 });
+test("après une programmation, la liste des posts est relue côté serveur", () => {
+  assert.match(page, /scheduledOkRef\.current = true;[\s\S]{0,300}fetch\("\/api\/drafts"\)/);
+});
