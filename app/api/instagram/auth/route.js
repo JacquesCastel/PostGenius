@@ -37,7 +37,7 @@ export async function GET(req) {
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
   // Scopes Instagram Login (Business Login for Instagram)
-  url.searchParams.set("scope", "instagram_business_basic,instagram_business_content_publish");
+  url.searchParams.set("scope", "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights");
   url.searchParams.set("response_type", "code");
 
   const finalUrl = url.toString();

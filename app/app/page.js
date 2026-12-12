@@ -18808,6 +18808,27 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 </a>
               )}
             </div>
+            {instagram && (
+              <div className="px-5 pb-5 flex items-center justify-between gap-3 flex-wrap" data-testid="instagram-delete-data">
+                <p className="text-xs text-gray-400 max-w-xl">Efface la connexion Instagram et ce que Vercéa en conserve{clientName ? " pour ce client" : ""} : jeton, profil, identifiants et mesures des publications. Vos textes de posts restent.</p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm("Supprimer toutes les données Instagram conservées par Vercéa" + (clientName ? ` pour ${clientName}` : "") + " ? Cette action est définitive : il faudra reconnecter Instagram pour publier.")) return;
+                    try {
+                      const res = await fetch("/api/instagram/delete-data", { method: "POST" });
+                      if (!res.ok) throw new Error();
+                      window.location.reload();
+                    } catch {
+                      window.alert("La suppression a échoué. Réessayez, ou écrivez-nous.");
+                    }
+                  }}
+                  className="text-xs border border-gray-200 hover:border-red-400 hover:text-red-600 text-gray-700 px-3 py-1.5 rounded-xl shrink-0"
+                >
+                  Supprimer mes données Instagram
+                </button>
+              </div>
+            )}
             <FacebookConnectionRow />
           </div>
         </div>
