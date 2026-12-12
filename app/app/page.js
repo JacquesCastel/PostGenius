@@ -1419,6 +1419,18 @@ function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = n
     publié: "bg-green-500",
   };
 
+  // Calendrier vide sur la période affichée : on propose d'aller droit au prochain post prévu (ou au dernier publié)
+  const nowTs = Date.now();
+  const upcoming = events.filter((e) => e.date.getTime() >= nowTs).sort((x, y) => x.date - y.date)[0];
+  const lastPast = events.filter((e) => e.date.getTime() < nowTs).sort((x, y) => y.date - x.date)[0];
+  const jumpTo = upcoming || lastPast || null;
+  const goToEvent = () => {
+    if (!jumpTo) return;
+    const d = new Date(jumpTo.date);
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+    const ws = new Date(d); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7)); setWeekStart(ws);
+  };
+
   // Agenda mobile : liste chronologique des jours du mois qui ont au moins un événement
   const agendaDays = cells
     .filter((d) => week || d.getMonth() === month.getMonth())
@@ -1466,7 +1478,14 @@ function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = n
       {/* Agenda liste — affichage mobile, plus lisible qu'une grille 7 colonnes sur petit écran */}
       <div className="md:hidden space-y-1.5">
         {agendaDays.length === 0 ? (
-          <p className="text-xs text-gray-400 text-center py-6">{week ? "Aucune publication cette semaine" : "Aucune publication ce mois-ci"}</p>
+          <div className="text-center py-6" data-testid="calendar-empty">
+            <p className="text-xs text-gray-400">{week ? "Aucune publication cette semaine" : "Aucune publication ce mois-ci"}</p>
+            {jumpTo && (
+              <button type="button" onClick={goToEvent} data-testid="calendar-jump" className="mt-3 text-xs font-semibold text-[#9E3157] border border-[#C2456F]/40 rounded-full px-4 py-2 hover:bg-[#fbeef2]">
+                {upcoming ? "Voir le prochain post prévu" : "Voir le dernier post"} · {jumpTo.date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
+              </button>
+            )}
+          </div>
         ) : (
           agendaDays.map(({ date, dayEvents }, i) => (
             <div key={i} className="flex gap-3 border border-gray-100 rounded-xl p-2">
@@ -1577,10 +1596,10 @@ function CalendarMonth({ drafts, onReschedule, onCreateAt = null, onGoCreate = n
         )}
       </div>
       {(onGoCreate || onGoDirect || onGoBatch) && (
-        <div className="flex gap-2 flex-wrap mt-3 pt-3 border-t border-gray-100" data-testid="calendar-entries">
-          {onGoCreate && <button type="button" onClick={onGoCreate} data-testid="calendar-go-create" className="bg-[#C2456F] hover:bg-[#9E3157] text-white text-xs font-semibold rounded-full px-4 py-2">Écrire avec l&apos;IA</button>}
-          {onGoDirect && <button type="button" onClick={onGoDirect} data-testid="calendar-go-direct" className="border border-[#C2456F] text-[#9E3157] text-xs font-semibold rounded-full px-4 py-2">Programmer directement</button>}
-          {onGoBatch && <button type="button" onClick={onGoBatch} data-testid="calendar-go-batch" className="border border-gray-300 text-gray-700 text-xs font-semibold rounded-full px-4 py-2">Importer en lot</button>}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100" data-testid="calendar-entries">
+          {onGoCreate && <button type="button" onClick={onGoCreate} data-testid="calendar-go-create" className="col-span-2 sm:col-span-1 bg-[#C2456F] hover:bg-[#9E3157] text-white text-xs font-semibold rounded-full px-4 py-2.5 sm:py-2">Écrire avec l&apos;IA</button>}
+          {onGoDirect && <button type="button" onClick={onGoDirect} data-testid="calendar-go-direct" className="border border-[#C2456F] text-[#9E3157] text-xs font-semibold rounded-full px-3 sm:px-4 py-2">Programmer directement</button>}
+          {onGoBatch && <button type="button" onClick={onGoBatch} data-testid="calendar-go-batch" className="border border-gray-300 text-gray-700 text-xs font-semibold rounded-full px-3 sm:px-4 py-2">Importer en lot</button>}
         </div>
       )}
     </div>

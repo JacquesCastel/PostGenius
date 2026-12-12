@@ -30,3 +30,9 @@ test("Mes posts sur téléphone : onglets d'état sur une rangée qui défile, t
   assert.match(page, /flex-1 min-w-0 sm:flex-none sm:max-w-full/);
   assert.match(page, /flex flex-wrap items-center justify-center gap-x-3 gap-y-2 min-w-0 flex-1/);
 });
+
+test("Calendrier vide : un bouton mène au prochain post prévu, et les trois actions s'alignent sur téléphone", () => {
+  assert.match(page, /data-testid="calendar-jump"/);
+  assert.match(page, /const goToEvent = \(\) => \{[\s\S]*?setMonth\(new Date\(d\.getFullYear\(\), d\.getMonth\(\), 1\)\)/);
+  assert.match(page, /grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100" data-testid="calendar-entries"/);
+});
