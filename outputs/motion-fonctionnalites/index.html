@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vercéa, toutes les fonctionnalités</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: normal; src: url(fonts/fraunces-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: italic; src: url(fonts/fraunces-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; src: url(fonts/fraunces-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 700; font-style: italic; src: url(fonts/fraunces-latin-700-italic.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; src: url(fonts/dm-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 700; src: url(fonts/dm-sans-latin-700-normal.woff2) format("woff2"); }
+:root { --bg1: #fbf3f0; --bg2: #f8e7e4; --ink: #2a1b2e; --muted: #6b5a70; --rose: #c2456f; --rose-d: #9e3157; --rose-l: #f6e3e0; --sage: #dce9df; --sage-d: #1f4030; --amber: #fcf0d6; --amber-d: #7a4b05; --card: #fffcfb; }
+html, body { margin: 0; background: #1a1220; }
+#stage { width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: "DM Sans", system-ui, sans-serif; color: var(--ink); background: linear-gradient(135deg, var(--bg1), var(--bg2) 60%, #f3e4ea); transform-origin: 0 0; }
+.abs { position: absolute; }
+.serif { font-family: "Fraunces", Georgia, serif; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// Motion design « toutes les fonctionnalités » : toute l'image est une fonction pure du temps t (secondes).
+// Lecture : ouvrir cette page (boucle). Rendu en vidéo : render-video.mjs (temps piloté image par image).
+const W = 1920, H = 1080;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const seg = (t, a, d) => clamp((t - a) / d);
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eb = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const typed = (s, p) => s.slice(0, Math.floor(s.length * clamp(p)));
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+// Apparition : monte et se fond, avec léger rebond
+const pop = (lt, at, d = 0.55) => { const p = eb(seg(lt, at, d)); const o = eo(seg(lt, at, d * 0.7)); return `opacity:${o};transform:translateY(${(1 - p) * 28}px) scale(${0.96 + 0.04 * p});`; };
+
+const pill = (txt, bg, fg, extra = "") => `<span style="display:inline-block;padding:8px 18px;border-radius:999px;background:${bg};color:${fg};font-weight:700;font-size:24px;${extra}">${txt}</span>`;
+const row = (inner, style = "") => `<div style="display:flex;align-items:center;gap:18px;${style}">${inner}</div>`;
+const ctitle = (txt) => `<div style="font-weight:700;font-size:24px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:26px">${txt}</div>`;
+
+// ---------- Scènes : { dur, kicker, h: [avant, accent, après], sub, card(lt) } ----------
+const SCENES = [
+  { dur: 4.5, intro: true },
+  { dur: 6.5, kicker: "Votre ligne éditoriale", h: ["Une ligne", "et des piliers", ""], sub: "Vous posez votre ligne éditoriale et vos piliers de contenu. Les idées et les textes s'y tiennent, et l'équilibre est suivi.",
+    card: (lt) => { const pil = [["Expertise", 30], ["Pédagogie", 26], ["Opinion", 20], ["Cas client", 14], ["Coulisses", 10]];
+      return `${ctitle("Votre ligne éditoriale")}
+      <div style="border:2px solid #efdfe0;border-radius:24px;padding:26px 30px;background:#fff;font-size:30px;line-height:1.4;min-height:112px;margin-bottom:36px"><span>${esc(typed("Direct et concret. Nous défendons une idée simple : on écrit avant de produire.", seg(lt, 0.4, 2.2)))}</span><span style="opacity:${Math.floor(lt * 2) % 2};color:var(--rose)">|</span></div>
+      ${ctitle("Vos piliers · répartition du mois")}
+      ${pil.map(([n, v], i) => `<div style="display:flex;align-items:center;gap:18px;margin-bottom:16px;${pop(lt, 1.6 + i * 0.25)}"><span style="width:170px;font-size:26px;font-weight:500">${n}</span><div style="flex:1;height:20px;border-radius:10px;background:#f3e9e8"><div style="height:20px;border-radius:10px;background:${i === 4 ? "#e9b3c4" : "var(--rose)"};width:${v * 2.6 * eo(seg(lt, 1.9 + i * 0.25, 1.0))}%"></div></div><span style="width:92px;text-align:right;white-space:nowrap;font-weight:700;color:var(--rose-d);font-size:26px">${Math.round(v * eo(seg(lt, 1.9 + i * 0.25, 1.0)))} %</span></div>`).join("")}
+      <div style="margin-top:24px;${pop(lt, 4.0)}">${pill("Le copilote rééquilibre vos piliers", "var(--sage)", "var(--sage-d)")}</div>`; } },
+  { dur: 7, kicker: "Votre point de vue", h: ["Le même sujet,", "votre point de vue", ""], sub: "Chaque post part d'un angle que vous choisissez : expertise, prise de position, retour d'expérience.",
+    card: (lt) => { const ang = [["Expertise métier", "Côté terrain, cette règle change surtout une chose : le moment où l'on contrôle."], ["Prise de position", "Je le dis sans détour : on a trop longtemps traité ce sujet comme une affaire de comptable."], ["Retour d'expérience", "Chez un client, tout a basculé le jour où nous l'avons testé sur un seul service."]];
+      return `${ctitle("Un sujet · trois angles")}
+      ${ang.map(([n, tx], i) => `<div style="${pop(lt, 0.4 + i * 1.0)};border:2px solid #efdfe0;border-radius:24px;padding:22px 28px;background:#fff;margin-bottom:18px"><div style="margin-bottom:10px">${pill(n, "var(--rose-l)", "var(--rose-d)", "font-size:21px;padding:6px 16px")}</div><div style="font-size:28px;line-height:1.38;min-height:76px">${esc(typed(tx, seg(lt, 0.7 + i * 1.0, 1.8)))}</div></div>`).join("")}
+      <div style="${pop(lt, 4.2)};display:flex;align-items:center;gap:16px;background:var(--amber);border-radius:18px;padding:16px 24px"><span style="font-size:25px;color:var(--amber-d)">Sans profil ni angle : « Ce sujet est important pour les entreprises… »</span></div>`; } },
+  { dur: 6, kicker: "Votre voix", h: ["Des posts qui", "vous ressemblent", ""], sub: "Un profil de rédaction, une base de connaissances : le texte reprend votre façon de dire, avec vos propres sources.",
+    card: (lt) => `${ctitle("Votre profil de rédaction")}
+      <div style="display:flex;flex-wrap:wrap;gap:14px">${["Direct", "Concret", "Sans jargon", "Phrases courtes", "Une anecdote par post"].map((s, i) => `<span style="${pop(lt, 0.4 + i * 0.25)}">${pill(s, "var(--rose-l)", "var(--rose-d)")}</span>`).join("")}</div>
+      <div style="margin:44px 0 22px;font-weight:700;font-size:24px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);${pop(lt, 1.7)}">Base de connaissances · 3 sources</div>
+      ${["Plaquette 2026.pdf", "Article de blog : conformité", "Notes d'entretien client"].map((s, i) => `<div style="${pop(lt, 2.0 + i * 0.45)}">${row(`<span style="width:44px;height:44px;border-radius:50%;background:var(--sage);color:var(--sage-d);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px">✓</span><span style="font-size:32px;font-weight:500">${s}</span>`, "padding:14px 0;border-top:1px solid #efdfe0")}</div>`).join("")}` },
+  { dur: 6, kicker: "Les idées", h: ["Ne plus rester devant", "la page blanche", ""], sub: "Le copilote propose des idées issues de votre stratégie. Vous pouvez aussi les dicter.",
+    card: (lt) => `${ctitle("Idées du copilote")}
+      ${[["Pédagogie", "Le rôle de la stratégie éditoriale avant toute production"], ["Opinion", "La communication interne, angle mort de la cohérence"], ["Retour d'expérience", "Ce que nous avons appris de notre premier salon"]].map(([tag, ti], i) => `<div style="${pop(lt, 0.4 + i * 0.5)}">${row(`${pill(tag, "var(--rose-l)", "var(--rose-d)", "font-size:21px;min-width:130px;text-align:center")}<span style="flex:1;font-size:30px;line-height:1.25;font-weight:500">${ti}</span><span style="color:var(--rose-d);font-weight:700;font-size:26px">Écrire</span>`, "padding:22px 0;border-top:1px solid #efdfe0")}</div>`).join("")}
+      <div style="margin-top:34px;display:flex;align-items:center;gap:22px;${pop(lt, 2.2)}"><span style="width:84px;height:84px;border-radius:50%;background:var(--rose);display:flex;align-items:center;justify-content:center;color:#fff;font-size:38px">🎙</span><span style="display:flex;align-items:center;gap:7px;height:84px">${Array.from({ length: 26 }, (_, i) => `<span style="width:9px;border-radius:5px;background:var(--rose);height:${14 + 56 * Math.abs(Math.sin(lt * 5 + i * 0.7)) * seg(lt, 2.4, 0.4)}px"></span>`).join("")}</span><span style="font-size:26px;color:var(--muted)">Dicter une idée</span></div>` },
+  { dur: 6, kicker: "Le point de départ", h: ["Partez de", "n'importe quoi", ""], sub: "Un texte libre, un lien, un document, une dictée, une vidéo ou un audio, ou directement un réel ou une story.",
+    card: (lt) => { const tabs = ["Texte libre", "Lien", "Document", "Dictée", "Vidéo ou audio", "Réel / Story"]; const a = Math.min(5, Math.floor(Math.max(0, lt - 0.6) / 0.85)); const body = ["Mon idée en quelques mots…", "https://exemple.fr/article-sur-la-conformite", "Plaquette 2026.pdf · 12 pages", "🎙 « Alors, ce que je voulais dire… »", "Webinaire-mars.mp4 · transcription en cours", "Vidéo verticale 9:16 · légende à écrire"][a];
+      return `${ctitle("De quoi voulez-vous parler ?")}
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:34px">${tabs.map((s, i) => `<span style="${pop(lt, 0.2 + i * 0.08, 0.4)}">${pill(s, i === a ? "var(--rose)" : "#f3e9e8", i === a ? "#fff" : "var(--muted)")}</span>`).join("")}</div>
+      <div style="border:2px solid #efdfe0;border-radius:24px;padding:34px;min-height:230px;font-size:34px;line-height:1.4;background:#fff"><span>${esc(typed(body, seg(lt - 0.6 - a * 0.85, 0, 0.7)))}</span><span style="opacity:${Math.floor(lt * 2) % 2};color:var(--rose)">|</span></div>
+      <div style="margin-top:30px;${pop(lt, 1.2)}">${pill("Angle : pédagogique", "var(--sage)", "var(--sage-d)")} ${pill("Canaux : LinkedIn", "var(--rose-l)", "var(--rose-d)")}</div>`; } },
+  { dur: 7, kicker: "Un texte par canal", h: ["Chaque canal reçoit", "sa propre version", ""], sub: "LinkedIn en « je » ou en « nous », Instagram avec une légende courte : un post, une story ou un réel.",
+    card: (lt) => { const mk = (i, label, color, txt, at) => `<div style="${pop(lt, at)};border:2px solid #efdfe0;border-radius:24px;padding:24px 28px;background:#fff;margin-bottom:22px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:12px"><span style="width:16px;height:16px;border-radius:50%;background:${color}"></span><b style="font-size:26px">${label}</b></div><div style="font-size:27px;line-height:1.4;min-height:114px">${esc(typed(txt, seg(lt, at + 0.3, 2.4)))}</div></div>`;
+      return `${mk(0, "LinkedIn · mon profil", "#0a66c2", "Hier, un client m'a demandé pourquoi nous écrivons avant de produire. Ma réponse tient en trois phrases, et la première change tout.", 0.3)}${mk(1, "LinkedIn · page de l'entreprise", "#0a66c2", "Nous avons posé la plateforme éditoriale avant le premier contenu. Voici ce que cela a changé pour l'équipe.", 1.4)}
+      <div style="${pop(lt, 2.5)};border:2px solid #efdfe0;border-radius:24px;padding:24px 28px;background:#fff"><div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><span style="width:16px;height:16px;border-radius:50%;background:#dd2a7b"></span><b style="font-size:26px">Instagram</b><span style="flex:1"></span>${["Post", "Story", "Réel"].map((s, i) => pill(s, i === Math.min(2, Math.floor(Math.max(0, lt - 3.4) / 1.0)) ? "var(--rose)" : "#f3e9e8", i === Math.min(2, Math.floor(Math.max(0, lt - 3.4) / 1.0)) ? "#fff" : "var(--muted)", "font-size:21px;padding:6px 16px")).join(" ")}</div><div style="font-size:27px;line-height:1.4">${esc(typed("Écrire avant de produire : le détail en 3 idées simples. #communication", seg(lt, 3.0, 2.2)))}</div><div style="margin-top:14px;font-size:20px;color:var(--muted)">Instagram : en cours d'ouverture</div></div>`; } },
+  { dur: 6.5, kicker: "La relecture", h: ["Relire avec", "des garde-fous", ""], sub: "Le contrôle de forme note le texte et propose une réécriture. Les chiffres qui ne figurent pas dans vos sources sont signalés.",
+    card: (lt) => `${ctitle("Contrôle de forme")}
+      ${[["Accroche", 92], ["Clarté", 84], ["Longueur", 76], ["Appel à l'échange", 64]].map(([n, v], i) => `<div style="margin-bottom:22px;${pop(lt, 0.3 + i * 0.25)}"><div style="display:flex;justify-content:space-between;font-size:26px;font-weight:500;margin-bottom:8px"><span>${n}</span><span style="color:var(--rose-d);font-weight:700">${Math.round(v * eo(seg(lt, 0.6 + i * 0.25, 1.0)))}</span></div><div style="height:16px;border-radius:8px;background:#f3e9e8"><div style="height:16px;border-radius:8px;background:var(--rose);width:${v * eo(seg(lt, 0.6 + i * 0.25, 1.0))}%"></div></div></div>`).join("")}
+      <div style="margin:36px 0 18px;font-weight:700;font-size:24px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);${pop(lt, 2.6)}">Chiffres à vérifier</div>
+      <div style="${pop(lt, 3.0)};display:flex;align-items:center;gap:16px;background:var(--amber);border-radius:18px;padding:18px 24px;margin-bottom:14px"><span style="font-size:28px">« 3 clients sur 4 »</span><span style="flex:1"></span>${pill("Absent de vos sources", "#fff", "var(--amber-d)", "font-size:21px")}</div>
+      <div style="${pop(lt, 3.5)};display:flex;align-items:center;gap:16px;background:var(--sage);border-radius:18px;padding:18px 24px"><span style="font-size:28px">« 12 pages »</span><span style="flex:1"></span>${pill("✓ Plaquette 2026.pdf", "#fff", "var(--sage-d)", "font-size:21px")}</div>` },
+  { dur: 6.5, kicker: "Un moteur qui apprend", h: ["Vos retouches", "font vos règles", ""], sub: "Ce que vous retirez ou reformulez est repéré. Le moteur le propose comme règle : rien n'est appliqué sans votre accord.",
+    card: (lt) => { const ok1 = lt > 2.4, ok2 = lt > 3.6; const btn = (on, at) => pill(on ? "✓ Ajouté" : "Ajouter", on ? "var(--sage)" : "var(--rose)", on ? "var(--sage-d)" : "#fff", "font-size:22px;padding:8px 20px");
+      return `${ctitle("Règles proposées d'après vos retouches")}
+      <div style="${pop(lt, 0.3)};border:2px solid #efdfe0;border-radius:22px;padding:22px 26px;background:#fff;margin-bottom:18px"><div style="font-size:23px;color:var(--muted);margin-bottom:8px">Vous retirez « leader du marché » : 3 fois</div><div style="display:flex;align-items:center;gap:16px"><span style="flex:1;font-size:30px;font-weight:700">À éviter : « leader du marché »</span>${btn(ok1)}</div></div>
+      <div style="${pop(lt, 1.3)};border:2px solid #efdfe0;border-radius:22px;padding:22px 26px;background:#fff;margin-bottom:18px"><div style="font-size:23px;color:var(--muted);margin-bottom:8px">Vous commencez souvent par la même tournure</div><div style="display:flex;align-items:center;gap:16px"><span style="flex:1;font-size:30px;font-weight:700">Formulation type : « Concrètement, … »</span>${btn(ok2)}</div></div>
+      <div style="${pop(lt, 2.6)};display:flex;align-items:center;gap:16px;background:var(--sage);border-radius:22px;padding:22px 26px;margin-bottom:22px"><span style="font-size:27px;color:var(--sage-d);font-weight:700;white-space:nowrap">Créneau : mardi, 8 h</span><span style="flex:1"></span>${pill("D'après vos résultats", "#fff", "var(--sage-d)", "font-size:20px;white-space:nowrap")}</div>
+      <div style="${pop(lt, 3.8)};font-size:26px;color:var(--muted);line-height:1.4">Vos règles, vos éléments de langage et votre ligne restent modifiables à tout moment.</div>`; } },
+  { dur: 6.5, kicker: "Les visuels", h: ["Une image, un carrousel,", "une vidéo", ""], sub: "Images générées, carrousel, vidéo ou kit de tournage, avec un recadrage propre à chaque canal.",
+    card: (lt) => { const art = (g, w, h, lab, at, extra = "") => `<div style="${pop(lt, at)}"><div style="width:${w}px;height:${h}px;border-radius:22px;background:${g};position:relative;box-shadow:0 14px 30px rgba(120,60,80,.18);${extra}"><span style="position:absolute;left:14px;bottom:12px;background:rgba(255,255,255,.88);border-radius:10px;padding:4px 12px;font-weight:700;font-size:21px;color:var(--rose-d)">${lab}</span></div></div>`;
+      const g1 = "linear-gradient(135deg,#f7c9d4,#c2456f)", g2 = "linear-gradient(135deg,#ffe6c7,#e58a6a)", g3 = "linear-gradient(135deg,#cfe6d8,#5b9a7e)";
+      return `${ctitle("Un visuel, trois cadrages")}
+      <div style="display:flex;align-items:flex-end;gap:26px;margin-bottom:42px">${art(g1, 220, 220, "1:1", 0.3)}${art(g2, 176, 220, "4:5", 0.7)}${art(g3, 330, 186, "16:9", 1.1)}</div>
+      <div style="display:flex;gap:18px;align-items:center;margin-bottom:38px;${pop(lt, 1.8)}">
+        <div style="position:relative;width:340px;height:200px">${[2, 1, 0].map((i) => `<div style="position:absolute;left:${i * 40}px;top:${i * 8}px;width:230px;height:170px;border-radius:20px;background:${[g1, g2, g3][2 - i]};border:4px solid #fff;box-shadow:0 10px 22px rgba(120,60,80,.16)"></div>`).join("")}</div>
+        <div style="font-size:30px;line-height:1.35;font-weight:500">Carrousel de 6 pages<br><span style="color:var(--muted);font-size:25px">publié en document LinkedIn</span></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px">${["Image générée", "Recadrage par canal", "Vidéo importée", "Kit de tournage"].map((s, i) => `<span style="${pop(lt, 2.6 + i * 0.3)}">${pill(s, "var(--rose-l)", "var(--rose-d)")}</span>`).join("")}</div>`; } },
+  { dur: 6.5, kicker: "Au-delà d'un post", h: ["Des campagnes,", "des séries, des événements", ""], sub: "Une campagne guidée, un contenu transformé en série de posts, une veille de votre secteur, vos événements.",
+    card: (lt) => `${ctitle("Campagne · lancement de l'offre")}
+      <div style="position:relative;height:130px;margin:6px 0 36px"><div style="position:absolute;left:8.33%;right:8.33%;top:30px;height:6px;border-radius:3px;background:#efdfe0"></div><div style="position:absolute;left:8.33%;top:30px;height:6px;border-radius:3px;background:var(--rose);width:${83.33 * eo(seg(lt, 0.4, 2.4))}%"></div>
+      <div style="position:absolute;left:0;right:0;top:6px;display:flex">${["Annonce", "Preuve", "Coulisses", "Témoignage", "Offre", "Bilan"].map((s, i) => `<div style="flex:1;text-align:center;${pop(lt, 0.4 + i * 0.4)}"><span style="display:block;width:54px;height:54px;border-radius:50%;background:#fff;border:6px solid var(--rose);box-sizing:border-box;margin:0 auto 16px"></span><span style="font-size:20px;font-weight:700;color:var(--ink);white-space:nowrap">${s}</span></div>`).join("")}</div></div>
+      <div style="${pop(lt, 3.0)};display:flex;align-items:center;gap:20px;background:#fff;border:2px solid #efdfe0;border-radius:22px;padding:22px 26px;margin-bottom:22px"><span style="font-size:30px;font-weight:700">1 article</span><span style="font-size:36px;color:var(--rose)">→</span><span style="font-size:30px;font-weight:700">5 posts</span><span style="flex:1"></span><span style="font-size:22px;color:var(--muted)">webinaire, étude de cas…</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;${pop(lt, 3.8)}">${["Veille de votre secteur", "Événements (offre Agence)", "Idées du copilote"].map((s) => pill(s, "var(--sage)", "var(--sage-d)")).join(" ")}</div>` },
+  { dur: 6.5, kicker: "Le bon moment", h: ["Programmé,", "puis publié tout seul", ""], sub: "Un calendrier, une programmation par canal, et l'import en lot depuis un tableur.",
+    card: (lt) => { const days = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]; const items = { 0: ["LinkedIn", "#0a66c2"], 2: ["Instagram", "#dd2a7b"], 3: ["LinkedIn", "#0a66c2"], 4: ["Réel", "#dd2a7b"] }; let k = 0;
+      return `${ctitle("Cette semaine")}
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-bottom:32px">${days.map((d, i) => { const it = items[i]; const at = 0.5 + (k += it ? 1 : 0) * 0.45; return `<div style="background:#fff;border:2px solid #efdfe0;border-radius:18px;padding:12px 8px;height:190px;text-align:center"><div style="font-weight:700;font-size:21px;color:var(--muted);margin-bottom:12px">${d}</div>${it ? `<div style="${pop(lt, at)};background:${it[1]};color:#fff;border-radius:12px;padding:10px 4px;font-size:18px;font-weight:700">${it[0]}<br><span style="font-weight:500;opacity:.9">9 h 00</span></div>` : ""}</div>`; }).join("")}</div>
+      <div style="${pop(lt, 2.8)};display:flex;align-items:center;gap:20px;background:#fff;border:2px solid #efdfe0;border-radius:22px;padding:22px 26px;margin-bottom:20px"><span style="font-size:34px">📄</span><span style="font-size:29px;font-weight:700">posts.xlsx</span><span style="font-size:34px;color:var(--rose)">→</span><span style="font-size:29px;font-weight:700">${Math.round(40 * eo(seg(lt, 3.0, 1.2)))} posts importés</span></div>
+      <div style="${pop(lt, 3.8)}">${pill("Heure propre à chaque canal", "var(--rose-l)", "var(--rose-d)")} ${pill("Brouillons", "#f3e9e8", "var(--muted)")}</div>`; } },
+  { dur: 6.5, kicker: "Les résultats", h: ["Voir ce qui", "fonctionne vraiment", ""], sub: "Impressions, réactions, commentaires : par post, par format, et dans un rapport mensuel.",
+    card: (lt) => { const v = [38, 52, 44, 71, 63, 88, 80]; return `${ctitle("Résultats · 7 derniers jours")}
+      <div style="display:flex;align-items:flex-end;gap:20px;height:260px;margin-bottom:34px;border-bottom:2px solid #efdfe0">${v.map((x, i) => `<div style="flex:1;border-radius:12px 12px 0 0;background:${i === 5 ? "var(--rose)" : "#e9b3c4"};height:${x * 2.8 * eo(seg(lt, 0.3 + i * 0.18, 0.9))}px"></div>`).join("")}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:28px">${[["Impressions", 12480], ["Réactions", 612], ["Commentaires", 87]].map(([n, x], i) => `<div style="${pop(lt, 1.8 + i * 0.3)};background:#fff;border:2px solid #efdfe0;border-radius:20px;padding:18px 20px"><div style="font-size:21px;color:var(--muted);font-weight:700">${n}</div><div class="serif" style="font-size:52px;font-weight:600;color:var(--rose-d)">${Math.round(x * eo(seg(lt, 2.0 + i * 0.3, 1.4))).toLocaleString("fr-FR")}</div></div>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;${pop(lt, 3.4)}">${["Posts", "Réels", "Stories"].map((s) => pill(s, "var(--rose-l)", "var(--rose-d)")).join(" ")}<span style="font-size:20px;color:var(--muted)">Données d'exemple</span></div>`; } },
+  { dur: 6, kicker: "À plusieurs", h: ["Vos clients valident", "sans compte", ""], sub: "Un lien de validation pour le client final, et un espace Agence pour gérer plusieurs clients et plusieurs utilisateurs.",
+    card: (lt) => { const done = lt > 2.6; return `${ctitle("Lien de validation")}
+      <div style="background:#fff;border:2px solid #efdfe0;border-radius:24px;padding:28px 30px;margin-bottom:30px;${pop(lt, 0.3)}"><div style="font-size:25px;color:var(--muted);margin-bottom:12px">Post à valider · Cabinet Dupont</div><div style="font-size:29px;line-height:1.4;margin-bottom:24px">« Écrire avant de produire : trois idées simples… »</div><div style="display:flex;gap:16px">${pill(done ? "✓ Validé" : "Valider", done ? "var(--sage)" : "var(--rose)", done ? "var(--sage-d)" : "#fff", `font-size:27px;padding:12px 30px;transform:scale(${done ? 1 : 1 + 0.05 * Math.sin(lt * 6)})`)}${pill("Demander une modification", "#f3e9e8", "var(--muted)", "font-size:27px;padding:12px 30px")}</div></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px;${pop(lt, 3.0)}">${["A", "B", "C", "D", "E"].map((s, i) => `<span style="width:76px;height:76px;border-radius:50%;background:${["#f7c9d4", "#ffe6c7", "#cfe6d8", "#d9d3f0", "#f3e9e8"][i]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:30px;color:var(--ink);margin-left:${i ? -14 : 0}px;border:4px solid var(--card)">${s}</span>`).join("")}<span style="font-size:28px;font-weight:500;margin-left:14px">Agence · plusieurs clients</span></div>
+      <div style="${pop(lt, 3.6)};font-size:24px;color:var(--muted)">5 utilisateurs · 25 clients · chacun voit ce qu'il doit voir</div>`; } },
+  { dur: 5, outro: true },
+];
+let acc = 0; SCENES.forEach((s) => { s.from = acc; acc += s.dur; s.to = acc; });
+const TOTAL = acc;
+
+function headline(s, lt) {
+  const parts = [[s.h[0], false], [s.h[1], true], [s.h[2], false]].filter((p) => p[0]);
+  return parts.map(([txt, acc2], i) => `<div style="${pop(lt, 0.15 + i * 0.22, 0.7)}${acc2 ? "color:var(--rose);font-style:italic;" : ""}">${txt}</div>`).join("");
+}
+
+function frame(t) {
+  t = Math.min(Math.max(t, 0), TOTAL - 0.001);
+  const idx = SCENES.findIndex((s) => t >= s.from && t < s.to);
+  const s = SCENES[idx]; const lt = t - s.from;
+  const first = idx === 0, last = idx === SCENES.length - 1;
+  const op = Math.min(first ? 1 : seg(lt, 0, 0.4), last ? 1 : 1 - seg(lt, s.dur - 0.4, 0.4));
+  // Fond : deux halos qui dérivent lentement
+  let html = `<div class="abs" style="left:${1150 + 80 * Math.sin(t * 0.35)}px;top:${-260 + 50 * Math.cos(t * 0.3)}px;width:900px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(194,69,111,.16),rgba(194,69,111,0))"></div><div class="abs" style="left:${-300 + 60 * Math.cos(t * 0.25)}px;top:${620 + 40 * Math.sin(t * 0.4)}px;width:900px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,180,150,.28),rgba(255,180,150,0))"></div>`;
+  // Marque en haut à gauche
+  html += `<div class="abs serif" style="left:120px;top:64px;font-size:44px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:14px"><span style="width:20px;height:20px;border-radius:50%;background:var(--rose)"></span>Vercéa</div>`;
+  if (s.intro) {
+    html += `<div class="abs" style="left:0;top:0;width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:${op};text-align:center"><div class="serif" style="font-size:210px;font-weight:700;line-height:1;${pop(lt, 0.2, 0.9)}">Vercéa</div><div class="serif" style="font-size:66px;font-weight:600;font-style:italic;color:var(--rose);margin-top:26px;${pop(lt, 1.1, 0.8)}">Du bon sujet au post publié.</div><div style="font-size:36px;color:var(--muted);margin-top:34px;${pop(lt, 2.0, 0.8)}">Toutes les fonctionnalités, en ${Math.round(TOTAL)} secondes</div></div>`;
+  } else if (s.outro) {
+    html += `<div class="abs" style="left:0;top:0;width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:${op};text-align:center"><div class="serif" style="font-size:96px;font-weight:600;line-height:1.1;max-width:1500px;${pop(lt, 0.2, 0.8)}">Créez votre compte,<br><span style="color:var(--rose);font-style:italic">choisissez votre offre</span>.</div><div style="font-size:42px;color:var(--muted);margin-top:34px;${pop(lt, 0.9, 0.8)}">À partir de 19 € par mois · en français · par les canaux officiels</div><div style="margin-top:50px;${pop(lt, 1.6, 0.8)}">${pill("vercea.app", "var(--rose)", "#fff", "font-size:44px;padding:20px 56px")}</div><div style="font-size:34px;color:var(--muted);margin-top:34px;${pop(lt, 2.3, 0.8)}">Ou demandez une démonstration</div></div>`;
+  } else {
+    html += `<div class="abs" style="left:120px;top:300px;width:780px;opacity:${op}"><div style="font-weight:700;font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);margin-bottom:26px;${pop(lt, 0, 0.5)}">${String(idx).padStart(2, "0")} · ${s.kicker}</div><div class="serif" style="font-size:84px;font-weight:600;line-height:1.08;margin-bottom:34px">${headline(s, lt)}</div><div style="font-size:35px;line-height:1.4;color:var(--muted);${pop(lt, 0.8, 0.7)}">${s.sub}</div></div>`;
+    html += `<div class="abs" style="left:1000px;top:150px;width:800px;height:780px;box-sizing:border-box;padding:44px 48px;border-radius:40px;background:var(--card);box-shadow:0 30px 70px rgba(122,35,66,.16);opacity:${op};transform:translateY(${(1 - eo(seg(lt, 0, 0.7))) * 30}px);overflow:hidden">${s.card(lt)}</div>`;
+    // Progression
+    html += `<div class="abs" style="left:120px;bottom:64px;display:flex;gap:12px;opacity:${op}">${SCENES.slice(1, -1).map((_, i) => `<span style="width:${i + 1 === idx ? 54 : 14}px;height:14px;border-radius:7px;background:${i + 1 <= idx ? "var(--rose)" : "#e8d3d5"}"></span>`).join("")}</div>`;
+  }
+  document.getElementById("stage").innerHTML = html;
+}
+window.frame = frame; window.TOTAL = TOTAL;
+function fit() { const k = Math.min(innerWidth / W, innerHeight / H); const st = document.getElementById("stage"); st.style.transform = `scale(${k})`; }
+if (!/rec=1/.test(location.search)) {
+  fit(); addEventListener("resize", fit);
+  const t0 = performance.now(); const loop = () => { frame(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop();
+} else { frame(0); }
+</script>
+</body>
+</html>
