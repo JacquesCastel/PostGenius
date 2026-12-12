@@ -17,3 +17,15 @@ test("accueil : sans campagne ni « Pour bien démarrer », les idées du copilo
   assert.match(src, /cloneElement\(ideas, \{ wide: true \}\)/);
   assert.match(src, /grid md:grid-cols-2 gap-x-8/);
 });
+
+test("après une création directe, « Mes posts » se place sur le compte et l'onglet des posts créés", () => {
+  assert.match(page, /const afterDirectCreate = \(created = \[\]\) => \{[\s\S]*?if \(first\?\.target\) setTarget\(first\.target\);[\s\S]*?setListCol\(\["programmé", "à valider", "brouillon"\]\.includes\(first\?\.status\)/);
+});
+
+test("Mes posts sur téléphone : onglets d'état sur une rangée qui défile, titre réduit, « ? » à droite", () => {
+  const shell = readFileSync(new URL("../components/app/ShellV2.js", import.meta.url), "utf8");
+  assert.match(shell, /flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible/);
+  assert.match(shell, /text-\[1\.75rem\] sm:text-\[2\.25rem\]/);
+  assert.match(page, /bottom-24 md:bottom-5 right-3 md:right-auto w-9 h-9 md:w-11 md:h-11/);
+  assert.match(page, /max-w-\[45%\] sm:max-w-full/);
+});
