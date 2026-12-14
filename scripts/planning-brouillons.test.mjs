@@ -23,3 +23,6 @@ test("après une programmation, la liste des posts est relue côté serveur", ()
 test("après une programmation : accès direct au calendrier", () => {
   assert.match(page, /data-testid="scheduled-see-calendar"/);
 });
+test("Connexions : message d'accès progressif tant qu'Instagram n'est pas connecté", () => {
+  assert.match(page, /data-testid="instagram-review-notice"/);
+});
