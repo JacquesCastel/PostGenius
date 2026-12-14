@@ -18808,6 +18808,11 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 </a>
               )}
             </div>
+            {!instagram && (
+              <p className="mx-5 mb-5 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-800" data-testid="instagram-review-notice">
+                Instagram est en cours de validation par Meta : l&apos;accès est ouvert progressivement. Si la connexion est refusée, écrivez-nous à <a href="mailto:contact@vercea.app" className="underline font-semibold">contact@vercea.app</a> avec votre nom d&apos;utilisateur Instagram, nous vous ajoutons en accès anticipé.
+              </p>
+            )}
             {instagram && (
               <div className="px-5 pb-5 flex items-center justify-between gap-3 flex-wrap" data-testid="instagram-delete-data">
                 <p className="text-xs text-gray-400 max-w-xl">Efface la connexion Instagram et ce que Vercéa en conserve{clientName ? " pour ce client" : ""} : jeton, profil, identifiants et mesures des publications. Vos textes de posts restent.</p>
