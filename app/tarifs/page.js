@@ -12,6 +12,7 @@ import { liaisons } from "@/lib/typo";
 import { produitOuvert } from "@/lib/siteProduit";
 import { agencesOuvert } from "@/lib/siteAgences";
 import { siteV2Actif } from "@/lib/sitePreview";
+import { OFFRES_TEXTE, FAQ_TARIFS } from "@/lib/tarifsTexte";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,41 @@ export default async function TarifsPage() {
           </p>
         </div>
 
+
+        {/* Ce que comprend chaque offre, en toutes lettres : le tableau ci-dessus n'est pas lisible par un robot (cases à cocher) */}
+        <section className="mt-16" data-testid="tarifs-en-clair">
+          <h2 className={`font-display text-[30px] sm:text-[40px] tracking-[-0.015em] ${siteV2Actif() ? "" : "text-center"}`}>{liaisons("Ce que comprend chaque offre")}</h2>
+          <p className={`text-[15px] text-[#6B5A70] mt-3 ${siteV2Actif() ? "" : "text-center"}`}>Prix hors taxes, par mois. Les mêmes informations que dans le tableau, écrites en toutes lettres.</p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {OFFRES_TEXTE.map((o) => (
+              <div key={o.id} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
+                <h3 className="font-semibold text-xl">{o.nom} <span className="text-[#6B5A70] font-normal text-[16px]">· {o.prix} € HT par mois</span></h3>
+                <ul className="list-disc pl-5 mt-3 flex flex-col gap-1.5 text-[15px] leading-relaxed text-[#4A3A50]">{o.inclus.map((t) => <li key={t}>{t}</li>)}</ul>
+                {o.absent.length > 0 && <p className="mt-3 text-[14px] text-[#6B5A70]"><strong>Non inclus :</strong> {o.absent.join(", ")}.</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-16" data-testid="tarifs-faq">
+          <h2 className={`font-display text-[30px] sm:text-[40px] tracking-[-0.015em] ${siteV2Actif() ? "" : "text-center"}`}>{liaisons("Questions sur les tarifs")}</h2>
+          <div className="mt-8 flex flex-col gap-4 max-w-[860px]">
+            {FAQ_TARIFS.map(([q, r]) => (
+              <div key={q} className="bg-white border border-[#EFE4E0] rounded-3xl p-6">
+                <h3 className="font-semibold text-[17px] mb-2">{q}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4A3A50]">{r}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "FAQPage", mainEntity: FAQ_TARIFS.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
+            { "@type": "SoftwareApplication", name: "Vercéa", applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "fr",
+              offers: OFFRES_TEXTE.map((o) => ({ "@type": "Offer", name: o.nom, price: String(o.prix), priceCurrency: "EUR", description: o.inclus.join(" ; ") })) },
+          ],
+        }).replace(/</g, "\\u003c") }} />
 
         {/* CTA contact en bas */}
         <div className="mt-16 rounded-[32px] bg-[#F6E3E0] px-6 sm:px-12 py-10 sm:py-12 flex flex-wrap items-center justify-between gap-6">
