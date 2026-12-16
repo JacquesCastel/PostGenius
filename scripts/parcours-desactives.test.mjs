@@ -33,11 +33,11 @@ test("la suggestion de réponse IA est masquée sans comment_reply_ai, la répon
   assert.match(page, /\/api\/linkedin\/comments/);
 });
 
-test("menus : Commentaires et Contacts ; plus de menu Interagir/Leads", () => {
+test("menus : Commentaires et Mes leads ; plus de menu Interagir/Leads", () => {
   assert.doesNotMatch(page, /label: "Interagir"/);
   assert.doesNotMatch(page, /label: "Leads", icon: Users/);
   assert.match(page, /label: "Commentaires", icon: ThumbsUp/);
-  assert.match(page, /label: "Contacts", icon: Users/);
+  assert.match(page, /label: "Mes leads", icon: Users/);
 });
 
 test("onboarding : plus de promesse de note IA des commentateurs", () => {
@@ -89,5 +89,5 @@ test("écran Contacts sans qualification : plus de promesse de note, de capture 
   assert.match(lv, /leads\.some\(isLinkedInLead\) && <div[^>]*leads-retention-notice/);
   assert.match(lv, /Aucun contact pour l&apos;instant/);
   assert.match(lv, /Ajoutez à la main les personnes qui comptent pour vous/);
-  assert.match(read("components/app/ShellV2.js"), /\["leads", "Contacts"\]/);
+  assert.match(read("components/app/ShellV2.js"), /\["leads", "Mes leads"\]/);
 });

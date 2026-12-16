@@ -216,7 +216,7 @@ export function ProfileCompletenessV2({ profile }) {
 export const SECTION_TABS = {
   write: [["create", "Un post"], ["campaigns", "Campagnes"], ["share", "À partir d'un lien"], ["events", "Événements"]],
   posts: [["history", "Mes posts"], ["engage", "Réponses à traiter"]],
-  results: [["stats", "Posts"], ["leads", "Contacts"]],
+  results: [["stats", "Posts"], ["leads", "Mes leads"]],
   space: [["profile", "Mon profil"], ["themes", "Thématiques"], ["datalake", "Sources"], ["connections", "Connexions"], ["brand-kit", "Charte graphique"], ["billing", "Abonnement"]],
 };
 
