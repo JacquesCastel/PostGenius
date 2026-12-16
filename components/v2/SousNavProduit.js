@@ -7,6 +7,7 @@ export const PAGES_PRODUIT = [
   ["/produit/methode", "Comment l'outil fonctionne"],
   ["/produit/validation-client", "Validation client"],
   ["/produit/verification", "Chiffres à vérifier"],
+  ["/produit/fiabilite", "Fiabilité"],
 ];
 
 export default function SousNavProduit({ courante }) {
