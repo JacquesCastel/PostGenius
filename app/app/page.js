@@ -22780,7 +22780,8 @@ export default function Home() {
     { id: "write", label: "Écrire", icon: PenLine, pico: "pen", match: ["write", "create", "campaigns", "share", "events", "repurpose", "interview", "schedule", "batch", "calendar", "compose"] },
     { id: "calendar", label: "Calendrier", icon: CalendarDays, pico: "doc" },
     { id: "history", label: "Mes posts", icon: History, pico: "doc", badge: drafts.filter((d) => d.status === "à valider").length || null, match: ["history", "engage"] },
-    { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats", "leads"] },
+    { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats"] },
+    { id: "leads", label: "Mes leads", icon: Users, pico: "users" },
     ...(user.plan === "agence" ? [{ id: "clients", label: "Mes clients", icon: Users, pico: "users" }] : []),
     { id: "copilot", label: "Mon copilote", icon: Compass, pico: "spark" },
     // Mon espace : menu de la photo sur ordinateur, liste du menu burger sur téléphone
