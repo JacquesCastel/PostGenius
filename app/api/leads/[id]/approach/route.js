@@ -6,13 +6,12 @@ import { approachLead } from "@/lib/leads";
 
 export const maxDuration = 60;
 
-// Prépare l'approche d'un lead (signal d'achat, problème fréquent, premier message). Rien n'est envoyé ni enregistré.
+// Prépare l'approche d'un lead (signal, poste, premier message à partir d'un modèle fixe, sans IA). Rien n'est envoyé ni enregistré.
 export async function POST(req, { params }) {
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   const access = await checkAccess(userId);
   if (!access.ok) return NextResponse.json({ error: access.error, code: access.code }, { status: 403 });
-  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "Rédaction indisponible : clé IA manquante sur le serveur." }, { status: 500 });
   if (!rateLimit(`leads-approach:${userId}`, { limit: 30, windowMs: 3600_000 })) return NextResponse.json({ error: "Trop de messages préparés pour l'instant. Réessayez dans une heure." }, { status: 429 });
   const { id } = await params;
   try {

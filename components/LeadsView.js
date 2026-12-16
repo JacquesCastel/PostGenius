@@ -71,7 +71,7 @@ function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main", scori
             {scopes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
-        {scoringAvailable && <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Rédaction…" : ap?.message ? "Régénérer l'approche" : "Préparer l'approche"}</button>}
+        {scoringAvailable && <button type="button" onClick={prepare} disabled={ap?.loading} className="text-[#ff5a5f] flex items-center gap-1 disabled:opacity-50" data-testid="lead-approach"><MessageSquare size={12} /> {ap?.loading ? "Préparation…" : ap?.message ? "Refaire l'approche" : "Préparer l'approche"}</button>}
         {!fromLinkedIn && <button type="button" onClick={() => setEdit((v) => !v)} className="text-gray-500 flex items-center gap-1" data-testid="lead-edit"><Pencil size={12} /> {edit ? "Fermer" : "Modifier"}</button>}
         <button type="button" onClick={() => onDelete(lead.id)} className="text-gray-400 hover:text-red-500 flex items-center gap-1 ml-auto" data-testid="lead-delete"><Trash2 size={12} /> Supprimer</button>
       </div>
@@ -80,7 +80,7 @@ function LeadCard({ lead, onChange, onDelete, scopes = [], scope = "main", scori
           {ap.error ? <p className="text-xs text-red-600">{ap.error}</p> : (
             <>
               <p className="text-xs"><span className="font-semibold text-[#a3242a]">Accroche : </span>{ap.signal}</p>
-              <p className="text-xs"><span className="font-semibold text-[#a3242a]">Problème fréquent à ce poste : </span>{ap.probleme}</p>
+              <p className="text-xs"><span className="font-semibold text-[#a3242a]">Poste : </span>{ap.probleme}</p>
               <textarea value={ap.message} onChange={(e) => setAp((a) => ({ ...a, message: e.target.value }))} rows={6} className={`${field} text-sm`} data-testid="lead-approach-message" aria-label="Message d'approche" />
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <button type="button" onClick={() => copy(ap.message, "message")} className="font-semibold text-white bg-[#ff5a5f] rounded-lg px-3 py-1.5 flex items-center gap-1.5" data-testid="lead-approach-copy"><Copy size={12} /> {ap.copied === "message" ? "Copié ✓" : "Copier le message"}</button>
@@ -231,12 +231,12 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
       )}
       {leads.some(isLinkedInLead) && <div className={`bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 ${v2 ? "order-6" : ""}`} data-testid="leads-retention-notice">
         <p className="font-semibold mb-1">Données reçues de LinkedIn : conservation limitée</p>
-        <p>Les règles de LinkedIn n&apos;autorisent à garder le profil d&apos;un commentateur que <strong>24 heures</strong> et son commentaire que <strong>48 heures</strong>. Passé ce délai, Vercéa les efface automatiquement, avec la note de l&apos;IA, et ne permet pas de les exporter. Les leads que vous saisissez vous-même sont conservés tant que vous le souhaitez.</p>
+        <p>Les règles de LinkedIn n&apos;autorisent à garder le profil d&apos;un commentateur que <strong>24 heures</strong> et son commentaire que <strong>48 heures</strong>. Passé ce délai, Vercéa les efface automatiquement, avec leur note, et ne permet pas de les exporter. Les leads que vous saisissez vous-même sont conservés tant que vous le souhaitez.</p>
       </div>}
       <div className={`${card} ${v2 ? "order-5" : ""}`}>
         <p className="text-sm font-semibold flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /> {v2 ? "Suivre vos contacts" : "Base de contacts"}</p>
         <p className="text-xs text-gray-400 mt-1">{scoringAvailable
-          ? "Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. L'IA les note selon votre client idéal. Vercéa n'envoie aucun message : le contact reste entre vos mains."
+          ? "Les personnes qui commentent votre page entreprise sont ajoutées ici automatiquement, avec leur commentaire. Ils sont notés selon votre client idéal, par des règles simples (poste, entreprise, commentaire), sans intelligence artificielle. Vercéa n'envoie aucun message : le contact reste entre vos mains."
           : "Ajoutez à la main les personnes qui comptent pour vous, avec un statut et des notes, et exportez-les quand vous voulez. Vercéa n'envoie aucun message : le contact reste entre vos mains."}</p>
         {scopes.length > 1 && (
           <div className="flex flex-wrap gap-1.5 mt-4" data-testid="leads-scopes" role="tablist" aria-label="Thématique">
@@ -250,11 +250,11 @@ export default function LeadsView({ showToast, initialScope = "main", v2 = false
         {target && <p className="text-[11px] text-gray-400 mt-1" data-testid="leads-target">{scopes.length > 1 ? "La cible de cette thématique" : "Votre cible sur LinkedIn"} est aussi prise en compte : « {target} ». Elle se modifie dans le Profil, étape « Vos contacts » (ou dans « Mes thématiques »).</p>}
         <div className="flex flex-wrap gap-2 mt-3">
           <button type="button" onClick={saveIcp} disabled={busy || icpSaved} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 disabled:opacity-40" data-testid="leads-icp-save">Enregistrer</button>
-          {scoringAvailable && <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Qualifier avec l'IA (${unscored})` : "Tout est qualifié"}</button>}
+          {scoringAvailable && <button type="button" onClick={score} disabled={busy || !(icp.trim() || target.trim()) || !leads.length} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#ff5a5f] text-white flex items-center gap-2 disabled:opacity-40" data-testid="leads-score"><Sparkles size={14} /> {busy === "score" ? "Qualification…" : unscored ? `Noter les leads (${unscored})` : "Tout est qualifié"}</button>}
           <button type="button" onClick={() => setAdding((v) => !v)} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-add"><Plus size={14} /> Ajouter une personne</button>
           {leads.some((l) => !isLinkedInLead(l)) && <button type="button" onClick={download} className="text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-2" data-testid="leads-csv"><Download size={14} /> Exporter mes leads saisis</button>}
         </div>
-        {!scoringAvailable && <p className="text-xs text-gray-500 mt-2" data-testid="leads-scoring-off">La qualification par IA et la rédaction de messages d'approche ne sont pas disponibles pour le moment. Vous pouvez suivre vos contacts à la main : statut, notes, export.</p>}
+        {!scoringAvailable && <p className="text-xs text-gray-500 mt-2" data-testid="leads-scoring-off">La notation des leads et la préparation de messages d'approche ne sont pas disponibles pour le moment. Vous pouvez suivre vos contacts à la main : statut, notes, export.</p>}
         {error && <p className="text-xs text-red-600 mt-2" data-testid="leads-error">{error}</p>}
       </div>
 
