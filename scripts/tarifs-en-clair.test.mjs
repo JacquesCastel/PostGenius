@@ -40,3 +40,8 @@ test("l'en-tête de la page est centré, aussi dans le nouveau style", () => {
   assert.match(page, /<div className="entete-centre" data-testid="tarifs-entete">/);
   assert.doesNotMatch(page, /max-w-2xl \$\{siteV2Actif\(\)/);
 });
+
+test("le texte d'introduction nomme Vercéa", () => {
+  assert.match(page, /Essayez Vercéa 14 jours gratuitement/);
+  assert.match(page, /Les offres de Vercéa se distinguent/);
+});
