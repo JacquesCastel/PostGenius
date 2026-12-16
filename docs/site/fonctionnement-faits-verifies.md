@@ -56,6 +56,7 @@
 | Consignes durables proposées | Le copilote ou l'analyse des modifications proposent ; l'utilisateur accepte ou non (preuves chiffrées affichées pour les règles) | `lib/editorial/chat.js`, `lib/editLearning.js` | A, O |
 | Campagne | Brief structuré par l'IA à partir d'un document, **relu par l'auteur avant création** ; exemple validé avant de lancer | `lib/campaignBrief.js` | A |
 | Client d'agence | Validation par lien privé, sans compte | `lib/approval.js` | A, offre Agence |
+| Validation client (page `/produit/validation-client`) | Lien privé par client, valider ou demander une modification (commentaire obligatoire), agence prévenue (notification + e-mail), relances tous les 3 jours, 3 au plus, désactivées par défaut, nouveau lien qui invalide l'ancien | `lib/approval.js`, `app/api/approve/[token]/[draftId]/route.js`, `lib/engagementEmails.js` (`runClientReminders`), `app/api/agency/clients/[id]/approval/route.js` | A, offre Agence |
 
 **Exception à écrire noir sur blanc :** le **pilote automatique** (publication autonome, opt-in : `User.autoPublishThreshold`) programme directement la meilleure recommandation « sans passer par à valider ». Il est désactivé par défaut. La phrase « vous tranchez toujours » est donc fausse pour un compte qui l'active.
 

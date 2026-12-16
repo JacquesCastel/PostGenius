@@ -5,6 +5,7 @@ import Link from "next/link";
 export const PAGES_PRODUIT = [
   ["/produit", "Vue d'ensemble"],
   ["/produit/methode", "Comment l'outil fonctionne"],
+  ["/produit/validation-client", "Validation client"],
   ["/produit/verification", "Chiffres à vérifier"],
 ];
 
