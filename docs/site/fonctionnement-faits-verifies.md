@@ -90,3 +90,6 @@
 - **`EDITORIAL_ENGINE` absent** : moteur A, celui qu'a mesuré le test E4.
 
 **Conséquence pour la page publique « Comment l'outil fonctionne » :** la relecture indépendante et l'analyse du brief ne peuvent pas être présentées comme disponibles pour tous. Formule autorisée : « en test auprès de comptes sélectionnés ». Elles passent en « disponible » seulement quand le périmètre est changé en « Tous les comptes » dans l'Administration (réglage immédiat, sans déploiement), ou à la place de « En test » si on ouvre à tous.
+
+## 7. Page « Fiabilité » (`/produit/fiabilite`, décembre 2026)
+Contenu dans `lib/produitFiabilite.js`. Elle reprend uniquement les faits actifs (état A) des sections 1 à 4 et 6, et de la page Sécurité. Elle ne mentionne ni la relecture indépendante ni le compagnon éditorial (état I, réservés), ni les leads.

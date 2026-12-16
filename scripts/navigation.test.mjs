@@ -44,7 +44,7 @@ test("tout ouvert : Produit remplace Fonctionnalités, Preuves et À propos appa
   assert.ok(c.ressources.some(([h]) => h === "/preuves/test-e4"));
   assert.deepEqual(c.societe, [["/a-propos", "À propos"]]);
   assert.deepEqual(c.legal.map(([h]) => h), ["/legal", "/securite", "/privacy-policy"]);
-  assert.deepEqual(pagesPlanDuSite(o).map(([h]) => h), ["/produit", "/produit/methode", "/produit/validation-client", "/produit/verification", "/preuves", "/preuves/test-e4", "/a-propos", "/legal"]);
+  assert.deepEqual(pagesPlanDuSite(o).map(([h]) => h), ["/produit", "/produit/methode", "/produit/validation-client", "/produit/verification", "/produit/fiabilite", "/preuves", "/preuves/test-e4", "/a-propos", "/legal"]);
 });
 
 test("la privacy policy (adresse déclarée à LinkedIn) et la sécurité sont toujours dans le pied de page", () => {
