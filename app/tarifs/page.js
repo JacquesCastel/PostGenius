@@ -53,14 +53,14 @@ export default async function TarifsPage() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24">
-        <div className={siteV2Actif() ? "" : "entete-centre"}>
+        <div className="entete-centre" data-testid="tarifs-entete">
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F]">Tarifs</p>
           <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em] mt-3">{liaisons("Une offre pour chaque ambition")}</h1>
-          <p className={`text-[19px] leading-relaxed text-[#4A3A50] mt-5 max-w-2xl ${siteV2Actif() ? "" : "mx-auto"}`}><Acc actif={siteV2Actif()}>
-            {pick("Pendant la bêta fermée, l'accès est offert aux testeurs invités, sans carte bancaire. Tarifs prévus à l'ouverture publique.", "14 jours d'essai gratuit sur tous les plans, sans carte bancaire. Sans engagement, résiliable à tout moment.")}
+          <p className={`text-[19px] leading-relaxed text-[#4A3A50] mt-5 max-w-2xl mx-auto`}><Acc actif={siteV2Actif()}>
+            {pick("Pendant la bêta fermée, l'accès est offert aux testeurs invités, sans carte bancaire. Tarifs prévus à l'ouverture publique.", "Essayez Vercéa 14 jours gratuitement, sur tous les plans, sans carte bancaire. Sans engagement, résiliable à tout moment.")}
           </Acc></p>
-          <p className={`text-[15px] leading-relaxed text-[#6B5A70] mt-3 max-w-2xl ${siteV2Actif() ? "" : "mx-auto"}`}>
-            Les offres se distinguent par le volume de posts et de sources que vous pouvez déposer, et par les outils autour : campagnes, veille, pages entreprise, équipe.
+          <p className={`text-[15px] leading-relaxed text-[#6B5A70] mt-3 max-w-2xl mx-auto`}>
+            Les offres de Vercéa se distinguent par le volume de posts et de sources que vous pouvez déposer, et par les outils autour : campagnes, veille, pages entreprise, équipe.
           </p>
           {agencesOuvert() && <p className="mt-4 text-[16px] text-[#4A3A50]" data-testid="tarifs-agences">Vous gérez les publications de plusieurs clients ? <Link href="/agences" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">Découvrir l&apos;offre pour les agences</Link></p>}
           {produitOuvert() && <p className="mt-2 text-[16px] text-[#4A3A50]">Avant de choisir : <Link href="/produit/methode" className="font-semibold text-[#9E3157] hover:text-[#7A2342]">comment l&apos;outil fonctionne, étape par étape →</Link></p>}
