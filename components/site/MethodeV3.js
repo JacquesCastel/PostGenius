@@ -30,11 +30,11 @@ export default function MethodeV3() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="methode-v3">
-        <div>
+        <div className="entete-centre">
 <SousNavProduit courante="/produit/methode" />
         <h1 className="font-display text-[38px] sm:text-[54px] leading-[1.06] tracking-[-0.02em]">{liaisons("Qui fait quoi, pôle après pôle.")}</h1>
         <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6"><Acc>Pour chaque pôle, nous disons ce que fait l&apos;IA, ce que vérifie un code que l&apos;on peut lire, et ce que vous décidez.</Acc></p>
-        <div className="mt-6 flex flex-wrap gap-2.5 text-[13px] font-semibold">
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5 text-[13px] font-semibold">
           <span className="px-3.5 py-1.5 rounded-full bg-[#F6E3E0] text-[#7A2342]">L&apos;intelligence explore, propose et rédige</span>
           <span className="px-3.5 py-1.5 rounded-full bg-[#DCE9DF] text-[#2B5340]">Les contrôles appliquent des règles explicites et signalent des écarts</span>
           <span className="px-3.5 py-1.5 rounded-full bg-[#FCE6D6] text-[#8A3B12]">Vous orientez, appréciez et décidez</span>
@@ -75,7 +75,7 @@ export default function MethodeV3() {
           <div className="mt-4 bg-[#FCE6D6] rounded-2xl px-5 py-4 text-[15px] leading-relaxed text-[#6E2E0E]"><strong>Ce sont des consignes, pas des garanties.</strong> Une IA peut ne pas les suivre : c&apos;est pourquoi des contrôles existent après l&apos;écriture. Les sources ne sont pas citées dans le texte du post.</div>
         </section>
         <section className="mt-14">
-          <p className={KICK}>Pôle 4 · Contrôle</p>
+          <p className={KICK}>Pôle 5 · Contrôle</p>
           <h2 className={`${H2} mt-2 mb-3`}>{liaisons("Un contrôle à chaque étape")}</h2>
           <P className="mb-5">Avant, pendant, après. Les contrôles de code s&apos;exécutent d&apos;eux-mêmes ; la relecture indépendante se déclenche à la demande. Aucun ne décide à votre place : chacun vous montre quelque chose, et vous choisissez. Les contrôles sont des aides ; vous restez responsable de ce que vous publiez.</P>
           <div className="grid gap-4 md:grid-cols-3">
@@ -107,7 +107,7 @@ export default function MethodeV3() {
           </Carte>
         </section>
         <section className="mt-14">
-          <p className={KICK}>Pôle 4 · Quand il y a un doute</p>
+          <p className={KICK}>Pôle 6 · Quand il y a un doute</p>
           <h2 className={`${H2} mt-2 mb-3`}>Vous tranchez.</h2>
           <P className="mb-5">Pour un post libre, le texte n&apos;est jamais modifié sans vous : chaque doute vous est montré, avec le passage concerné. Dans une campagne, deux corrections mécaniques sûres (émojis retirés si vous demandez zéro émoji, hashtags ramenés au maximum) sont appliquées, suivies d&apos;une seule relance de rédaction ; la meilleure des deux versions est gardée. Les gestes ci-dessous appartiennent à la relecture indépendante, <strong>en test auprès de comptes sélectionnés</strong>.</P>
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -117,7 +117,7 @@ export default function MethodeV3() {
           <P className="mt-3">Les gestes Confirmer, Modifier, Reformuler et Retirer sont ceux de la relecture indépendante, aujourd&apos;hui <strong>{C.ETAT_TEST.toLowerCase()}</strong>.</P>
         </section>
         <section className="mt-14">
-          <p className={KICK}>Pôle 5 · Pilotage</p>
+          <p className={KICK}>Pôle 7 · Pilotage</p>
           <h2 className={`${H2} mt-2 mb-3`}>{liaisons("Vous gardez la main, jusqu'à la publication")}</h2>
           <P>Calendrier, programmation manuelle, validation avant envoi (offres Pro et Agence), publication avec l&apos;autorisation OAuth de LinkedIn, résultats lus avec leurs limites. Un assistant externe ne peut ni programmer ni publier. Le détail des fonctions est sur la page <Lien href="/produit">Produit</Lien>.</P>
         </section>
