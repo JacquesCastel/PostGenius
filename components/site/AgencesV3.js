@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
@@ -60,16 +59,16 @@ export default async function AgencesV3() {
     <Shell>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Hero */}
-        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24" data-testid="agences-hero">
+        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center" data-testid="agences-hero">
           <p className={KICK}>02 · Agence</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px]">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[660px]"><Acc>
+          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px] mx-auto">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
+          <div className="mt-8 flex flex-col items-center gap-8">
+            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[720px] mx-auto">
               Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.
-            </Acc></p>
+            </p>
             <div>
               <p className="text-[15px] text-[#6B5A70] mb-4">Un environnement de travail éditorial pensé pour les agences de communication.</p>
-              <div className="flex flex-wrap gap-3.5">
+              <div className="flex flex-wrap justify-center gap-3.5">
                 <Link href="/contact" className={cta}>Demander une démonstration personnalisée</Link>
                 <Link href={JOIN_HREF} className={ctaSec}>{pick("Demander une invitation", "Démarrer l'essai gratuit")}</Link>
               </div>
