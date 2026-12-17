@@ -67,14 +67,14 @@ export default async function TarifsPage() {
         </div>
 
         {siteV2Actif() && (
-          <section className="mt-10 max-w-[960px]" data-testid="tarifs-univers">
+          <section className="mt-10 max-w-[960px] mx-auto text-center" data-testid="tarifs-univers">
             <h2 className="font-display text-[26px] sm:text-[30px]">{liaisons("Quelle offre pour quel univers ?")}</h2>
             <ul className="mt-5 grid gap-4 md:grid-cols-3">
               <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Expert</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Essentiel pour démarrer, Pro pour les campagnes, la veille et le contrôle de forme. <Link href="/consultants-experts" className="font-semibold text-[#9E3157]">Voir l&apos;univers Expert</Link></span></li>
               <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Agence</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">L&apos;offre Agence : un espace par client, une équipe, la validation client. <Link href="/agences" className="font-semibold text-[#9E3157]">Voir l&apos;univers Agence</Link></span></li>
               <li className="carte-centree bg-white border border-[#EFE4E0] rounded-3xl p-5 list-none" style={{ maxWidth: "none" }}><strong className="block text-[16px]">Entreprise</strong><span className="block text-[15px] leading-relaxed text-[#4A3A50] mt-1.5">Pas d&apos;offre tarifée à ce jour : un programme pilote. <Link href="/entreprises" className="font-semibold text-[#9E3157]">Participer au pilote</Link></span></li>
             </ul>
-            <p className="text-[13px] text-[#6B5A70] mt-3">Les univers ne sont pas des abonnements : ils décrivent des usages. Les offres et les prix sont ceux ci-dessous.</p>
+            <p className="text-[13px] text-[#6B5A70] mt-3 mx-auto">Les univers ne sont pas des abonnements : ils décrivent des usages. Les offres et les prix sont ceux ci-dessous.</p>
           </section>
         )}
 
