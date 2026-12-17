@@ -20,6 +20,10 @@ html {
 /* En-tête centré (titre, accroche, introduction) des pages hors produit : le texte et les blocs à largeur limitée se centrent. */
 .entete-centre { text-align: center; }
 .entete-centre > :where(p, h1, h2) { margin-left: auto; margin-right: auto; }
+/* Coupure des lignes : pas de mot isolé ou de « et par » en fin de ligne. Titres et textes centrés à lignes équilibrées, autres paragraphes sans mot orphelin. */
+:where(.page-v2) :where(h1, h2, h3, h4) { text-wrap: balance; }
+:where(.page-v2) :where(p, li, blockquote) { text-wrap: pretty; }
+.entete-centre > :where(p, h1, h2) { text-wrap: balance; }
 
 /* Texte d'un article de blog (rendu Markdown de lib/markdown.js) dans le nouveau style */
 .prose-v2 { font-size: 1.125rem; line-height: 1.8; color: #3a2b40; }
