@@ -59,9 +59,12 @@ Priorité : **P1** = bloquant pour un premier contrat ; **P2** = demandé par la
 - Engagement de **disponibilité** et de **temps de réponse du support** à définir (rien n'existe aujourd'hui : ne rien promettre avant d'avoir de quoi le tenir). Page d'état publique : P2.
 - Option **sans IA tierce pour les données de tiers** : déjà vrai pour les leads (notation par règles). À étendre en garantie écrite si demandé.
 
-### E7. Facturation d'entreprise — P2, effort S à M
-- À vérifier d'abord (non vérifié ici) : paiement par virement, bon de commande, facture avec numéro de TVA intracommunautaire, contrat annuel.
-- Prix : au poste (utilisateur) plus un socle ? Les offres actuelles sont à prix fixe (`lib/plans.js`). **Décision à prendre par le gérant.**
+### E7. Facturation d'entreprise — P2, effort M
+- **Décision du gérant (17 décembre 2026) : tarification au poste** (un prix par utilisateur et par mois).
+- Conséquences techniques, à construire : un nombre de postes par organisation ; la facturation Stripe par quantité (le nombre de postes suit les ajouts et retraits de membres, avec prorata) ; un plafond d'utilisateurs lu dans l'offre, comme `users` dans `lib/plans.js` aujourd'hui (fixe à 1 ou 5).
+- Les quotas actuels sont par compte ou par client (posts, images IA, sources, minutes de dictée et de média). Il faut décider s'ils sont **par poste** ou **mutualisés** dans l'organisation.
+- Ce qui reste à décider (aucun chiffre n'est fixé ici) : prix par poste ; nombre minimal de postes ; les lecteurs et validateurs comptent-ils comme des postes ; engagement mensuel ou annuel (l'annuel existe déjà : 9 mois payés sur 12) ; remise par palier.
+- À vérifier d'abord (non vérifié) : paiement par virement, bon de commande, facture avec numéro de TVA intracommunautaire.
 
 ### E8. Résultats et pilotage — P2, effort M
 - Tableau de bord de l'organisation : posts par auteur, par page, par thème ; résultats avec les limites déjà publiées (nombre de posts, niveau de confiance).
@@ -79,7 +82,7 @@ Certification de sécurité, prévision de portée, publication automatique sans
 
 ## 6. Questions à trancher par le gérant
 - Cible : organisations de quelle taille (nombre d'auteurs, nombre de pages) ?
-- Modèle de prix : au poste, forfait par palier, ou sur devis uniquement ?
+- ~~Modèle de prix~~ **Tranché : au poste.** Reste à fixer le prix par poste, le minimum de postes, le décompte des lecteurs et validateurs, et si les quotas sont par poste ou mutualisés (voir E7).
 - Engagement de service (disponibilité, support) : lequel pouvez-vous tenir seul ?
 - Combien de pilotes avant d'ouvrir l'offre, et gratuits ou payants ?
 - Le gérant accepte-t-il de signer un DPA et de répondre à des questionnaires de sécurité ?
