@@ -50,6 +50,7 @@ const POLES = [
     points: [
       `Rédaction à votre voix, en ${MOTS.langues.toLowerCase()} langues, à relire avant utilisation.`,
       "Retouche, variantes et réécriture ciblée de l'accroche, du corps ou de la signature.",
+      "Des visuels avec le texte : images générées par IA (offres Pro et Agence), carrousels publiés en document PDF, script et plan de tournage pour la vidéo.",
       "Chiffres à vérifier : les chiffres du texte sont comparés à vos informations et les écarts détectés sont signalés. Indicatif, ne remplace pas votre relecture.",
       [`Contrôle de forme : une note sur 100 sur sept critères à règles fixes. Il note la mise en forme, pas la pertinence.`, OFFRE_PRO],
     ] },
@@ -90,7 +91,7 @@ export default async function ProduitV3() {
         <header className="mt-6 entete-centre">
           <p className={KICK}>Produit</p>
           <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">
-            {liaisons("Un environnement de travail pour la communication éditoriale.")}
+            {liaisons("Un environnement de travail")}<br />{liaisons("pour la communication éditoriale.")}
           </h1>
           <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]"><Acc>
             De la connaissance à la prise de parole, {BRAND_NAME} réunit dans un même environnement les ressources et les outils nécessaires à votre travail éditorial. Vous apportez votre expertise, votre regard et vos intentions. {BRAND_NAME} vous accompagne dans leur expression.
