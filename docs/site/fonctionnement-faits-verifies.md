@@ -93,3 +93,6 @@
 
 ## 7. Page « Fiabilité » (`/produit/fiabilite`, décembre 2026)
 Contenu dans `lib/produitFiabilite.js`. Elle reprend uniquement les faits actifs (état A) des sections 1 à 4 et 6, et de la page Sécurité. Elle ne mentionne ni la relecture indépendante ni le compagnon éditorial (état I, réservés), ni les leads.
+
+## 8. Page « Images, carrousels et vidéos » (`/produit/formats`, décembre 2026)
+Contenu dans `lib/produitFormats.js`. Sources : `app/api/image/generate` (descriptif rédigé à partir du post, de l'activité, de la cible et des couleurs de la charte ; image par OpenAI), `app/api/image/template` (slides aux couleurs de la charte), `app/api/image/carousel-pdf` (PDF, une slide par page), `app/api/videos` (200 Mo au plus), `lib/plans.js` (images IA par mois : 0 Essentiel, 50 Pro, 100 par client Agence). Vercéa ne génère pas de vidéo.
