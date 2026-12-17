@@ -108,7 +108,7 @@ export default function ProduitPage() {
           ))}
         </div>
 
-        <p className="mt-6 text-[15px] text-[#4A3A50]">Images, carrousels, vidéos : <Link href="/produit/formats" className="font-semibold text-[#9E3157] underline">voir ce que Vercéa fait pour les formats autres que le texte</Link>.</p>
+        <p className="mt-6 text-[15px] text-[#4A3A50]">Toutes les fonctions, une par une : <Link href="/produit/fonctionnalites" className="font-semibold text-[#9E3157] underline">voir la liste complète</Link>. Images, carrousels, vidéos : <Link href="/produit/formats" className="font-semibold text-[#9E3157] underline">voir ce que Vercéa fait pour les formats autres que le texte</Link>.</p>
 
         <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#C2456F] mt-16">Les deux contrôles</p>
         <h2 className="font-display text-[30px] sm:text-[40px] tracking-[-0.015em] mt-2 mb-8">{liaisons("Le fond d'un côté, la forme de l'autre.")}</h2>
