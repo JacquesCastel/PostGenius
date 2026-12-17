@@ -59,7 +59,7 @@ export default async function AgencesV3() {
     <Shell>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Hero */}
-        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center" data-testid="agences-hero">
+        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center entete-centre" data-testid="agences-hero">
           <p className={KICK}>02 · Agence</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px] mx-auto">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
           <div className="mt-8 flex flex-col items-center gap-8">
@@ -67,12 +67,12 @@ export default async function AgencesV3() {
               Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.
             </p>
             <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4">Un environnement de travail éditorial pensé pour les agences de communication.</p>
+              <p className="text-[15px] text-[#6B5A70] mb-4 mx-auto">Un environnement de travail éditorial pensé pour les agences de communication.</p>
               <div className="flex flex-wrap justify-center gap-3.5">
                 <Link href="/contact" className={cta}>Demander une démonstration personnalisée</Link>
                 <Link href={JOIN_HREF} className={ctaSec}>{pick("Demander une invitation", "Démarrer l'essai gratuit")}</Link>
               </div>
-              <p className="text-sm text-[#6B5A70] mt-3">{pick("Accès offert aux testeurs invités.", `${TRIAL_DAYS} jours d'essai gratuit, sans carte bancaire.`)}</p>
+              <p className="text-sm text-[#6B5A70] mt-3 mx-auto">{pick("Accès offert aux testeurs invités.", `${TRIAL_DAYS} jours d'essai gratuit, sans carte bancaire.`)}</p>
             </div>
           </div>
         </section>
