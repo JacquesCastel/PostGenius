@@ -143,6 +143,8 @@ export default async function ProduitV3() {
           </ul>
         </section>
 
+        <p className="mt-10 text-[15px] text-[#4A3A50]" data-testid="lien-formats">Images, carrousels, vidéos : <Link href="/produit/formats" className="font-semibold text-[#9E3157] underline">voir ce que Vercéa fait pour les formats autres que le texte</Link>.</p>
+
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           <Link href="/produit/methode" className="block bg-[#F6E3E0] rounded-3xl p-6 no-underline text-[#2E1F33] hover:shadow-md transition-shadow">
             <span className="block font-semibold text-[17px]">La méthode</span>

@@ -32,4 +32,5 @@ test("page reliée au menu Produit, au plan du site et à la page Produit", () =
   assert.match(lire("components/v2/SousNavProduit.js"), /\/produit\/formats/);
   assert.match(lire("lib/siteNav.js"), /\["\/produit\/formats", 0\.8\]/);
   assert.match(lire("app/produit/page.js"), /href="\/produit\/formats"/);
+  assert.match(lire("components/site/ProduitV3.js"), /href="\/produit\/formats"/);
 });
