@@ -7,7 +7,7 @@
 | Profil de rédaction (style, contexte) | oui | oui | oui |
 | Base de connaissances (sources déposées) | 5 sources | 30 sources | 100 par client |
 | Publication sur profil personnel | oui | oui | oui |
-| Programmation & pilote automatique | oui | oui | oui |
+| Programmation, calendrier & pilote automatique | oui | oui | oui |
 | 9 langues de rédaction & humeur éditoriale | oui | oui | oui |
 | Vidéo : kit de tournage, téléprompteur, import LinkedIn | oui | oui | oui |
 | Partager vers Vercéa (liens et textes depuis le téléphone ou le navigateur) | oui | oui | oui |
