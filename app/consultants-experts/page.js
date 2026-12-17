@@ -52,7 +52,7 @@ export default async function ConsultantsExpertsPage() {
     <Shell>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Promesse */}
-        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center" data-testid="expert-hero">
+        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center entete-centre" data-testid="expert-hero">
           <p className={KICK}>01 · Expert</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.04] tracking-[-0.025em] mt-5 max-w-[960px] mx-auto">{liaisons("Votre expertise mérite d'être entendue.")}</h1>
           <div className="mt-8 flex flex-col items-center gap-8">
@@ -61,7 +61,7 @@ export default async function ConsultantsExpertsPage() {
               <span className="block mt-4">{BRAND_NAME} vous aide à donner une expression à cette expertise, à nourrir votre réflexion éditoriale et à construire une présence professionnelle qui vous ressemble.</span>
             </p>
             <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4">Pour les consultants, les indépendants, les experts et les professionnels qui ont quelque chose à transmettre.</p>
+              <p className="text-[15px] text-[#6B5A70] mb-4 mx-auto">Pour les consultants, les indépendants, les experts et les professionnels qui ont quelque chose à transmettre.</p>
               <div className="flex flex-wrap justify-center gap-3.5">
                 <Link href={JOIN_HREF} className={cta}>Valoriser mon expertise</Link>
                 {o.demos && <Link href="/demonstrations#expert" className={ctaSec}>Voir la démonstration</Link>}
