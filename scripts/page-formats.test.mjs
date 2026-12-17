@@ -34,3 +34,9 @@ test("page reliée au menu Produit, au plan du site et à la page Produit", () =
   assert.match(lire("app/produit/page.js"), /href="\/produit\/formats"/);
   assert.match(lire("components/site/ProduitV3.js"), /href="\/produit\/formats"/);
 });
+test("page Produit (refonte) : titre sur deux lignes, en-tête centré, pôle 4 cite images, carrousels et vidéo", () => {
+  const v3 = lire("components/site/ProduitV3.js");
+  assert.match(v3, /Un environnement de travail"\)}<br \/>/);
+  assert.match(v3, /<header className="mt-6 entete-centre">/);
+  assert.match(v3, /images générées par IA \(offres Pro et Agence\), carrousels publiés en document PDF, script et plan de tournage/);
+});
