@@ -144,7 +144,7 @@ test("S4 Produit et Méthode : pages d'avant servies sans SITE_V2 ; la refonte s
   assert.match(a, /Il note la mise en forme, pas la pertinence/);
   assert.doesNotMatch(a, /gagnez|viral|\bdeux fois\b|\bx ?\d\b/i);
   const v = read("components/site/MethodeV3.js");
-  const k = ["Pôle 1", "Pôle 2", "Pôle 3", "Pôle 4 · Production", "Pôle 4 · Contrôle", "Pôle 5"].map((n) => v.indexOf(n));
+  const k = ["Pôle 1", "Pôle 2", "Pôle 3", "Pôle 4 · Production", "Pôle 5 · Contrôle", "Pôle 6 · Quand il y a un doute", "Pôle 7 · Pilotage"].map((n) => v.indexOf(n));
   assert.ok(k.every((x, i) => x > 0 && (i === 0 || x > k[i - 1])), "méthode par pôle, dans l'ordre");
   assert.match(v, /lib\/produitMethode/);
   assert.match(v, /Ce que l'outil ne fait pas/);
