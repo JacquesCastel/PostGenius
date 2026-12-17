@@ -4,6 +4,7 @@ import Link from "next/link";
 // Les libellés sont ceux du pied de page (lib/siteNav.js) : un seul vocabulaire pour les mêmes pages.
 export const PAGES_PRODUIT = [
   ["/produit", "Vue d'ensemble"],
+  ["/produit/fonctionnalites", "Fonctionnalités"],
   ["/produit/methode", "Comment l'outil fonctionne"],
   ["/produit/validation-client", "Validation client"],
   ["/produit/verification", "Chiffres à vérifier"],
