@@ -23,7 +23,11 @@ const nextConfig = {
   // /api/generate est servi par l'enveloppe qui applique les règles de rédaction après le moteur (app/api/generate-regles).
   // Le middleware voit l'adresse d'origine : session, limites de débit et registre de consommation restent ceux de /api/generate.
   async rewrites() {
-    return { beforeFiles: [{ source: "/api/generate", destination: "/api/generate-regles" }] };
+    return {
+      beforeFiles: [{ source: "/api/generate", destination: "/api/generate-regles" }],
+      // /blog/<adresse>.md : version Markdown d'un article (adresses d'articles : lettres minuscules, chiffres et tirets).
+      afterFiles: [{ source: "/blog/:slug([a-z0-9-]+)\\.md", destination: "/blog/:slug/md" }],
+    };
   },
 
   async headers() {

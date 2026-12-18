@@ -8,6 +8,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
 import { slugActuel } from "@/lib/blogRedirections";
+import { adresseMarkdown } from "@/lib/articleMarkdown";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }) {
   return {
     title: `${a.title} — ${BRAND_NAME}`,
     description: a.excerpt || undefined,
-    alternates: { canonical: `/blog/${a.slug}` },
+    // Version Markdown de l'article, annoncée dans <head> : <link rel="alternate" type="text/markdown">
+    alternates: { canonical: `/blog/${a.slug}`, types: { "text/markdown": adresseMarkdown(a.slug) } },
     openGraph: {
       type: "article",
       title: a.title,
