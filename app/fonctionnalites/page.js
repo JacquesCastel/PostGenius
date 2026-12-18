@@ -269,7 +269,7 @@ export default async function FonctionnalitesPage() {
           text="Un thème, un ton, une humeur, et l'IA rédige : accroche forte, corps aéré, question finale, hashtags. Post simple, carrousel ou vidéo — vous retouchez, demandez des variantes ou faites réécrire, dans la langue de votre audience."
           points={[
             "Posts simples, carrousels (publiés en document PDF sur LinkedIn) et scripts vidéo",
-            "Carrousel de vos propres photos : ajoutez, ordonnez, retirez, au format portrait ou carré",
+            "Carrousel de vos propres photos ou d'un PDF : ajoutez, ordonnez, retirez, aperçu page par page comme dans LinkedIn",
             "Sondages LinkedIn : une question, 2 à 4 réponses, la durée de votre choix",
             "Bibliothèque de contenus : accroches, conclusions et posts qui ont marché, réutilisables en un clic",
             "Mentions de pages et de personnes dès la création du post",
