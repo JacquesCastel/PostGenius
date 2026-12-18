@@ -24,9 +24,12 @@ const nextConfig = {
   // Le middleware voit l'adresse d'origine : session, limites de débit et registre de consommation restent ceux de /api/generate.
   async rewrites() {
     return {
-      beforeFiles: [{ source: "/api/generate", destination: "/api/generate-regles" }],
-      // /blog/<adresse>.md : version Markdown d'un article (adresses d'articles : lettres minuscules, chiffres et tirets).
-      afterFiles: [{ source: "/blog/:slug([a-z0-9-]+)\\.md", destination: "/blog/:slug/md" }],
+      beforeFiles: [
+        { source: "/api/generate", destination: "/api/generate-regles" },
+        // /blog/<adresse>.md : version Markdown d'un article (adresses d'articles : minuscules, chiffres et tirets).
+        // Avant les pages : sinon la route dynamique /blog/[slug] reçoit « <adresse>.md » et répond 404.
+        { source: "/blog/:slug([a-z0-9-]+)\\.md", destination: "/blog/:slug/md" },
+      ],
     };
   },
 

@@ -44,7 +44,7 @@ test("sans profil, profil invalide ou rien à corriger : le corps est renvoyé t
 
 test("câblage : /api/generate est réécrit vers l'enveloppe, qui refuse tout appel direct et ne perd jamais une génération", () => {
   const cfg = fs.readFileSync("next.config.mjs", "utf8");
-  assert.match(cfg, /beforeFiles: \[\{ source: "\/api\/generate", destination: "\/api\/generate-regles" \}\]/);
+  assert.match(cfg, /beforeFiles: \[\s*\{ source: "\/api\/generate", destination: "\/api\/generate-regles" \}/);
   const r = fs.readFileSync("app/api/generate-regles/route.js", "utf8");
   assert.match(r, /x-vercea-route"\) !== "\/api\/generate"/);
   assert.match(r, /if \(!res\?\.ok\) return res;/);
