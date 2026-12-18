@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ThumbsUp, MessageSquare, Repeat2, Send, Globe2, Smartphone, Monitor } from "lucide-react";
+import CarouselViewer, { listeSlides } from "@/components/CarouselViewer";
 
 // Prévisualisation d'un post dans une fenêtre de type LinkedIn : auteur, texte tronqué comme dans le fil (« …voir plus »),
 // image, barre d'actions. Purement visuelle : le texte et l'image sont ceux qui seront publiés.
@@ -27,7 +28,7 @@ function withHashtags(t) {
   return out;
 }
 
-export default function LinkedInPreview({ text = "", name = "Vous", headline = "", isPage = false, imageUrl = null, photoUrl = "", className = "", startExpanded = false }) {
+export default function LinkedInPreview({ text = "", name = "Vous", headline = "", isPage = false, imageUrl = null, slides = null, slidesTitle = "", photoUrl = "", className = "", startExpanded = false }) {
   const [device, setDevice] = useState("mobile");
   const [expanded, setExpanded] = useState(startExpanded);
   const clean = String(text ?? "");
@@ -70,7 +71,10 @@ export default function LinkedInPreview({ text = "", name = "Vous", headline = "
               </>
             )}
           </div>
-          {imageUrl && (
+          {listeSlides(slides).length > 0 ? (
+            // Carrousel : document PDF, une page à la fois, comme dans le fil (le carrousel remplace l'image du post)
+            <CarouselViewer slides={slides} title={slidesTitle || clean.split("\n")[0].trim().slice(0, 100)} />
+          ) : imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageUrl} alt="" className="w-full max-h-[360px] object-cover" data-testid="li-image" />
           )}

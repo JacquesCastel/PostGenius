@@ -83,6 +83,8 @@ import LeadsView from "@/components/LeadsView";
 import VoiceRecorder, { canRecord as canRecordVoice, CleanButton } from "@/components/VoiceRecorder";
 import InterviewScreen from "@/components/InterviewScreen";
 import LinkedInPreview from "@/components/LinkedInPreview";
+import CarouselViewer from "@/components/CarouselViewer";
+import { estPdf, ouvrirPdf } from "@/lib/pdfSlides";
 import EngineBrief from "@/components/EngineBrief";
 import { postAnatomy } from "@/lib/linkedinRules";
 
@@ -2732,6 +2734,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, on
                     photoUrl={isOrgUrn(post.target) ? "" : (author?.picture ?? "")}
                     isPage={isOrgUrn(post.target)}
                     imageUrl={post.imageUrl ?? null}
+                    slides={post.documentSlides ?? null}
                   />
                 </div>
               )}
@@ -12912,6 +12915,7 @@ function DashToday({ v2 = false, firstName = "", drafts, profile, ns, campaigns,
                   photoUrl={pageName ? "" : (linkedin?.picture ?? "")}
                   isPage={Boolean(pageName)}
                   imageUrl={d.imageUrl ?? null}
+                  slides={d.documentSlides ?? null}
                 />
               </div>
               <div className="px-5 py-3 border-t border-gray-100 flex justify-end gap-3 flex-wrap">
@@ -20390,6 +20394,9 @@ function CarouselImagesBlock({ slides, onImages, initial = null }) {
               {loading ? <RefreshCw size={12} className="animate-spin" /> : <RefreshCw size={12} />} Régénérer
             </button>
           </div>
+          <div className="mb-3 max-w-[420px] mx-auto rounded-lg overflow-hidden border border-[#e0dfdc]" data-testid="carousel-ia-viewer">
+            <CarouselViewer slides={images} title="Aperçu du carrousel" />
+          </div>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {images.map((url, i) => (
               <a
@@ -20456,30 +20463,54 @@ function PhotoCarouselBlock({ initial = null, onImages, hasOtherMedia = false, s
   const [images, setImages] = useState(start);
   const [format, setFormat] = useState("portrait");
   const [fit, setFit] = useState("fill"); // fill : recadrer pour remplir la page ; fit : photo entière, bandes blanches
-  const [progress, setProgress] = useState(null); // { done, total }
+  const [progress, setProgress] = useState(null); // { label } pendant un envoi
+  const [vue, setVue] = useState(0); // slide affichée dans la visionneuse
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
 
   const commit = (next) => { setImages(next); onImages?.(next.length ? next : null); };
   const addFiles = async (fileList) => {
-    const files = [...fileList].filter((f) => f.type.startsWith("image/")).slice(0, MAX_PHOTO_SLIDES - images.length);
-    if (!files.length) { setError(fileList.length ? `Photos acceptées : images, ${MAX_PHOTO_SLIDES} au plus.` : null); return; }
+    const choisis = [...fileList].filter((f) => f.type.startsWith("image/") || estPdf(f));
+    const place = MAX_PHOTO_SLIDES - images.length;
+    if (!choisis.length || place <= 0) { setError(fileList.length ? `Fichiers acceptés : images et PDF, ${MAX_PHOTO_SLIDES} slides au plus.` : null); return; }
     setError(null);
     const next = [...images];
-    setProgress({ done: 0, total: files.length });
-    for (let i = 0; i < files.length; i++) {
-      try {
-        const dataUrl = await photoToSlideDataUrl(files[i], PHOTO_FORMATS[format], fit);
-        const res = await fetch("/api/image/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }) });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error || "Envoi impossible");
-        next.push(d.url);
-        setImages([...next]);
-      } catch (e) {
-        setError(`${files[i].name} : ${e.message}`);
-        break;
+    let ajoutees = 0, coupees = 0;
+    const enregistrer = async (source, nom, cadrage) => {
+      // Page de PDF : gardée telle quelle (même format que le PDF d'origine, y compris paysage) ; photo : mise au format choisi
+      const dataUrl = cadrage === "tel-quel"
+        ? await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("Page illisible")); r.readAsDataURL(source); })
+        : await photoToSlideDataUrl(source, PHOTO_FORMATS[format], cadrage);
+      const res = await fetch("/api/image/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Envoi impossible");
+      next.push(d.url);
+      ajoutees++;
+      setImages([...next]);
+    };
+    try {
+      for (const f of choisis) {
+        if (ajoutees >= place) { coupees++; continue; }
+        if (estPdf(f)) {
+          // Un PDF (exporté de Canva, PowerPoint…) : chaque page devient une slide, entière et au format du PDF
+          setProgress({ label: `Lecture de ${f.name}…` });
+          const pdf = await ouvrirPdf(f);
+          try {
+            const n = Math.min(pdf.total, place - ajoutees);
+            if (pdf.total > n) coupees += pdf.total - n;
+            for (let p = 1; p <= n; p++) {
+              setProgress({ label: `${f.name} : page ${p}/${n}…` });
+              await enregistrer(await pdf.page(p), `${f.name} p.${p}`, "tel-quel");
+            }
+          } finally { pdf.fermer(); }
+        } else {
+          setProgress({ label: `Envoi de ${f.name}…` });
+          await enregistrer(f, f.name, fit);
+        }
       }
-      setProgress({ done: i + 1, total: files.length });
+      if (coupees) setError(`${MAX_PHOTO_SLIDES} slides au plus : ${coupees} page${coupees > 1 ? "s" : ""} ou photo${coupees > 1 ? "s" : ""} en trop n'${coupees > 1 ? "ont" : "a"} pas été ajoutée${coupees > 1 ? "s" : ""}.`);
+    } catch (e) {
+      setError(e.message);
     }
     setProgress(null);
     commit(next);
@@ -20504,9 +20535,9 @@ function PhotoCarouselBlock({ initial = null, onImages, hasOtherMedia = false, s
 
   return (
     <div className={standalone ? "" : "border-t border-gray-100 mt-4 pt-4"} data-testid="photo-carousel-block">
-      <p className="text-sm font-semibold text-[#1b2a4a]">Carrousel de mes photos</p>
+      <p className="text-sm font-semibold text-[#1b2a4a]">Carrousel : mes photos ou mon PDF</p>
       <p className="text-xs text-gray-500 mt-0.5 mb-3">
-        Choisissez vos photos : elles sont mises au même format et publiées sur LinkedIn en carrousel (document PDF) avec le texte du post.
+        Choisissez vos photos, ou un PDF exporté de Canva ou de PowerPoint (une page = une slide, au format du PDF) : les slides sont publiées sur LinkedIn en carrousel (document PDF) avec le texte du post. Le texte d&apos;un PDF devient de l&apos;image.
         {hasOtherMedia && images.length > 0 ? " Le carrousel remplace l'image ou la vidéo du post." : ""}
       </p>
       <div className="flex flex-wrap items-center gap-3 mb-3 text-xs text-gray-600">
@@ -20521,36 +20552,41 @@ function PhotoCarouselBlock({ initial = null, onImages, hasOtherMedia = false, s
             <option value="fit">Photo entière (bandes blanches)</option>
           </select>
         </label>
-        <span className="text-gray-400">S&apos;applique aux photos ajoutées ensuite.</span>
+        <span className="text-gray-400">S&apos;applique aux photos ajoutées ensuite. Les pages d&apos;un PDF gardent leur format.</span>
       </div>
+      {images.length > 0 && (
+        <div className="mb-3 max-w-[420px] mx-auto rounded-lg overflow-hidden border border-[#e0dfdc]" data-testid="photo-viewer">
+          <CarouselViewer slides={images} index={vue} onIndexChange={setVue} title="Aperçu du carrousel" />
+        </div>
+      )}
       {images.length > 0 && (
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3" data-testid="photo-slides">
           {images.map((url, i) => (
-            <div key={url} className="relative rounded-lg overflow-hidden border border-gray-100 aspect-square bg-gray-50" data-testid="photo-slide">
-              <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-contain" />
+            <div key={url} onClick={() => setVue(i)} className={`relative rounded-lg overflow-hidden border aspect-square bg-gray-50 cursor-pointer ${i === Math.min(vue, images.length - 1) ? "border-[#0a66c2] ring-2 ring-[#0a66c2]/30" : "border-gray-100"}`} data-testid="photo-slide">
+              <img src={url} alt={`Slide ${i + 1}`} className="w-full h-full object-contain" />
               <span className="absolute top-1 left-1 bg-black/60 text-white text-[10px] px-1.5 rounded">{i + 1}</span>
               <div className="absolute bottom-1 inset-x-1 flex items-center justify-between gap-1">
                 <span className="flex gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0 || busy} aria-label="Avancer cette photo" className="bg-white/90 hover:bg-white disabled:opacity-40 rounded px-1.5 text-xs">←</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1 || busy} aria-label="Reculer cette photo" className="bg-white/90 hover:bg-white disabled:opacity-40 rounded px-1.5 text-xs">→</button>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); move(i, -1); }} disabled={i === 0 || busy} aria-label="Avancer cette slide" className="bg-white/90 hover:bg-white disabled:opacity-40 rounded px-1.5 text-xs">←</button>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); move(i, 1); }} disabled={i === images.length - 1 || busy} aria-label="Reculer cette slide" className="bg-white/90 hover:bg-white disabled:opacity-40 rounded px-1.5 text-xs">→</button>
                 </span>
-                <button type="button" onClick={() => remove(i)} disabled={busy} aria-label="Retirer cette photo" className="bg-white/90 hover:bg-white text-red-500 rounded px-1.5 text-xs" data-testid="photo-remove">✕</button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); remove(i); }} disabled={busy} aria-label="Retirer cette slide" className="bg-white/90 hover:bg-white text-red-500 rounded px-1.5 text-xs" data-testid="photo-remove">✕</button>
               </div>
             </div>
           ))}
         </div>
       )}
-      <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} data-testid="photo-input" />
+      <input ref={inputRef} type="file" accept="image/*,application/pdf,.pdf" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} data-testid="photo-input" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => inputRef.current?.click()} disabled={busy || images.length >= MAX_PHOTO_SLIDES} className="bg-[#ff5a5f] hover:bg-[#f63d44] disabled:bg-gray-300 text-white text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-2" data-testid="photo-add">
           {busy ? <RefreshCw size={14} className="animate-spin" /> : <Layers size={14} />}
-          {busy ? `Envoi ${progress.done}/${progress.total}…` : images.length ? "Ajouter des photos" : "Choisir mes photos"}
+          {busy ? progress.label : images.length ? "Ajouter des photos ou un PDF" : "Choisir mes photos ou un PDF"}
         </button>
         {images.length > 0 && (
           <>
             <button type="button" onClick={downloadPdf} className="text-xs text-gray-500 underline hover:text-[#ff5a5f]" data-testid="photo-pdf-download">Télécharger le PDF</button>
             <button type="button" onClick={() => commit([])} disabled={busy} className="text-xs text-gray-400 hover:text-red-500">Tout retirer</button>
-            <span className="text-xs text-gray-400">{images.length} photo{images.length > 1 ? "s" : ""} sur {MAX_PHOTO_SLIDES} au plus</span>
+            <span className="text-xs text-gray-400">{images.length} slide{images.length > 1 ? "s" : ""} sur {MAX_PHOTO_SLIDES} au plus</span>
           </>
         )}
       </div>
@@ -22412,6 +22448,7 @@ export default function Home() {
                 photoUrl={isOrg ? "" : (linkedin?.picture ?? "")}
                 isPage={isOrg}
                 imageUrl={null}
+                slides={extras.documentSlides ?? null}
               />
             )}
             {figures.length > 0 && (
@@ -24182,6 +24219,7 @@ export default function Home() {
                         photoUrl={isOrgUrn(target) ? "" : (linkedin?.picture ?? "")}
                         isPage={isOrgUrn(target)}
                         imageUrl={postImage?.url ?? null}
+                        slides={resultSlides}
                       />
                       {(() => {
                         const figures = figuresToCheck(result.text, result.figureBase);
