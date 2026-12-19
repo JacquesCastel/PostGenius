@@ -27,6 +27,7 @@ import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { renewalAmount } from "@/lib/entrepriseRenewal";
+import { rightsMatrix } from "@/lib/orgRightsMatrix";
 import { INCLUDED_SEATS, SEAT_PRICES } from "@/lib/entrepriseSeats";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, ALL_PLAN_IDS, isAgencyPlan, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
@@ -15870,7 +15871,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -16313,6 +16314,45 @@ function OrgResults() {
         )}
       </section>
       <p className="text-[11px] text-gray-400">Les chiffres viennent de LinkedIn pour les comptes connectés (mesure à 7 jours, sinon à 1 jour). Un taux n&apos;est donné qu&apos;à partir de 8 posts mesurés : en dessous, l&apos;écran affiche le nombre de posts mesurés au lieu d&apos;une tendance. Réactions = j&apos;aime, commentaires et partages.</p>
+    </div>
+  );
+}
+
+// Types d'utilisateurs et droits (maquette 09) : le tableau est généré depuis la table de droits des routes (lib/orgRoles.js).
+function RolesRightsPanel() {
+  const { roles, rows } = rightsMatrix();
+  return (
+    <div className="space-y-5" data-testid="roles-rights">
+      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+        <p className="text-sm text-gray-600 mb-3">Cinq rôles, attribués à chaque personne par un administrateur ou le propriétaire, dans « Membres et rôles ». Un rôle s&apos;applique à toute l&apos;organisation ; une personne a un seul rôle.</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="roles-matrix">
+            <thead><tr className="text-left text-xs font-semibold text-gray-500 bg-gray-50"><th className="py-2 px-3">Droit</th>{roles.map((r) => <th key={r.id} className="py-2 px-3 text-center">{r.label}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label} className="border-t border-gray-100">
+                  <td className="py-2 px-3 text-[#1b2a4a]">{r.label}</td>
+                  {r.cells.map((ok, i) => <td key={roles[i].id} className={`py-2 px-3 text-center ${ok ? "font-medium text-green-700" : "text-gray-300"}`}>{ok ? "Oui" : "—"}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div className="grid md:grid-cols-3 gap-4">
+        <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid="roles-scope">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Portée d&apos;un rôle</p>
+          <p className="text-xs text-gray-600 mt-2">Aujourd&apos;hui, un rôle vaut pour toute l&apos;organisation. Pour limiter une personne à certaines pages, utilisez « Affectation des pages » dans « Membres et rôles » : elle ne voit alors que les pages qui lui sont confiées.</p>
+        </section>
+        <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid="roles-external">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Validateur externe</p>
+          <p className="text-xs text-gray-600 mt-2">Une personne sans compte (client, avocat, conseil) peut valider un post ou demander une modification depuis un lien privé, qui ne montre que les posts qui lui sont envoyés. Le lien se crée depuis la page concernée.</p>
+        </section>
+        <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid="roles-personal">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Publier avec un compte personnel</p>
+          <p className="text-xs text-gray-600 mt-2">Jamais au nom de quelqu&apos;un sans son accord : la personne connecte elle-même son compte LinkedIn, et un post part toujours du compte ou de la page choisis pour lui.</p>
+        </section>
+      </div>
     </div>
   );
 }
@@ -16915,6 +16955,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : section === "followup" ? V("Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.", "Toutes vos pages d'un coup d'œil : celles qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.")
                 : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
                 : section === "planning" ? V("Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type.", "Tous les posts de vos pages sur un calendrier : filtrez par page, équipier, statut ou type.")
+                : section === "org-roles" ? "Quels rôles existent dans l'organisation, et ce que chacun peut faire."
                 : section === "org-security" ? "Ces réglages s'appliquent à toutes les personnes de l'organisation."
                 : section === "org-audit" ? "Qui a fait quoi, et quand. Visible des administrateurs."
                 : V("Les collaborateurs de l'agence et les clients qu'ils gèrent.", "Les utilisateurs de l'organisation et les pages qu'ils gèrent.")}
@@ -16934,6 +16975,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "results" && <OrgResults />}
         {section === "team" && <TeamPanel showToast={showToast} part={ORG_PAGES_VOCAB ? "members" : "all"} />}
+        {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
         {section === "team" && <AgencyWritingMaster showToast={showToast} />}
@@ -16946,7 +16988,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
+        {section === "team" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -21323,9 +21365,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -23417,6 +23459,7 @@ export default function Home() {
         ...(user.plan === "entreprise"
           ? [
               { id: "team", label: "Membres et rôles", icon: UserRound, group: "Organisation" },
+              { id: "org-roles", label: "Types d'utilisateurs", icon: Users, group: "Organisation" },
               { id: "org-security", label: "Sécurité", icon: ShieldCheck, group: "Organisation" },
               { id: "org-audit", label: "Journal d'audit", icon: History, group: "Organisation" },
               ...(agencyCollab ? [] : [{ id: "billing", label: "Facturation", icon: CreditCard, group: "Organisation" }]),
@@ -23529,6 +23572,7 @@ export default function Home() {
     followup: "Suivi et rapports",
     results: "Résultats de l'organisation",
     team: user?.plan === "entreprise" ? "Membres et rôles" : "Équipe de l'agence",
+    "org-roles": "Types d'utilisateurs",
     "org-security": "Sécurité",
     "org-audit": "Journal d'audit",
     admin: "Administration",
@@ -26143,7 +26187,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           section={view}

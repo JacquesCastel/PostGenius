@@ -355,3 +355,19 @@ test("Validation interne (maquette 03) : texte à gauche, circuit, décision, co
   assert.match(p, /const note = wide \? decision : window\.prompt/, "commentaire dans un champ, plus de fenêtre contextuelle");
   assert.match(p, /disabled=\{busy \|\| editing \|\| !decision\.trim\(\)\}/, "commentaire obligatoire pour demander une modification");
 });
+
+test("Types d'utilisateurs et droits (maquette 09) : tableau généré depuis la table de droits", async () => {
+  const { rightsMatrix } = await import("../lib/orgRightsMatrix.js");
+  const { can } = await import("../lib/orgRoles.js");
+  const m = rightsMatrix();
+  assert.deepEqual(m.roles.map((r) => r.id), ["owner", "admin", "editor", "validator", "reader"]);
+  const row = (label) => m.rows.find((r) => r.label.startsWith(label)).cells;
+  assert.deepEqual(row("Facturation"), [true, false, false, false, false], "la facturation reste au propriétaire");
+  assert.deepEqual(row("Valider"), [true, true, false, true, false]);
+  assert.deepEqual(row("Rédiger"), [true, true, true, false, false]);
+  assert.deepEqual(row("Voir les posts"), [true, true, true, true, true]);
+  // chaque cellule reflète can() : aucun droit recodé dans le tableau
+  assert.equal(row("Gérer les membres")[1], can("admin", "members.manage"));
+  assert.match(src("app/app/page.js"), /data-testid="roles-matrix"/);
+  assert.match(src("app/app/page.js"), /id: "org-roles", label: "Types d'utilisateurs"/);
+});
