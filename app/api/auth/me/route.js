@@ -54,8 +54,8 @@ export async function GET(req) {
           currentPeriodEnd: client.currentPeriodEnd,
           limits: await effectiveLimits(client.id, { pooled: false }),
           hasBilling: false, // pas d'accès au portail de facturation en vue support
+          entrepriseOnSale: entrepriseEnVente(),
           billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
-      entrepriseOnSale: entrepriseEnVente(), // achat en ligne de l'offre Entreprise ouvert (ENTREPRISE_EN_VENTE) : sa carte apparaît dans Abonnement
         },
         impersonating: { id: client.id, name: client.name, companyName: client.companyName, email: client.email, support: true },
       });
@@ -111,6 +111,7 @@ export async function GET(req) {
       scheduledAt: user.scheduledAt,
       hasBilling: Boolean(user.stripeCustomerId),
       billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
+      entrepriseOnSale: entrepriseEnVente(), // achat en ligne de l'offre Entreprise ouvert (ENTREPRISE_EN_VENTE) : sa carte apparaît dans Abonnement
     },
     impersonating, // null si pas en mode client
   });

@@ -266,5 +266,7 @@ test("Abonnement : la carte Entreprise apparaît dans l'application quand l'acha
   const page = src("app/app/page.js");
   assert.match(page, /const CARD_IDS = user\?\.entrepriseOnSale \|\| currentPlan === "entreprise" \? ALL_PLAN_IDS : PLAN_IDS/);
   assert.match(page, /\{CARD_IDS\.map\(\(id\) => \{/);
-  assert.match(src("app/api/auth/me/route.js"), /entrepriseOnSale: entrepriseEnVente\(\)/);
+  const me = src("app/api/auth/me/route.js");
+  assert.equal((me.match(/entrepriseOnSale: entrepriseEnVente\(\)/g) ?? []).length, 2, "dans la réponse normale ET dans la vue support");
+  assert.match(me, /billingEnabled: Boolean\(process\.env\.STRIPE_SECRET_KEY\),\n\s+entrepriseOnSale/);
 });
