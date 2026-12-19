@@ -115,3 +115,44 @@ test("tranche 6 : une action automatique n'a pas d'auteur", () => {
   assert.match(src("lib/auditPost.js"), /origine: "pilote automatique"/);
   assert.match(src("app/app/page.js"), /e\.meta\.origine !== "manuel"/);
 });
+
+// ---- Tranche 7 : vue « par personne » ----
+import { peopleRows, peopleCsv, PEOPLE_COLUMNS } from "../lib/auditKinds.js";
+
+test("tranche 7 : compteurs par personne, ligne « automatique » en dernier", () => {
+  const rows = peopleRows([
+    { actorEmail: "alice@x.fr", kind: "post_validated", count: 6, last: "2026-01-05T10:00:00Z" },
+    { actorEmail: "camille@x.fr", kind: "post_created", count: 4, last: "2026-01-04T10:00:00Z" },
+    { actorEmail: "camille@x.fr", kind: "post_edited", count: 3, last: "2026-01-06T09:00:00Z" },
+    { actorEmail: "camille@x.fr", kind: "role_changed", count: 1, last: "2026-01-02T09:00:00Z" },
+    { actorEmail: null, kind: "post_published", count: 12, last: "2026-01-06T12:00:00Z" },
+  ]);
+  assert.deepEqual(rows.map((r) => r.label), ["camille@x.fr", "alice@x.fr", "automatique"]);
+  const c = rows[0];
+  assert.equal(c.created, 4);
+  assert.equal(c.edited, 3);
+  assert.equal(c.total, 8); // y compris l'événement sans colonne dédiée
+  assert.equal(c.last, "2026-01-06T09:00:00Z");
+  assert.equal(rows[1].validated, 6);
+  assert.equal(rows[2].actor, null);
+  assert.equal(rows[2].published, 12);
+  assert.deepEqual(peopleRows([]), []);
+  assert.deepEqual(peopleRows(undefined), []);
+});
+
+test("tranche 7 : export CSV par personne protégé comme le journal", () => {
+  const csv = peopleCsv(peopleRows([{ actorEmail: "=evil@x.fr", kind: "login", count: 2, last: "2026-01-01T00:00:00Z" }]));
+  assert.ok(csv.startsWith("\uFEFFPersonne;"));
+  assert.match(csv, /"'=evil@x\.fr";0;0;0;0;0;2;2;2026-01-01T00:00:00\.000Z/);
+  assert.equal(PEOPLE_COLUMNS.length, 6);
+});
+
+test("tranche 7 : route réservée à audit.read, regroupement en base, export tracé", () => {
+  const r = src("app/api/agency/audit/route.js");
+  assert.match(r, /can\(auth\.role, "audit\.read"\)/);
+  assert.ok(r.indexOf('"people"') > r.indexOf('can(auth.role'));
+  assert.match(r, /auditByPerson\(auth\.agencyId, filters\)/);
+  assert.match(r, /vue: "par personne"/);
+  assert.match(src("lib/audit.js"), /auditEvent\.groupBy\(\{ by: \["actorEmail", "kind"\], where: auditWhere\(agencyId, filters\)/);
+  assert.match(src("app/app/page.js"), /data-testid="audit-people"/);
+});

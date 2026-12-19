@@ -16074,9 +16074,11 @@ function AuditPanel() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ kind: "", actor: "", target: "", from: "", to: "" });
   const [events, setEvents] = useState(null);
+  const [people, setPeople] = useState(null); // { columns, rows } : vue « par personne »
+  const [tab, setTab] = useState("journal");
   const [denied, setDenied] = useState(false);
   const qs = (extra = {}) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ ...f, ...extra })) if (v) p.set(k, v); return p.toString(); };
-  const load = (ff = f) => fetch(`/api/agency/audit?${new URLSearchParams(Object.entries(ff).filter(([, v]) => v))}`).then(readJson).then((d) => { if (d.error) setDenied(true); else setEvents(d.events); }).catch(() => {});
+  const load = (ff = f, t = tab) => fetch(`/api/agency/audit?${new URLSearchParams([...Object.entries(ff).filter(([, v]) => v), ...(t === "people" ? [["view", "people"]] : [])])}`).then(readJson).then((d) => { if (d.error) setDenied(true); else if (t === "people") setPeople(d); else setEvents(d.events); }).catch(() => {});
   useEffect(() => { if (open && events === null && !denied) load(); }, [open]);
   if (denied) return null;
   const input = "text-xs rounded-lg border border-gray-200 px-2 py-1";
@@ -16088,16 +16090,38 @@ function AuditPanel() {
       </button>
       {open && (
         <div className="px-4 pb-4 border-t border-gray-100">
-          <form onSubmit={(ev) => { ev.preventDefault(); load(); }} className="flex flex-wrap items-end gap-2 py-3">
+          <form onSubmit={(ev) => { ev.preventDefault(); load(f, tab); }} className="flex flex-wrap items-end gap-2 py-3">
             <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type d'événement" className={input}>{AUDIT_FILTER_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             <input value={f.actor} onChange={(e) => setF({ ...f, actor: e.target.value })} placeholder="Auteur (e-mail)" aria-label="Auteur" className={input} />
             <input value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Identifiant du post" aria-label="Identifiant du post" className={input} />
             <label className="text-xs text-gray-500">Du <input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className={input} /></label>
             <label className="text-xs text-gray-500">au <input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className={input} /></label>
             <button type="submit" className="text-xs rounded-full bg-[#1b2a4a] text-white px-3 py-1.5">Filtrer</button>
-            <a href={`/api/agency/audit?${qs({ format: "csv" })}`} data-testid="audit-csv" className="text-xs rounded-full border border-gray-200 text-gray-600 px-3 py-1.5 hover:bg-gray-50">Exporter en CSV</a>
+            <a href={`/api/agency/audit?${qs(tab === "people" ? { format: "csv", view: "people" } : { format: "csv" })}`} data-testid="audit-csv" className="text-xs rounded-full border border-gray-200 text-gray-600 px-3 py-1.5 hover:bg-gray-50">Exporter en CSV</a>
           </form>
-          {events === null ? <p className="text-sm text-gray-400">Chargement…</p> : events.length === 0 ? <p className="text-sm text-gray-400">Aucun événement pour ces critères.</p> : (
+          <div className="flex gap-2 pb-2" role="tablist">
+            {[["journal", "Journal"], ["people", "Par personne"]].map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`audit-tab-${id}`} onClick={() => { setTab(id); load(f, id); }} className={`text-xs rounded-full px-3 py-1 ${tab === id ? "bg-[#1b2a4a] text-white" : "border border-gray-200 text-gray-600"}`}>{label}</button>
+            ))}
+          </div>
+          {tab === "people" ? (
+            people === null ? <p className="text-sm text-gray-400">Chargement…</p> : people.rows.length === 0 ? <p className="text-sm text-gray-400">Aucune activité pour ces critères.</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm" data-testid="audit-people">
+                  <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Personne</th>{people.columns.map((c) => <th key={c.key} className="py-1 px-2 font-medium text-right">{c.label}</th>)}<th className="py-1 pl-3 font-medium">Dernière activité</th></tr></thead>
+                  <tbody>
+                    {people.rows.map((r) => (
+                      <tr key={r.label} className="border-t border-gray-100">
+                        <td className="py-1.5 pr-3">{r.actor ? <button type="button" onClick={() => { const nf = { ...f, actor: r.actor }; setF(nf); setTab("journal"); load(nf, "journal"); }} className="text-[#1b2a4a] hover:text-[#ff5a5f] underline decoration-dotted">{r.actor}</button> : <span className="text-gray-500">automatique</span>}</td>
+                        {people.columns.map((c) => <td key={c.key} className="py-1.5 px-2 text-right tabular-nums">{r[c.key] || <span className="text-gray-300">0</span>}</td>)}
+                        <td className="py-1.5 pl-3 text-xs text-gray-400">{r.last ? new Date(r.last).toLocaleString("fr-FR") : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : events === null ? <p className="text-sm text-gray-400">Chargement…</p> : events.length === 0 ? <p className="text-sm text-gray-400">Aucun événement pour ces critères.</p> : (
             <ul className="divide-y divide-gray-100" data-testid="audit-list">
               {events.map((e) => (
                 <li key={e.id} className="py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
