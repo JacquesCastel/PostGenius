@@ -17,7 +17,7 @@
 
 | Chemin dans le dépôt | SHA-256 |
 |---|---|
-| `app/api/generate/route.js` | `06b8c8254e656ecdcba3051359f9fa4ee15c1b143a1078ea1ed91b8c6b940ccf` |
+| `app/api/generate/route.js` | `e66f4a01d62449de04159565b08ae31c63beafa0bd20150dd1569fa40b3ee7e1` |
 | `lib/aiTellsRepair.js` | `5a5a11fb176fe8dbc624c617b76acccfbc3d90017aa31079eee204ed47aaa8e0` |
 | `lib/contextOverlay.js` | `fed2c9bbb39678e94e66a2abb821749d9c7e2377266fb9d43d71b4bb57112de8` |
 | `lib/contexts.js` | `a35cf3f94f98ed05d580d830646afb2bf428428c793eab498b7d862a9a714e31` |
@@ -26,10 +26,11 @@
 | `lib/gating.js` | `2585bcce52b0ef2a46b7f1016afbe67cf82f4aa020cd6978682b7555a53d57c1` |
 | `lib/generationSource.js` | `c36be7e34e738005bb0085d96a582eec316dea63b4f0341a6dcf8e1ec64e0a0f` |
 | `lib/humanText.js` | `0776123e2ac0bcc2151366d967519e1d54e780772eed127fb4dff98aedbe143c` |
-| `lib/knowledge.js` | `40ae2a9d703bf9d38a5c0e0710778319badbd2fc0371455a26522e664560a488` |
+| `lib/knowledge.js` | `c78f484fd4676434461dc6e0b88db45149840e7e68713671f95571c2e0bfb744` |
+| `lib/knowledgeAudience.js` | `4f13638829a9238ef05baddc18c051e31718f3ad512767bfdc8045a7fdc3bfb7` |
 | `lib/knowledgeText.js` | `d1d78fa113c90cb76c25cdd976ef5cab88ce7c99bf92a7a895d42ca9619b7355` |
 | `lib/languageElements.js` | `bd7aa1eafa56684b6ba7c6d7f4102d59a607640f34dc73e65566034b85bb35ed` |
-| `lib/languageStore.js` | `06966f78e2c2979d9160be634459aa604d292e7ec7d99b7a59876024e7eb84a8` |
+| `lib/languageStore.js` | `48bc69556c13c23bedbe75b4c8dc9336bf01575f31446dcfb67a7a2fc6b158ef` |
 | `lib/languages.js` | `bd36a5c1dfd1973f8a1cf52e90748ae81a91924b1576a430c8b748901e6a7036` |
 | `lib/linkedinRules.js` | `0efd28c46f624dd3829ffe82ed041330ecb0e604e8bfc8b693f86723175481ca` |
 | `lib/moments.js` | `4c95135b782ed6e60d7d634910fd3560528bc7c2361205725bb284ab933ab4ba` |
@@ -73,3 +74,21 @@ La commande doit afficher « Gel respecté ». Pour les quatre fichiers du gist,
 Il garantit que ces fichiers n'ont pas changé depuis la publication. Il **ne garantit pas** qu'aucun texte n'a été trié : ce sont la règle « une génération, aucune sélection » et la publication intégrale des enregistrements qui y répondent. Une empreinte n'est pas une signature : quelqu'un ayant accès au dépôt pourrait la recalculer ; la preuve de fond reste l'historique daté du gist et du dépôt.
 
 Les entreprises et la personne de la démonstration sont fictives ; toute ressemblance avec des entreprises ou des personnes réelles serait fortuite.
+
+## Levée du gel du 19 décembre 2026 : droits d'usage des sources (offre Entreprise)
+
+Décidée par Jacques Castel (option B de `docs/entreprise/proposition-schema-connaissance-circuits.md`) : une source réservée à certains rôles ne doit jamais être proposée à la rédaction d'une personne sans droit. **Aucune génération de la démonstration n'avait été faite** : les empreintes ci-dessus sont republiées pour l'état du dépôt après cette modification, et seul ce changement a été fait.
+
+Ce qui change, et rien d'autre :
+
+- `lib/knowledge.js` : `sourceScope(contextId, momentId, audiences = null)` et `knowledgeFor(…, { audiences = null })` ajoutent un filtre sur la colonne `audience` **uniquement si une liste de niveaux est transmise**. Sans liste (comportement historique, tous les comptes hors organisation), la requête est strictement la même qu'avant ; `suggestSources` reçoit le même paramètre facultatif.
+- `app/api/generate/route.js` : une ligne transmet les niveaux de la personne connectée (`audiencesForRequest(req)`), ce qui ajoute l'import du nouveau module `lib/knowledgeAudience.js` (désormais dans la liste figée).
+- `lib/languageStore.js` : la proposition automatique d'éléments de langage n'utilise que les sources ouvertes à toute l'équipe (`AUTOMATIC_AUDIENCES`).
+- Nouveau fichier `lib/knowledgeAudience.js` : niveaux d'usage selon le rôle.
+
+Empreintes avant la modification :
+
+
+- app/api/generate/route.js : 06b8c8254e656ecdcba3051359f9fa4ee15c1b143a1078ea1ed91b8c6b940ccf
+- lib/knowledge.js : 40ae2a9d703bf9d38a5c0e0710778319badbd2fc0371455a26522e664560a488
+- lib/languageStore.js : 06966f78e2c2979d9160be634459aa604d292e7ec7d99b7a59876024e7eb84a8

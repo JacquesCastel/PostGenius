@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { suggestSources } from "@/lib/knowledge";
+import { audiencesForRequest } from "@/lib/knowledgeAudience";
 import { getContextFor } from "@/lib/contexts";
 import { getMomentFor } from "@/lib/moments";
 
@@ -21,7 +22,7 @@ export async function GET(req) {
   try {
     const rawMoment = url.searchParams.get("momentId");
     const moment = rawMoment ? await getMomentFor(userId, rawMoment) : null;
-    return NextResponse.json(await suggestSources(userId, topic, moment ? moment.contextId : contextId, moment?.id ?? null));
+    return NextResponse.json(await suggestSources(userId, topic, moment ? moment.contextId : contextId, moment?.id ?? null, await audiencesForRequest(req)));
   } catch (e) {
     return NextResponse.json({ error: "Sélection impossible." }, { status: 500 });
   }

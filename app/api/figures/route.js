@@ -4,6 +4,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { getRemarks } from "@/lib/remarks";
 import { elementsFor } from "@/lib/languageStore";
 import { languageBlock } from "@/lib/languageElements";
+import { audiencesForRequest } from "@/lib/knowledgeAudience";
 import { knowledgeFor } from "@/lib/knowledge";
 import { numberBase } from "@/lib/figureCheck";
 import { getContextFor } from "@/lib/contexts";
@@ -46,7 +47,7 @@ export async function POST(req) {
   }
   const remarks = await getRemarks(userId);
   // Mêmes informations que la génération : sources les plus proches du sujet, temps fort, éléments de langage validés
-  const knowledge = await knowledgeFor(userId, theme, ctx?.id ?? null, { sourceIds: Array.isArray(params.sourceIds) ? params.sourceIds : null, momentId: moment?.id ?? null });
+  const knowledge = await knowledgeFor(userId, theme, ctx?.id ?? null, { sourceIds: Array.isArray(params.sourceIds) ? params.sourceIds : null, momentId: moment?.id ?? null, audiences: await audiencesForRequest(req) });
   knowledge.block += momentBlock(moment);
   knowledge.block += languageBlock(await elementsFor(userId, ctx?.id ?? null));
   const figureKnowledge = knowledge.block;

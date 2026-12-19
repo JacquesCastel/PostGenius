@@ -1050,6 +1050,11 @@ model KnowledgeSource {
   createdAt DateTime @default(now())
   // Autres thématiques où la source sert, sans doublon (la thématique d'origine reste contextId)
   links     KnowledgeSourceLink[]
+  // Offre Entreprise : qui peut utiliser la source dans l'organisation. all (défaut, comportement historique) | authors (auteurs, administrateurs,
+  // propriétaire) | admins (administrateurs et propriétaire). Voir lib/knowledgeAudience.js.
+  audience  String   @default("all")
+  // Personne qui a ajouté la source (colonne « Ajoutée par » de l'écran Connaissance)
+  addedById String?
 
   @@index([userId])
 }
