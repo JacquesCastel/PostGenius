@@ -411,3 +411,30 @@ test("Statistiques du circuit de validation (maquette 11) : médiane, premier co
   assert.match(route, /can\(auth\.role, "dashboard\.read"\)/);
   assert.match(src("app/app/page.js"), /data-testid="review-stats"/);
 });
+
+test("Coach de l'organisation (maquette 12) : pages, page ou voix dès 30 posts, limites affichées", async () => {
+  const { coachOfDrafts, scopeKind, postMatchesScope, VOICE_MIN } = await import("../lib/orgCoachCore.js");
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const mk = (i, target, userId, imp, daysAgo, type = "simple") => {
+    const pub = new Date(now - daysAgo * 86400000);
+    return { id: `p${i}`, userId, target, publishedAt: pub, text: `Texte ${i}`, type, performance: [{ offsetHours: 168, capturedAt: new Date(+pub + 168 * 3600000), impressions: imp, likes: imp / 50, comments: 2, shares: 1 }] };
+  };
+  const drafts = [];
+  for (let i = 0; i < 12; i++) drafts.push(mk(i, "urn:li:organization:1", "u1", i % 2 ? 900 : 300, 10 + i, i % 2 ? "carrousel" : "simple"));
+  drafts.push(mk(99, "person", "u2", 500, 12));
+  assert.equal(VOICE_MIN, 30);
+  assert.deepEqual(["pages", "urn:li:organization:1", "person:u2"].map(scopeKind), ["pages", "page", "voice"]);
+  assert.equal(postMatchesScope(drafts[12], "pages"), false, "un profil n'entre pas dans la vue des pages");
+  const all = coachOfDrafts(drafts, { scope: "pages", now });
+  assert.equal(all.measured, 12);
+  assert.ok(all.insights.some((i) => i.dimension === "format" && i.direction === "up"), "le carrousel ressort");
+  assert.equal(coachOfDrafts(drafts, { scope: "urn:li:organization:1", now }).measured, 12);
+  // une voix sous 30 posts : aucun conseil
+  const voice = coachOfDrafts(drafts, { scope: "person:u2", now });
+  assert.equal(voice.voiceTooFew, true);
+  assert.deepEqual(voice.insights, []);
+  // moins de 8 posts : aucun conseil
+  assert.equal(coachOfDrafts(drafts.slice(0, 5), { scope: "pages", now }).insights.length, 0);
+  assert.match(src("app/api/agency/org-coach/route.js"), /can\(auth\.role, "dashboard\.read"\)/);
+  assert.match(src("app/app/page.js"), /data-testid="coach-limits"/);
+});

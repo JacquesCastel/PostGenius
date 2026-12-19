@@ -15871,7 +15871,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -16315,6 +16315,73 @@ function OrgResults() {
       </section>
       <ReviewStatsSection days={days} page={page} tile={tile} />
       <p className="text-[11px] text-gray-400">Les chiffres viennent de LinkedIn pour les comptes connectés (mesure à 7 jours, sinon à 1 jour). Un taux n&apos;est donné qu&apos;à partir de 8 posts mesurés : en dessous, l&apos;écran affiche le nombre de posts mesurés au lieu d&apos;une tendance. Réactions = j&apos;aime, commentaires et partages.</p>
+    </div>
+  );
+}
+
+// « Ce qui marche chez vous » (maquette 12) : le coach de l'organisation, sur toutes les pages, sur une page ou sur une voix.
+function OrgCoachPanel() {
+  const [scope, setScope] = useState("pages");
+  const [mode, setMode] = useState("pages"); // pages | page | voice
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    fetch(`/api/agency/org-coach?${new URLSearchParams({ scope })}`).then(async (r) => ({ ok: r.ok, d: await readJson(r) })).then(({ ok, d: x }) => { if (!live) return; if (!ok) setErr(x.error || "Erreur"); else setD(x); }).catch(() => live && setErr("Impossible de charger le coach."));
+    return () => { live = false; };
+  }, [scope]);
+  const choose = (m) => {
+    setMode(m);
+    if (m === "pages") setScope("pages");
+    else if (m === "page") setScope(d?.choices?.pages?.[0]?.id ?? "pages");
+    else setScope(d?.choices?.voices?.[0]?.id ?? "pages");
+  };
+  const tile = "bg-white border border-gray-100 rounded-2xl shadow-sm p-5";
+  if (err) return <p className="text-sm text-red-600">{err}</p>;
+  if (!d) return <p className="text-sm text-gray-400">Chargement…</p>;
+  const list = mode === "page" ? d.choices.pages : mode === "voice" ? d.choices.voices : [];
+  return (
+    <div className="space-y-5" data-testid="org-coach">
+      <div className="flex flex-wrap items-center gap-2">
+        {[["pages", "Toutes les pages"], ["page", "Par page"], ["voice", `Par voix · dès ${d.voiceMin} posts`]].map(([m, l]) => (
+          <button key={m} type="button" onClick={() => choose(m)} aria-pressed={mode === m} data-testid={`coach-mode-${m}`} className={`text-sm rounded-full px-3 py-1.5 ${mode === m ? "bg-[#1b2a4a] text-white" : "border border-gray-200 text-gray-600"}`}>{l}</button>
+        ))}
+        {list.length > 0 && (
+          <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label={mode === "page" ? "Page" : "Voix"} className="text-sm rounded-lg border border-gray-200 bg-white px-2 py-1.5 max-w-[16rem]">
+            {list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        )}
+        {mode !== "pages" && list.length === 0 && <span className="text-sm text-gray-400">{mode === "page" ? "Aucune page connectée." : "Aucune voix."}</span>}
+      </div>
+      <section className={tile} data-testid="coach-measured">
+        <p className="text-sm text-[#1b2a4a]"><strong>{d.measured}</strong> post{d.measured > 1 ? "s" : ""} mesuré{d.measured > 1 ? "s" : ""}{d.voiceTooFew ? <> sur <strong>{d.voiceMin}</strong> nécessaires pour la vue par voix : en dessous, rien n&apos;est conclu à partir d&apos;un si petit échantillon.</> : d.needed > 0 ? <> sur <strong>{d.minMeasured}</strong> nécessaires pour un premier conseil.</> : <> (mesure à {d.maturity === "J+7" ? "7 jours" : "1 jour"}).</>}</p>
+      </section>
+      {!d.voiceTooFew && d.needed === 0 && (
+        d.insights.length === 0 ? (
+          <section className={tile}><p className="text-sm text-gray-600">Rien ne se détache nettement pour l&apos;instant : aucun groupe de posts ne s&apos;écarte de votre médiane de façon régulière.</p></section>
+        ) : (
+          <div className="space-y-3" data-testid="coach-insights">
+            {d.insights.map((i) => (
+              <section key={`${i.dimension}:${i.direction}`} className={tile}>
+                <p className="text-sm font-semibold text-[#1b2a4a]">Vos posts {i.label}</p>
+                <p className="text-sm text-gray-600">{i.direction === "up" ? "marchent mieux" : "marchent moins bien"} que votre médiane.</p>
+                <p className="text-xs text-gray-500 mt-1">× {String(i.lift.toFixed(1)).replace(".", ",")} la médiane · {i.n} posts · Confiance : {i.confidence}</p>
+              </section>
+            ))}
+          </div>
+        )
+      )}
+      {d.slotsText && (
+        <section className={tile} data-testid="coach-slots">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Créneaux conseillés</p>
+          <p className="text-sm text-gray-600 mt-1">{d.slotsText.charAt(0).toUpperCase() + d.slotsText.slice(1)}. Proposés à l&apos;éditeur au moment de programmer : jamais appliqués automatiquement.</p>
+        </section>
+      )}
+      <section className="border border-dashed border-gray-300 rounded-2xl p-5" data-testid="coach-limits">
+        <p className="text-sm font-semibold text-[#1b2a4a]">Les limites, affichées sur cet écran</p>
+        <p className="text-xs text-gray-600 mt-1 leading-relaxed">Ce n&apos;est pas de l&apos;apprentissage automatique : ce sont des comparaisons à votre médiane, avec le nombre de posts et un niveau de confiance. Ce ne sont pas des règles de LinkedIn. Par défaut, la comparaison se fait sur l&apos;ensemble des pages ou sur une page, où les posts sont assez nombreux ; chaque post est comparé aux posts de sa propre page. La vue par voix n&apos;apparaît qu&apos;à partir de {d.voiceMin} posts mesurés pour cette voix, et chaque voix y est comparée à elle-même.</p>
+      </section>
     </div>
   );
 }
@@ -16998,6 +17065,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : section === "followup" ? V("Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.", "Toutes vos pages d'un coup d'œil : celles qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.")
                 : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
                 : section === "planning" ? V("Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type.", "Tous les posts de vos pages sur un calendrier : filtrez par page, équipier, statut ou type.")
+                : section === "org-coach" ? "Le coach lit les résultats mesurés de vos posts et compare chaque groupe à votre propre médiane."
                 : section === "org-roles" ? "Quels rôles existent dans l'organisation, et ce que chacun peut faire."
                 : section === "org-security" ? "Ces réglages s'appliquent à toutes les personnes de l'organisation."
                 : section === "org-audit" ? "Qui a fait quoi, et quand. Visible des administrateurs."
@@ -17018,6 +17086,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "results" && <OrgResults />}
         {section === "team" && <TeamPanel showToast={showToast} part={ORG_PAGES_VOCAB ? "members" : "all"} />}
+        {section === "org-coach" && <OrgCoachPanel />}
         {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
@@ -17031,7 +17100,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
+        {section === "team" || section === "org-coach" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -21408,9 +21477,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-coach", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -23499,6 +23568,7 @@ export default function Home() {
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
         ...(user.agencyResults ? [{ id: "results", label: "Résultats", icon: BarChart3 }] : []),
+        ...(user.agencyResults && user.plan === "entreprise" ? [{ id: "org-coach", label: "Ce qui marche", icon: Compass }] : []),
         ...(user.plan === "entreprise"
           ? [
               { id: "team", label: "Membres et rôles", icon: UserRound, group: "Organisation" },
@@ -23615,6 +23685,7 @@ export default function Home() {
     followup: "Suivi et rapports",
     results: "Résultats de l'organisation",
     team: user?.plan === "entreprise" ? "Membres et rôles" : "Équipe de l'agence",
+    "org-coach": "Ce qui marche",
     "org-roles": "Types d'utilisateurs",
     "org-security": "Sécurité",
     "org-audit": "Journal d'audit",
@@ -26230,7 +26301,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           section={view}
