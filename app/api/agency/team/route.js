@@ -10,6 +10,7 @@ import { can, roleLabel, ASSIGNABLE_BY_OWNER, ASSIGNABLE_BY_ADMIN } from "@/lib/
 export async function GET(req) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const limits = await agencyLimits(auth.agencyId);
   const [members, invites, agency] = await Promise.all([
     prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, orderBy: { createdAt: "asc" }, select: { userId: true, role: true, createdAt: true, user: { select: { name: true, email: true, totpEnabledAt: true } } } }),
     prisma.agencyInvite.findMany({ where: { agencyId: auth.agencyId, acceptedAt: null, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 50 }),
@@ -19,7 +20,8 @@ export async function GET(req) {
     agency: agency?.name ?? "",
     restrict: Boolean(agency?.restrictClients), // cloisonnement : chaque collaborateur ne voit que les clients qui lui sont affectés
     me: { userId: auth.userId, role: auth.role, canManage: can(auth.role, "members.manage"), assignable: auth.role === "owner" ? ASSIGNABLE_BY_OWNER : can(auth.role, "members.manage") ? ASSIGNABLE_BY_ADMIN : [] },
-    max: (await agencyLimits(auth.agencyId)).users,
+    max: limits.users,
+    plan: limits.planId,
     contactEmail: CONTACT_EMAIL,
     requireTwoFactor: Boolean(agency?.requireTwoFactor),
     members: members.map((m) => ({ userId: m.userId, role: m.role, roleLabel: roleLabel(m.role), twoFactor: can(auth.role, "security.manage") ? Boolean(m.user.totpEnabledAt) : null, name: m.user.name, email: m.user.email, since: m.createdAt })),
@@ -42,8 +44,8 @@ export async function POST(req) {
   const again = await prisma.agencyInvite.count({ where: { agencyId: auth.agencyId, email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } });
   const limits = await agencyLimits(auth.agencyId);
   if (!again && (await seatsUsed(auth.agencyId)) >= limits.users) {
-    await notifySeatsLimit({ agencyId: auth.agencyId, ownerId: auth.userId, limit: limits.users }); // prévient l'équipe Vercéa, une seule fois par agence
-    return NextResponse.json({ error: `Votre agence compte déjà ${limits.users} utilisateurs (invitations en attente comprises). Au-delà, écrivez-nous à ${CONTACT_EMAIL}.`, code: "seats_limit" }, { status: 403 });
+    await notifySeatsLimit({ agencyId: auth.agencyId, ownerId: auth.userId, limit: limits.users, offer: limits.planId === "entreprise" ? "Entreprise" : "Agence" }); // prévient l'équipe Vercéa, une seule fois par agence
+    return NextResponse.json({ error: `${limits.planId === "entreprise" ? "Votre organisation" : "Votre agence"} compte déjà ${limits.users} utilisateurs (invitations en attente comprises). Au-delà, écrivez-nous à ${CONTACT_EMAIL}.`, code: "seats_limit" }, { status: 403 });
   }
   const [agency, me] = await Promise.all([
     prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { name: true } }),

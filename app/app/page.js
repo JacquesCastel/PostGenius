@@ -16326,7 +16326,7 @@ function TeamPanel({ showToast }) {
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6" data-testid="agency-team">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
-        <span className="flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /><span className="font-semibold text-sm text-[#1b2a4a]">Équipe de l&apos;agence</span><span className="text-xs text-gray-400" data-testid="team-count">{data.members.length} utilisateur{data.members.length > 1 ? "s" : ""} sur {data.max}</span></span>
+        <span className="flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /><span className="font-semibold text-sm text-[#1b2a4a]">{data.plan === "entreprise" ? "Équipe de l’organisation" : "Équipe de l’agence"}</span><span className="text-xs text-gray-400" data-testid="team-count">{data.members.length} utilisateur{data.members.length > 1 ? "s" : ""} sur {data.max}</span></span>
         <ChevronRight size={15} className={`text-gray-400 transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
@@ -16366,7 +16366,7 @@ function TeamPanel({ showToast }) {
           </ul>
           {owner ? (
             full ? (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="team-full">Votre agence compte {data.max} utilisateurs (invitations comprises). Pour en ajouter, <a href={`mailto:${data.contactEmail || "contact@vercea.app"}?subject=${encodeURIComponent(`Agence ${data.agency || ""} : plus de ${data.max} utilisateurs`)}&body=${encodeURIComponent(`Bonjour,\n\nL'agence ${data.agency || ""} souhaite ajouter des utilisateurs au-delà de ${data.max}.\n\nNombre d'utilisateurs souhaité :\n`)}`} className="font-semibold underline" data-testid="team-contact">contactez-nous</a>.</p>
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="team-full">{data.plan === "entreprise" ? "Votre organisation" : "Votre agence"} compte {data.max} utilisateurs (invitations comprises). Pour en ajouter, <a href={`mailto:${data.contactEmail || "contact@vercea.app"}?subject=${encodeURIComponent(`Agence ${data.agency || ""} : plus de ${data.max} utilisateurs`)}&body=${encodeURIComponent(`Bonjour,\n\nL'agence ${data.agency || ""} souhaite ajouter des utilisateurs au-delà de ${data.max}.\n\nNombre d'utilisateurs souhaité :\n`)}`} className="font-semibold underline" data-testid="team-contact">contactez-nous</a>.</p>
             ) : (
               <form onSubmit={invite} className="flex gap-2 flex-wrap">
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e-mail du collaborateur" className="flex-1 min-w-[14rem] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" data-testid="team-email" />
@@ -16395,7 +16395,7 @@ function TeamPanel({ showToast }) {
             </label>
           )}
           {review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
-          <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre Agence couvre jusqu&apos;à {data.max} utilisateurs.</p>
+          <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>
         </div>
       )}
     </section>

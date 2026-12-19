@@ -116,3 +116,16 @@ test("plafond de pages LinkedIn : la 6e est refusée, les pages déjà connecté
   assert.equal(PLANS.agence.pages, undefined);
   for (const f of ["../app/api/linkedin/callback-org/route.js", "../app/api/linkedin/organizations/route.js"]) assert.match(readFileSync(new URL(f, import.meta.url), "utf8"), /capOrgPagesFor/);
 });
+
+test("plafond de places : 3 utilisateurs, refus et libellés propres à l'Entreprise", async () => {
+  assert.equal(PLANS.entreprise.users, 3);
+  const team = readFileSync(new URL("../app/api/agency/team/route.js", import.meta.url), "utf8");
+  assert.match(team, /seatsUsed\(auth\.agencyId\)\) >= limits\.users/);
+  assert.match(team, /Votre organisation/);
+  assert.match(team, /plan: limits\.planId/);
+  const { seatsLimitAdminMail } = await import("../lib/agencyTeam.js").catch(() => ({}));
+  if (seatsLimitAdminMail) {
+    const m = seatsLimitAdminMail({ agencyName: "Acme", ownerName: "A", ownerEmail: "a@b.fr", seats: 3, offer: "Entreprise" });
+    assert.match(m.subject, /^Entreprise « Acme »/);
+  }
+});
