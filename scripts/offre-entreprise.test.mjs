@@ -522,3 +522,66 @@ test("paquet A : circuit par page ou voix, partage du coach, clés d'accès IA e
   const p = src("app/app/page.js");
   for (const id of ["wf-target", "wf-account-mode", "coach-share", "security-ai-keys"]) assert.ok(p.includes(`data-testid="${id}"`), id);
 });
+
+test("paquet B : validation par une personne extérieure, lien privé", async () => {
+  const wf = await import("../lib/reviewWorkflowCore.js");
+  const core = await import("../lib/externalReviewCore.js");
+  const ok = wf.normalizeWorkflow({ steps: [
+    { id: "a", name: "Relecture", role: "validator", userIds: [], mode: "any", condition: "always" },
+    { id: "j", name: "Juridique", role: "external", externalId: "ext1", userIds: ["u1"], mode: "all", condition: "figures" },
+  ] });
+  assert.equal(ok.workflow.steps[1].externalId, "ext1");
+  assert.deepEqual(ok.workflow.steps[1].userIds, [], "une étape extérieure n'a pas de membres désignés");
+  assert.equal(ok.workflow.steps[1].mode, "any");
+  assert.match(wf.normalizeWorkflow({ steps: [{ name: "Juridique", role: "external" }] }).error, /désignez la personne extérieure/);
+  const step = ok.workflow.steps[1];
+  assert.equal(wf.canApproveStep(step, { userId: "u1", role: "owner" }, []), false, "aucun membre ne valide une étape extérieure");
+  assert.equal(wf.canApproveStep(ok.workflow.steps[0], { userId: "u1", role: "validator" }, []), true);
+
+  // L'étape en cours doit être confiée à CETTE personne
+  const draft = { text: "Nous avons gagné 120 clients", reviewFlow: null };
+  assert.equal(core.stepFor(ok.workflow, draft, "ext1"), null, "la première étape (interne) n'est pas terminée");
+  const d2 = { ...draft, reviewFlow: wf.addApproval(draft, ok.workflow.steps[0], "u1") };
+  assert.equal(core.stepFor(ok.workflow, d2, "ext1").step.id, "j");
+  assert.equal(core.stepFor(ok.workflow, d2, "autre"), null, "une autre personne extérieure n'y accède pas");
+  const d3 = { ...draft, text: "Sans chiffre", reviewFlow: wf.addApproval({ ...draft, text: "Sans chiffre" }, ok.workflow.steps[0], "u1") };
+  assert.equal(core.stepFor(ok.workflow, d3, "ext1"), null, "l'étape conditionnelle ne s'applique pas");
+  // Approbation de la personne extérieure : comptée, circuit terminé
+  const d4 = { ...d2, reviewFlow: wf.addApproval(d2, step, wf.externalActor("ext1")) };
+  assert.equal(wf.evaluate(ok.workflow, d4).complete, true);
+
+  // Lien : jeton long, expiration, révocation
+  assert.ok(core.isExternalToken(core.newExternalToken()));
+  assert.equal(core.isExternalToken("abc"), false);
+  const now = new Date("2026-12-19T10:00:00Z");
+  assert.equal(core.linkState({ expiresAt: core.expiryFrom(now) }, now), "active");
+  assert.equal(core.linkState({ expiresAt: new Date("2026-12-01") }, now), "expired");
+  assert.equal(core.linkState({ revokedAt: now }, now), "revoked");
+  assert.equal(core.linkState(null, now), "unknown");
+
+  // Routes publiques : contrôle refait à chaque décision, journal, limitation de débit, commentaire obligatoire
+  const act = src("app/api/relecture/[token]/[draftId]/route.js");
+  assert.match(act, /rateLimit\(`relecture-act:/);
+  assert.match(act, /stepFor\(rule\.workflow, draft, reviewer\.id\)/);
+  assert.match(act, /user: \{ agencyId: reviewer\.agencyId \}/, "le post doit appartenir à l'organisation de la personne");
+  assert.match(act, /kind: "post_external_validated"/);
+  assert.match(act, /kind: "post_external_changes"/);
+  assert.match(act, /Précisez ce qu'il faut modifier/);
+  const list = src("app/api/relecture/[token]/route.js");
+  assert.match(list, /postsForReviewer\(reviewer\)/);
+  assert.match(list, /status: state === "unknown" \? 404 : 410/);
+  for (const k of ["post_external_validated", "post_external_changes", "external_reviewer_added", "external_reviewer_revoked", "external_reviewer_renewed"]) assert.match(src("lib/auditKinds.js"), new RegExp(k));
+  assert.match(src("lib/emailKinds.js"), /relecture-externe/);
+  assert.match(src("app/robots.js"), /\/relecture\//);
+  assert.match(src("app/relecture/[token]/layout.js"), /index: false/);
+  // Gestion : droit de configuration, jeton jamais dans la liste publique, circuit refusé si la personne est révoquée
+  const adm = src("app/api/agency/external-reviewers/route.js");
+  assert.match(adm, /can\(auth\.role, "review\.configure"\)/);
+  assert.match(adm, /revokedAt: new Date\(\)/);
+  assert.match(src("app/api/agency/review-settings/route.js"), /la personne extérieure désignée n'existe plus/);
+  assert.match(src("app/api/agency/posts/[id]/review/route.js"), /review_external/);
+  assert.match(src("lib/reviewReminders.js"), /notifyExternalStep\(agencyId, step\.externalId, agencyName\)/);
+  assert.match(src("prisma/schema.prisma"), /model ExternalReviewer \{/);
+  const p = src("app/app/page.js");
+  for (const id of ["external-reviewers", "wf-external-pick", "external-add"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+});

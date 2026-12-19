@@ -13,9 +13,10 @@ export async function GET(req) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const canCfg = can(auth.role, "review.configure");
-  const [ag, members, pages] = await Promise.all([
+  const [ag, members, externals, pages] = await Promise.all([
     prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { requireInternalReview: true, reviewWorkflow: true, reviewCircuits: true } }),
     prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, select: { userId: true, role: true, user: { select: { name: true, email: true } } } }),
+    canCfg ? prisma.externalReviewer.findMany({ where: { agencyId: auth.agencyId, revokedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }) : [],
     canCfg ? prisma.user.findMany({ where: { agencyId: auth.agencyId }, select: { id: true, name: true, companyName: true, email: true }, orderBy: { createdAt: "asc" }, take: 300 }) : [],
   ]);
   const wf = ag?.reviewWorkflow ? normalizeWorkflow(ag.reviewWorkflow).workflow ?? null : null;
@@ -26,6 +27,7 @@ export async function GET(req) {
     circuits: normalizeCircuits(ag?.reviewCircuits), // circuits propres à une page ou une voix : { idDuCompte: { required?, steps? } }
     // Comptes pour lesquels on peut définir un circuit propre : les pages gérées, puis la voix de chaque membre
     accounts: canCfg ? [...pages.map((u) => ({ id: u.id, kind: "page", label: u.companyName || u.name || u.email })), ...members.map((m) => ({ id: m.userId, kind: "voice", label: m.user.name || m.user.email }))] : [],
+    externals,
     defaultStep: DEFAULT_STEP,
     options: { roles: STEP_ROLES, modes: STEP_MODES, conditions: STEP_CONDITIONS, maxSteps: MAX_STEPS },
     reviewers: members.filter((m) => can(m.role, "posts.review")).map((m) => ({ userId: m.userId, name: m.user.name || m.user.email, role: m.role })),
@@ -54,7 +56,9 @@ export async function PATCH(req) {
       // Les personnes désignées doivent être des membres de l'organisation qui ont le droit de valider
       const members = await prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, select: { userId: true, role: true } });
       const okIds = new Set(members.filter((m) => can(m.role, "posts.review")).map((m) => m.userId));
+      const extOk = await activeExternalIds(auth.agencyId, n.workflow.steps);
       for (const s of n.workflow.steps) {
+        if (s.role === "external" && !extOk.has(s.externalId)) return NextResponse.json({ error: `Étape « ${s.name} » : la personne extérieure désignée n'existe plus ou son lien est révoqué.` }, { status: 400 });
         const bad = s.userIds.find((u) => !okIds.has(u));
         if (bad) return NextResponse.json({ error: `Étape « ${s.name} » : une personne désignée n'est pas membre de l'organisation ou ne peut pas valider.` }, { status: 400 });
       }
@@ -85,6 +89,10 @@ async function patchAccountCircuit(auth, body) {
   const members = await prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, select: { userId: true, role: true } });
   const okIds = new Set(members.filter((m) => can(m.role, "posts.review")).map((m) => m.userId));
   const steps = body.circuit?.steps;
+  if (Array.isArray(steps)) {
+    const extOk = await activeExternalIds(auth.agencyId, steps);
+    if (steps.some((s) => s?.role === "external" && !extOk.has(String(s.externalId ?? "")))) return NextResponse.json({ error: "Une personne extérieure désignée n'existe plus ou son lien est révoqué." }, { status: 400 });
+  }
   if (Array.isArray(steps) && steps.some((s) => (Array.isArray(s?.userIds) ? s.userIds : []).some((u) => !okIds.has(u)))) {
     return NextResponse.json({ error: "Une personne désignée n'est pas membre de l'organisation ou ne peut pas valider." }, { status: 400 });
   }
@@ -94,4 +102,12 @@ async function patchAccountCircuit(auth, body) {
   await prisma.agency.update({ where: { id: auth.agencyId }, data: { reviewCircuits: Object.keys(next.circuits).length ? next.circuits : Prisma.DbNull } });
   void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "review_workflow_changed", targetType: "agency", targetId: auth.agencyId, meta: { account, custom: body.circuit !== null, steps: next.circuits[account]?.steps?.map((s) => s.name) ?? null } });
   return NextResponse.json({ circuits: next.circuits });
+}
+
+// Personnes extérieures encore actives parmi celles que désignent ces étapes
+async function activeExternalIds(agencyId, steps) {
+  const ids = [...new Set((steps ?? []).filter((s) => s?.role === "external").map((s) => String(s.externalId ?? "")).filter(Boolean))];
+  if (!ids.length) return new Set();
+  const rows = await prisma.externalReviewer.findMany({ where: { agencyId, id: { in: ids }, revokedAt: null }, select: { id: true } });
+  return new Set(rows.map((r) => r.id));
 }

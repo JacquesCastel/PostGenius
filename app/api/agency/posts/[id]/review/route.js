@@ -79,6 +79,9 @@ export async function POST(req, { params }) {
   const ev = evaluate(rule.workflow, draft);
   if (ev.complete) return NextResponse.json({ error: "Toutes les étapes sont déjà validées." }, { status: 409 });
   const step = ev.current.step;
+  if (step.role === "external") {
+    return NextResponse.json({ error: `L'étape « ${step.name} » est validée par une personne extérieure, depuis son lien privé. Un administrateur peut valider en urgence si besoin.`, code: "review_external" }, { status: 403 });
+  }
   if (!canApproveStep(step, actor, validApprovals(draft))) {
     return NextResponse.json({ error: `Vous ne pouvez pas valider l'étape « ${step.name} »${validApprovals(draft).some((a) => a.step === step.id && a.by === auth.userId) ? " : vous l'avez déjà validée" : ""}.`, code: "review_forbidden" }, { status: 403 });
   }

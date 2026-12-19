@@ -16241,13 +16241,25 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
               </div>
               <div className="flex gap-3 flex-wrap items-center">
                 <label className="flex items-center gap-1.5">Qui valide
-                  <select value={st.role} onChange={(e) => setStep(i, { role: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">{Object.entries(o.roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  <select value={st.role} onChange={(e) => setStep(i, e.target.value === "external" ? { role: "external", userIds: [], mode: "any", externalId: st.externalId ?? (review.externals ?? [])[0]?.id ?? "" } : { role: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">{Object.entries(o.roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 </label>
                 <label className="flex items-center gap-1.5">Quand
                   <select value={st.condition} disabled={i === 0} onChange={(e) => setStep(i, { condition: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1 disabled:bg-gray-50">{Object.entries(o.conditions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 </label>
               </div>
-              <div className="space-y-1">
+              {st.role === "external" && (
+                <div className="space-y-1" data-testid="wf-external-pick">
+                  {(review.externals ?? []).length === 0
+                    ? <p className="text-amber-700">Ajoutez d&apos;abord une personne extérieure, plus bas.</p>
+                    : <label className="flex items-center gap-1.5">Personne extérieure
+                        <select value={st.externalId ?? ""} onChange={(e) => setStep(i, { externalId: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">
+                          {(review.externals ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        </select>
+                      </label>}
+                  <p className="text-gray-400">Elle valide depuis un lien privé reçu par e-mail, sans compte. Elle ne voit que les posts de cette étape.</p>
+                </div>
+              )}
+              {st.role !== "external" && <div className="space-y-1">
                 <p>Personnes désignées <span className="text-gray-400">(aucune cochée : toute personne ayant le rôle)</span></p>
                 <div className="flex gap-3 flex-wrap">
                   {(review.reviewers ?? []).map((r) => (
@@ -16259,7 +16271,7 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
                     <select value={st.mode} onChange={(e) => setStep(i, { mode: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">{Object.entries(o.modes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                   </label>
                 )}
-              </div>
+              </div>}
               <div className="flex gap-3 flex-wrap items-center">
                 <label className="flex items-center gap-1.5">Relancer après <input type="number" min="1" max="720" value={st.remindAfterHours ?? ""} onChange={(e) => setStep(i, { remindAfterHours: e.target.value ? Number(e.target.value) : null })} className="w-16 border border-gray-200 rounded-lg px-1.5 py-1" /> h</label>
                 <label className="flex items-center gap-1.5">Alerter les administrateurs après <input type="number" min="1" max="1440" value={st.escalateAfterHours ?? ""} onChange={(e) => setStep(i, { escalateAfterHours: e.target.value ? Number(e.target.value) : null })} className="w-16 border border-gray-200 rounded-lg px-1.5 py-1" /> h</label>
@@ -16276,6 +16288,50 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
     </div>
   );
 }
+
+// Personnes extérieures à l'organisation (avocat, conseil…) qui valident une étape du circuit depuis un lien privé, sans compte.
+function ExternalReviewersPanel({ showToast, onChange }) {
+  const [list, setList] = useState(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const api = async (method, body, qs = "") => {
+    const res = await fetch(`/api/agency/external-reviewers${qs}`, { method, headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const d = await readJson(res);
+    if (!res.ok) throw new Error(d.error || "Erreur");
+    return d;
+  };
+  const load = async () => { try { const d = await api("GET"); setList(d.reviewers); onChange?.(d.reviewers); } catch (e) { showToast(e.message); } };
+  useEffect(() => { load(); }, []);
+  const run = async (fn, ok) => { setBusy(true); try { const d = await fn(); if (ok) showToast(typeof ok === "function" ? ok(d) : ok); await load(); return d; } catch (e) { showToast(e.message); } finally { setBusy(false); } };
+  const STATE = { active: "Lien actif", expired: "Lien expiré" };
+  return (
+    <div className="border border-gray-100 rounded-lg p-3 space-y-3 text-xs text-gray-600" data-testid="external-reviewers">
+      <p className="font-semibold text-gray-800">Personnes extérieures</p>
+      <p className="text-gray-400">Un avocat, un conseil ou une direction de filiale peut valider une étape du circuit depuis un lien privé reçu par e-mail, sans créer de compte. Le lien ne montre que les posts de son étape, expire au bout de 30 jours et se révoque à tout moment. Son nom et son adresse e-mail sont conservés : à inscrire à votre registre des traitements.</p>
+      {list === null ? <p className="text-gray-400">Chargement…</p> : list.length === 0 ? <p className="text-gray-400">Aucune personne extérieure pour le moment.</p> : (
+        <ul className="divide-y divide-gray-100">
+          {list.map((r) => (
+            <li key={r.id} className="py-2 flex items-center gap-2 flex-wrap" data-testid="external-reviewer">
+              <span className="font-medium text-gray-800">{r.name}</span><span className="text-gray-500">{r.email}</span>
+              <span className={r.state === "active" ? "text-green-700" : "text-amber-700"}>{STATE[r.state] ?? r.state}{r.expiresAt ? ` · jusqu'au ${new Date(r.expiresAt).toLocaleDateString("fr-FR")}` : ""}</span>
+              <span className="flex-1" />
+              {r.state === "active" && <button type="button" disabled={busy} onClick={() => run(() => api("PATCH", { id: r.id, action: "resend" }), (d) => (d.emailSent ? "Lien renvoyé par e-mail" : "Envoi impossible : e-mail non parti"))} className="underline">Renvoyer le lien</button>}
+              <button type="button" disabled={busy} onClick={() => run(() => api("PATCH", { id: r.id, action: "renew" }), (d) => (d.emailSent ? "Nouveau lien envoyé ; l'ancien ne marche plus" : "Nouveau lien créé ; e-mail non parti"))} className="underline">Renouveler</button>
+              <button type="button" disabled={busy} onClick={() => run(() => api("DELETE", null, `?id=${encodeURIComponent(r.id)}`), "Lien révoqué")} className="text-gray-400 hover:text-red-600">Révoquer</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="flex gap-2 flex-wrap items-end" onSubmit={async (e) => { e.preventDefault(); const d = await run(() => api("POST", { name, email }), (x) => (x.emailSent ? "Personne ajoutée, lien envoyé par e-mail" : "Personne ajoutée ; e-mail non parti, utilisez « Renvoyer le lien »")); if (d) { setName(""); setEmail(""); } }}>
+        <label className="flex flex-col gap-0.5">Nom<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} data-testid="external-name" className="border border-gray-200 rounded-lg px-2 py-1" /></label>
+        <label className="flex flex-col gap-0.5">Adresse e-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="external-email" className="border border-gray-200 rounded-lg px-2 py-1" /></label>
+        <button type="submit" disabled={busy || name.trim().length < 2 || !email.includes("@")} data-testid="external-add" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white font-medium px-4 py-1.5 rounded-lg">Ajouter et envoyer le lien</button>
+      </form>
+    </div>
+  );
+}
+
 
 const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
 
@@ -16819,6 +16875,7 @@ function TeamPanel({ showToast, part = "all" }) {
             </label>
           )}
           {part !== "security" && review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
+          {part !== "security" && review?.required && review.canConfigure && <ExternalReviewersPanel showToast={showToast} onChange={(list) => setReview((r) => ({ ...r, externals: list.map((x) => ({ id: x.id, name: x.name })) }))} />}
           {part !== "security" && <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>}
         </div>
       )}

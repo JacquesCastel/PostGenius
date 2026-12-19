@@ -239,6 +239,25 @@ model Agency {
   coachShare String?
   // Clés d'accès IA (MCP) en lecture seule pour tous les membres : aucune clé de l'organisation ne peut créer de brouillon ni ajouter de source.
   aiKeysReadOnly Boolean @default(false)
+  externalReviewers ExternalReviewer[]
+}
+
+// Personne EXTÉRIEURE à l'organisation (avocat, conseil, direction d'une filiale) qui valide une étape du circuit depuis un lien privé, sans compte.
+// Le lien (token) ne donne accès qu'aux posts dont l'étape en cours lui est confiée. Il expire (expiresAt), se renouvelle et se révoque.
+// Données personnelles conservées : nom et adresse e-mail (à inscrire au registre des traitements).
+model ExternalReviewer {
+  id         String    @id @default(cuid())
+  agencyId   String
+  agency     Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name       String
+  email      String
+  token      String    @unique
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([agencyId])
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,
