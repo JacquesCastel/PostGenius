@@ -129,3 +129,11 @@ test("plafond de places : 3 utilisateurs, refus et libellés propres à l'Entrep
     assert.match(m.subject, /^Entreprise « Acme »/);
   }
 });
+
+test("vocabulaire : l'offre Entreprise parle de pages, l'Agence de clients", () => {
+  const page = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
+  assert.match(page, /ORG_PAGES_VOCAB = user\?\.plan === "entreprise"/);
+  assert.match(page, /V\("Mes clients", "Mes pages"\)/);
+  assert.match(page, /V\("Ajouter un client", "Ajouter une page"\)/);
+  assert.match(page, /V\("Aucun client affecté", "Aucune page affectée"\)/);
+});

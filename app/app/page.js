@@ -16565,6 +16565,11 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
   );
 }
 
+// Vocabulaire de l'offre Entreprise : ses « clients » sont des pages (une page ou une marque par compte géré).
+// Renseigné par l'écran principal ; V(texte agence, texte Entreprise) choisit la bonne formulation (accords compris).
+let ORG_PAGES_VOCAB = false;
+const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
+
 function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16699,7 +16704,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
       });
       const d = await res.json();
       if (!res.ok) { setFormError(d.error || "Erreur"); return; }
-      showToast("Client créé : complétons son profil ✓");
+      showToast(V("Client créé : complétons son profil ✓", "Page créée : complétons son profil ✓"));
       await onManage(d.client, "dashboard");
     } catch (err) {
       setFormError(err.message);
@@ -16709,13 +16714,13 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
   };
 
   const deleteClient = async (id) => {
-    if (!confirm("Supprimer ce client et toutes ses données ? Cette action est irréversible.")) return;
+    if (!confirm(V("Supprimer ce client et toutes ses données ? Cette action est irréversible.", "Supprimer cette page et toutes ses données ? Cette action est irréversible."))) return;
     setDeleting(id);
     try {
       const res = await fetch(`/api/agency/clients/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Erreur suppression");
       setClients((c) => c.filter((cl) => cl.id !== id));
-      showToast("Client supprimé");
+      showToast(V("Client supprimé", "Page supprimée"));
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -16733,13 +16738,13 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           <div>
             <p className="text-sm text-gray-500">
               {section === "clients" ? (loading ? "Chargement…" : clients.length
-                ? `${clients.length} client${clients.length > 1 ? "s" : ""} · vue synthétique`
-                : canCreate ? "Ajoutez vos premiers clients" : "Aucun client ne vous est affecté pour l'instant")
-                : section === "queue" ? (canCreate ? "Posts de tous vos clients qui attendent une action de votre part." : "Posts de vos clients qui attendent une action de votre part.")
-                : section === "followup" ? "Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter."
+                ? `${clients.length} ${V("client", "page")}${clients.length > 1 ? "s" : ""} · vue synthétique`
+                : canCreate ? V("Ajoutez vos premiers clients", "Ajoutez vos premières pages") : V("Aucun client ne vous est affecté pour l'instant", "Aucune page ne vous est affectée pour l'instant"))
+                : section === "queue" ? (canCreate ? V("Posts de tous vos clients qui attendent une action de votre part.", "Posts de toutes vos pages qui attendent une action de votre part.") : V("Posts de vos clients qui attendent une action de votre part.", "Posts de vos pages qui attendent une action de votre part."))
+                : section === "followup" ? V("Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.", "Toutes vos pages d'un coup d'œil : celles qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.")
                 : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
-                : section === "planning" ? "Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type."
-                : "Les collaborateurs de l'agence et les clients qu'ils gèrent."}
+                : section === "planning" ? V("Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type.", "Tous les posts de vos pages sur un calendrier : filtrez par page, équipier, statut ou type.")
+                : V("Les collaborateurs de l'agence et les clients qu'ils gèrent.", "Les utilisateurs de l'organisation et les pages qu'ils gèrent.")}
             </p>
           </div>
           {section === "clients" && pagesInfo && (
@@ -16748,7 +16753,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           {section === "clients" && canCreate && (
             <button onClick={openCreate}
               className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a] transition-colors">
-              <UserPlus size={15} /> Ajouter un client
+              <UserPlus size={15} /> {V("Ajouter un client", "Ajouter une page")}
             </button>
           )}
         </div>
@@ -16775,13 +16780,13 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
             <div className="w-16 h-16 rounded-2xl bg-[#fff1f1] flex items-center justify-center mb-5">
               <Users size={28} className="text-[#ff5a5f]" />
             </div>
-            <h3 className="font-bold text-lg text-[#1b2a4a] mb-1">{canCreate ? "Ajoutez votre premier client" : "Aucun client affecté"}</h3>
+            <h3 className="font-bold text-lg text-[#1b2a4a] mb-1">{canCreate ? V("Ajoutez votre premier client", "Ajoutez votre première page") : V("Aucun client affecté", "Aucune page affectée")}</h3>
             <p className="text-sm text-gray-400 text-center max-w-xs mb-6">
-              {canCreate ? "Chaque client dispose de son propre espace : profil, posts, campagnes et connexion LinkedIn." : "Le propriétaire de l'agence doit vous affecter vos clients. Ils apparaîtront ici."}
+              {canCreate ? V("Chaque client dispose de son propre espace : profil, posts, campagnes et connexion LinkedIn.", "Chaque page dispose de son propre espace : profil, posts, campagnes et connexion LinkedIn.") : V("Le propriétaire de l'agence doit vous affecter vos clients. Ils apparaîtront ici.", "Le propriétaire de l'organisation doit vous affecter vos pages. Elles apparaîtront ici.")}
             </p>
             {canCreate && <button onClick={openCreate}
               className="flex items-center gap-2 bg-[#ff5a5f] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#e5454a] transition-colors">
-              <UserPlus size={16} /> Créer le premier compte client
+              <UserPlus size={16} /> {V("Créer le premier compte client", "Créer la première page")}
             </button>}
           </div>
         ) : (
@@ -16858,7 +16863,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           {(clients.length > 6 || (isOwner && staff.length > 0)) && (
             <div className="flex flex-wrap items-center gap-2 mb-3">
               {clients.length > 6 && (
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un client…" aria-label="Rechercher un client"
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={V("Rechercher un client…", "Rechercher une page…")} aria-label={V("Rechercher un client", "Rechercher une page")}
                   className="w-full sm:w-72 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
               )}
               {isOwner && staff.length > 0 && (
@@ -16874,7 +16879,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="px-2.5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wide">Client</th>
+                  <th className="px-2.5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wide">{V("Client", "Page")}</th>
                   <th className="px-2.5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wide">LinkedIn</th>
                   <th className="px-2.5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wide">Profil</th>
                   <th className="px-2.5 py-3 text-center text-xs font-semibold text-gray-400 uppercase tracking-wide">Brouillons</th>
@@ -16971,7 +16976,7 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6 overflow-hidden" data-testid="followup-panel">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between text-left" data-testid="followup-toggle">
-        <span><span className="font-semibold text-sm text-[#1b2a4a]">Tous mes clients</span><span className="text-xs text-gray-400 ml-2">ceux qui demandent votre attention d'abord</span></span>
+        <span><span className="font-semibold text-sm text-[#1b2a4a]">{V("Tous mes clients", "Toutes mes pages")}</span><span className="text-xs text-gray-400 ml-2">ceux qui demandent votre attention d'abord</span></span>
         <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -21139,6 +21144,7 @@ export default function Home() {
   // Compte Agence : l'application est organisée autour des CLIENTS. Sans client ouvert, on est dans l'agence (clients, à traiter, suivi, équipe,
   // compte) ; dans un client, on a le menu de CE client. Pas de menu « personnel » : l'agence ne publie pas pour elle-même.
   const agencyHome = isAgencyPlan(user?.plan) && !impersonating && !user?.isSuperAdmin;
+  ORG_PAGES_VOCAB = user?.plan === "entreprise"; // vocabulaire « pages » de l'offre Entreprise (voir V)
   const clientMode = Boolean(impersonating && !impersonating.support);
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
@@ -23229,7 +23235,7 @@ export default function Home() {
       ]
     : agencyHome
     ? [
-        { id: "clients", label: agencyCollab ? "Mes clients" : "Clients", icon: Users },
+        { id: "clients", label: agencyCollab ? V("Mes clients", "Mes pages") : V("Clients", "Pages"), icon: Users },
         { id: "queue", label: "À traiter", icon: Check },
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
@@ -24031,7 +24037,7 @@ export default function Home() {
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
           <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "compose" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
-            <p className="text-xs text-gray-400">{agencyHome ? `Agence · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
+            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
           {agencyHome && !user.isSuperAdmin && <NotificationBell onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); if (cid) openClientSpace(cid, v); else setView(v); }} />}
