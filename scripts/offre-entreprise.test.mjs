@@ -347,3 +347,11 @@ test("Journal d'audit et résultats de l'organisation : mise en page des maquett
   assert.match(p, /data-testid="org-charts-row"/, "graphique et circuit côte à côte");
   assert.match(p, /\{!defaultOpen && <button type="button" onClick=\{\(\) => setOpen/, "écran dédié : pas de bouton replier");
 });
+
+test("Validation interne (maquette 03) : texte à gauche, circuit, décision, contrôles et historique à droite", () => {
+  const p = src("app/app/page.js");
+  for (const id of ["review-aside", "review-circuit", "review-decision", "review-decision-note", "review-checks", "review-history"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+  assert.match(p, /const wide = Boolean\(onRequestChanges\)/, "le mode large ne concerne que la validation interne");
+  assert.match(p, /const note = wide \? decision : window\.prompt/, "commentaire dans un champ, plus de fenêtre contextuelle");
+  assert.match(p, /disabled=\{busy \|\| editing \|\| !decision\.trim\(\)\}/, "commentaire obligatoire pour demander une modification");
+});
