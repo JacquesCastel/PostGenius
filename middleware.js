@@ -19,7 +19,7 @@ const ASSET_ROUTES = /^\/api\/(images|logos|backgrounds|media)\//;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const SUPPORT_EXIT = /^\/api\/(agency\/impersonate|auth\/logout)$/;
 
-const READONLY_ALLOWED = /^\/api\/(agency\/impersonate|auth\/logout)$/;
+const READONLY_ALLOWED = /^\/api\/(agency\/impersonate|auth\/logout|agency\/posts\/[^/]+\/review)$/;
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;

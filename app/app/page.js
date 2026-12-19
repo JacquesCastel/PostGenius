@@ -2637,7 +2637,7 @@ const scoreTone = (n) => (n >= 80 ? "bg-green-50 text-green-700" : n >= 60 ? "bg
 
 // Relecture en série des posts « à valider » : un post à la fois, en entier, avec Valider / Modifier / Passer.
 // La file est figée à l'ouverture (les posts validés restent visibles dans le décompte final).
-function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, onClose, author = null }) {
+function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChanges = null, onSaveText, onClose, author = null }) {
   const [queue] = useState(() => posts.map((p) => p.id));
   const [snapshot] = useState(posts); // un post validé quitte « à valider » : on garde sa version d'origine pour « Précédent »
   const [idx, setIdx] = useState(0);
@@ -2645,6 +2645,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, on
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
   const [edits, setEdits] = useState({}); // texte enregistré pendant la relecture, y compris pour un post déjà validé
   const byId = (id) => {
     const p = posts.find((x) => x.id === id) ?? snapshot.find((x) => x.id === id);
@@ -2661,10 +2662,30 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, on
   const validate = async () => {
     if (!post || busy) return;
     setBusy(true);
+    setErr(null);
     try {
       await onValidate(post);
       setOutcome((o) => ({ ...o, [post.id]: "validé" }));
       next();
+    } catch (e) {
+      setErr(e.message || "Erreur"); // par exemple : votre rôle ne permet pas de valider
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Validation interne : demander une modification (commentaire obligatoire). Le post reste « à valider », avec la demande.
+  const requestChanges = async () => {
+    if (!post || busy || !onRequestChanges) return;
+    const note = window.prompt("Que faut-il modifier ?");
+    if (!note || !note.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await onRequestChanges(post, note.trim());
+      setOutcome((o) => ({ ...o, [post.id]: "passé" }));
+      next();
+    } catch (e) {
+      setErr(e.message || "Erreur");
     } finally {
       setBusy(false);
     }
@@ -2719,6 +2740,8 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, on
                 <span className="flex items-center gap-1 text-purple-700"><Clock size={12} /> Prévu {fmtDateTime(post.scheduledAt)}</span>
                 <span>{(editing ? text : post.text).length} caractères</span>
               </div>
+              {err && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5" data-testid="review-error">{err}</p>}
+              {post.reviewState === "changes" && post.reviewNote && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-note"><strong>Modification demandée :</strong> « {post.reviewNote} »</p>}
               {post.clientFeedback && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-client-feedback"><strong>Demande du client :</strong> « {post.clientFeedback} »<span className="block text-amber-700 mt-0.5">Modifier le texte renvoie le post au client pour validation.</span></p>}
               {post.imageUrl && <img src={post.imageUrl} alt="" className="rounded-xl w-full max-h-56 object-cover" />}
               {editing ? (
@@ -2755,6 +2778,9 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onSaveText, on
                 ) : (
                   <>
                     <button type="button" onClick={() => { setText(post.text); setEditing(true); }} disabled={busy} className="border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] text-gray-700 text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-1.5"><PenLine size={14} /> Modifier</button>
+                    {onRequestChanges && outcome[post.id] !== "validé" && (
+                      <button type="button" onClick={requestChanges} disabled={busy} data-testid="review-request-changes" className="border border-gray-300 hover:border-amber-500 hover:text-amber-700 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Demander une modification</button>
+                    )}
                     {outcome[post.id] === "validé" ? (
                       <span className="text-sm font-medium text-green-700 flex items-center gap-1.5 px-3 py-2"><Check size={14} /> Validé</span>
                     ) : (
@@ -15963,8 +15989,9 @@ function TeamPanel({ showToast }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState(null); // règle « aucun post ne part sans validation » : { required, canConfigure }
   const load = () => fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); }, []);
   if (!data) return null;
   const owner = data.me.canManage; // propriétaire ou administrateur : inviter, retirer, changer les rôles
   const isOwner = data.me.role === "owner";
@@ -16042,6 +16069,15 @@ function TeamPanel({ showToast }) {
             )
           ) : (
             <p className="text-xs text-gray-400">Seuls le propriétaire et les administrateurs de l&apos;agence invitent ou retirent des collaborateurs.</p>
+          )}
+          {review && (
+            <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="review-rule">
+              <input type="checkbox" className="mt-0.5" checked={review.required} disabled={!review.canConfigure || busy} onChange={async (e) => {
+                const d = await call("/api/agency/review-settings", "PATCH", { required: e.target.checked }, e.target.checked ? "Règle activée : aucun post ne part sans validation" : "Règle désactivée");
+                if (d) setReview((r) => ({ ...r, required: d.required }));
+              }} />
+              <span><strong className="text-gray-800">Aucun post ne part sans validation.</strong> Un post des clients ne peut être programmé ni publié qu&apos;après la validation du propriétaire, d&apos;un administrateur ou d&apos;un validateur. Modifier un post validé annule sa validation. {review.canConfigure ? "" : "Réglage réservé au propriétaire et aux administrateurs."}</span>
+            </label>
           )}
           <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre Agence couvre jusqu&apos;à {data.max} utilisateurs.</p>
         </div>
@@ -16262,8 +16298,19 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
     if (!res.ok) throw new Error(d.error || "Erreur");
     return d;
   };
+  // Validation : route dédiée (identifie la personne qui valide, applique la règle « aucun post sans validation »)
+  const reviewQueuePost = async (id, decision, comment) => {
+    const res = await fetch(`/api/agency/posts/${id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, comment }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || "Erreur");
+    return d;
+  };
+  const requestQueueChanges = async (p, comment) => {
+    await reviewQueuePost(p.id, "changes", comment);
+    setQueue((q) => q.map((x) => (x.id === p.id ? { ...x, reviewState: "changes", reviewNote: comment } : x)));
+  };
   const validateQueuePost = async (p) => {
-    await patchPost(p.id, { status: "programmé" });
+    await reviewQueuePost(p.id, "approve");
     setQueue((q) => q.filter((x) => x.id !== p.id));
     setClients((cs) => cs.map((c) => c.id === p.client.id
       ? { ...c, toValidateCount: Math.max(0, (c.toValidateCount ?? 0) - 1), scheduledCount: (c.scheduledCount ?? 0) + 1 } : c));
@@ -16535,7 +16582,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
       </main>
 
       {reviewing && (
-        <ReviewPostsModal posts={reviewing.posts} linkedinConnected={reviewing.posts[0]?.client.linkedinConnected} onValidate={validateQueuePost} onSaveText={saveQueueText} onClose={() => setReviewing(null)} />
+        <ReviewPostsModal posts={reviewing.posts} linkedinConnected={reviewing.posts[0]?.client.linkedinConnected} onValidate={validateQueuePost} onRequestChanges={requestQueueChanges} onSaveText={saveQueueText} onClose={() => setReviewing(null)} />
       )}
       {bulkFor && (
         <BulkValidateDialog count={bulkFor.posts.length} linkedinConnected={bulkFor.posts[0]?.client.linkedinConnected} busy={bulkBusy} onConfirm={validateAllFor} onClose={() => setBulkFor(null)} />

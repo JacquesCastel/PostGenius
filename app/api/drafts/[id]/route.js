@@ -10,6 +10,8 @@ import { cleanPoll, cleanSlides } from "@/lib/postExtras";
 import { recordRecoDraftDeletion } from "@/lib/editorial/recoTrace";
 import { userOwnsTarget } from "@/lib/targetOwnership";
 import { publishNetworkPostsForDraft } from "@/lib/networkPublish";
+import { reviewRequiredFor, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
+import { isValidated, resetFields } from "@/lib/internalReviewCore";
 
 // PATCH : modifier texte/statut — DELETE : supprimer
 // La clause where inclut toujours userId : un client ne touche que SES brouillons.
@@ -50,9 +52,25 @@ export async function PATCH(req, { params }) {
     return NextResponse.json({ error: target === "instagram" ? "Connectez d'abord votre compte Instagram." : "Cette page n'est pas connectée à votre compte." }, { status: 400 });
   }
 
+  // Validation interne : avec la règle active, un post non validé ne peut pas être programmé ; modifier un post validé annule sa validation
+  let reviewData = {};
+  if ((status === "programmé" || text !== undefined) && (await reviewRequiredFor(userId))) {
+    const current = await prisma.draft.findFirst({ where: { id, userId }, select: { text: true, status: true, reviewState: true, reviewedTextHash: true, clientApprovedAt: true } });
+    if (current) {
+      const newText = text !== undefined ? text : current.text;
+      if (status === "programmé" && !isValidated({ ...current, text: newText })) {
+        return NextResponse.json({ error: REVIEW_REQUIRED_MESSAGE, code: "review_required" }, { status: 403 });
+      }
+      if (text !== undefined && text !== current.text) {
+        reviewData = { ...resetFields(), ...(current.status === "programmé" && status === undefined ? { status: "à valider" } : {}) };
+      }
+    }
+  }
+
   const { count } = await prisma.draft.updateMany({
     where: { id, userId },
     data: {
+      ...reviewData,
       ...(text !== undefined && { text }),
       ...(status !== undefined && { status }),
       ...(status === "publié" && { publishedAt: new Date() }),

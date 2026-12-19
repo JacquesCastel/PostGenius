@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope } from "@/lib/agency";
+import { can } from "@/lib/orgRoles";
+import { reviewRequiredFor } from "@/lib/internalReview";
+import { approvalFields, resetFields, isValidated } from "@/lib/internalReviewCore";
+import { recordAudit } from "@/lib/audit";
 
 // PATCH /api/agency/posts/:id — l'agence relit un post d'un de ses clients
 // sans changer de compte : modifier le texte, ou le valider (à valider → programmé).
@@ -12,7 +16,7 @@ export async function PATCH(req, { params }) {
 
   const draft = await prisma.draft.findFirst({
     where: { id, user: clientScope(auth) },
-    select: { id: true, status: true, postId: true },
+    select: { id: true, status: true, postId: true, userId: true, text: true, reviewState: true, reviewedTextHash: true, clientApprovedAt: true },
   });
   if (!draft) return NextResponse.json({ error: "Post introuvable" }, { status: 404 });
   if (draft.status === "publié" || draft.postId) {
@@ -27,10 +31,21 @@ export async function PATCH(req, { params }) {
     data.text = text;
     data.clientFeedback = null; // la demande du client est prise en compte : le post lui est de nouveau soumis
     data.clientFeedbackAt = null;
+    // Validation interne : modifier le texte annule la validation précédente ; si la règle est active, un post déjà programmé repasse « à valider »
+    if (text !== draft.text) {
+      Object.assign(data, resetFields());
+      if (draft.status === "programmé" && (await reviewRequiredFor(draft.userId))) data.status = "à valider";
+    }
   }
   if (body.status !== undefined) {
     if (body.status !== "programmé" || draft.status !== "à valider") {
       return NextResponse.json({ error: "Changement de statut non autorisé" }, { status: 400 });
+    }
+    // Règle « aucun post sans validation » active : valider est une décision de validateur, et elle est enregistrée avec son auteur
+    if (await reviewRequiredFor(draft.userId)) {
+      if (!can(auth.role, "posts.review")) return NextResponse.json({ error: "Votre rôle ne permet pas de valider un post.", code: "review_forbidden" }, { status: 403 });
+      Object.assign(data, approvalFields({ text: data.text ?? draft.text }, auth.userId));
+      void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "post_validated", targetType: "post", targetId: id, meta: { client: draft.userId } });
     }
     data.status = "programmé";
     data.publishError = null;
@@ -43,7 +58,9 @@ export async function PATCH(req, { params }) {
     if (Number.isNaN(when.getTime())) return NextResponse.json({ error: "Date invalide" }, { status: 400 });
     data.scheduledAt = when;
     if (draft.status === "erreur") {
-      data.status = "programmé";
+      // Règle active et post non validé : il repart en validation, jamais directement en programmation
+      const retenu = (await reviewRequiredFor(draft.userId)) && (data.reviewState === null || !isValidated(draft)); // texte modifié dans la même requête : validation annulée
+      data.status = retenu ? "à valider" : "programmé";
       data.publishError = null;
     }
   }
