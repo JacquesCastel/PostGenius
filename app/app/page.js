@@ -16310,12 +16310,26 @@ function TeamPanel({ showToast, part = "all" }) {
   const [busy, setBusy] = useState(false);
   const [sec, setSec] = useState(null); // politique de sécurité : { requireTwoFactor, canConfigure, twoFactorCount, memberCount }
   const [review, setReview] = useState(null); // règle « aucun post ne part sans validation » : { required, canConfigure }
+  const [q, setQ] = useState(""); // écran « Membres et rôles » : recherche et filtre de rôle
+  const [roleFilter, setRoleFilter] = useState("");
+  const [access, setAccess] = useState(null); // pages affectées à chaque membre (propriétaire seulement) : { restrict, access: { [pageId]: [userId] } }
   const load = () => fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
-  useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); fetch("/api/agency/security").then(readJson).then((d) => (d.error ? null : setSec(d))).catch(() => {}); }, []);
+  useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); if (part === "members") fetch("/api/agency/access").then((r) => (r.ok ? r.json() : null)).then((d) => d && setAccess(d)).catch(() => {}); fetch("/api/agency/security").then(readJson).then((d) => (d.error ? null : setSec(d))).catch(() => {}); }, []);
   if (!data) return null;
   const owner = data.me.canManage; // propriétaire ou administrateur : inviter, retirer, changer les rôles
   const isOwner = data.me.role === "owner";
   const used = data.members.length + data.invites.length;
+  const roleOf = (m) => (m.role === "member" ? "editor" : m.role);
+  const countRole = (r) => data.members.filter((m) => roleOf(m) === r).length;
+  const shown = part === "members" ? data.members.filter((m) => (!roleFilter || roleOf(m) === roleFilter) && (!q.trim() || `${m.name || ""} ${m.email}`.toLowerCase().includes(q.trim().toLowerCase()))) : data.members;
+  const pagesText = (m) => {
+    if (m.role === "owner" || m.role === "admin") return "Toutes les pages";
+    if (m.role === "reader") return "Lecture seule";
+    if (!access) return "Pages de l’organisation";
+    if (!access.restrict) return "Toutes les pages";
+    const n = Object.values(access.access).filter((ids) => ids.includes(m.userId)).length;
+    return n ? `${n} page${n > 1 ? "s" : ""} affectée${n > 1 ? "s" : ""}` : "Aucune page affectée";
+  };
   const full = used >= data.max;
   const call = async (url, method, body, ok) => {
     setBusy(true);
@@ -16349,18 +16363,33 @@ function TeamPanel({ showToast, part = "all" }) {
       </button>
       {open && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-100 pt-3">
+          {part === "members" && (
+            <>
+              <p className="text-sm text-gray-600" data-testid="members-summary">{used} utilisateur{used > 1 ? "s" : ""} sur {data.max} · {countRole("reader")} lecteur{countRole("reader") > 1 ? "s" : ""} · {countRole("validator")} validateur{countRole("validator") > 1 ? "s" : ""}{data.invites.length ? ` · ${data.invites.length} invitation${data.invites.length > 1 ? "s" : ""} en attente` : ""}</p>
+              <div className="flex flex-wrap gap-2 items-center">
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un nom ou une adresse e-mail" aria-label="Rechercher un membre" data-testid="members-search" className="flex-1 min-w-[14rem] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none" />
+                <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} aria-label="Filtrer par rôle" data-testid="members-role-filter" className="text-sm rounded-xl border border-gray-200 bg-white px-3 py-2">
+                  <option value="">Tous les rôles</option>
+                  {Object.entries(ROLE_LABELS).map(([r, l]) => <option key={r} value={r}>{l}</option>)}
+                </select>
+              </div>
+              <div className="hidden md:flex items-center gap-3 px-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400" aria-hidden="true"><span className="flex-1">Personne</span><span className="w-32">Rôle</span><span className="w-40">Voix et pages autorisées</span><span className="w-20">2FA</span><span className="w-16" /></div>
+              {shown.length === 0 && <p className="text-sm text-gray-400" data-testid="members-empty">Aucune personne ne correspond.</p>}
+            </>
+          )}
           {part !== "security" && <ul className="divide-y divide-gray-100">
-            {data.members.map((m) => (
+            {shown.map((m) => (
               <li key={m.userId} className="py-2 flex items-center gap-3 text-sm" data-testid="team-member">
                 <div className="min-w-0 flex-1"><p className="font-medium text-[#1b2a4a] truncate">{m.name || m.email}{m.userId === data.me.userId && <span className="text-gray-400 font-normal"> (vous)</span>}</p><p className="text-xs text-gray-400 truncate">{m.email}</p></div>
                 {owner && m.role !== "owner" && (isOwner || m.role !== "admin") ? (
-                  <select value={m.role === "member" ? "editor" : m.role} disabled={busy} onChange={(e) => call(`/api/agency/team/members/${m.userId}`, "PATCH", { role: e.target.value }, "Rôle modifié : la personne doit se reconnecter")} data-testid="team-role" aria-label={`Rôle de ${m.name || m.email}`} className="text-[11px] rounded-full border border-gray-200 bg-white px-2 py-0.5 text-gray-700">
+                  <select value={m.role === "member" ? "editor" : m.role} disabled={busy} onChange={(e) => call(`/api/agency/team/members/${m.userId}`, "PATCH", { role: e.target.value }, "Rôle modifié : la personne doit se reconnecter")} data-testid="team-role" aria-label={`Rôle de ${m.name || m.email}`} className={`text-[11px] rounded-full border border-gray-200 bg-white px-2 py-0.5 text-gray-700 ${part === "members" ? "md:w-32" : ""}`}>
                     {[...new Set([...(m.role === "member" ? ["editor"] : [m.role]), ...data.me.assignable])].map((r) => <option key={r} value={r} disabled={!data.me.assignable.includes(r)}>{ROLE_LABELS[r] ?? r}</option>)}
                   </select>
                 ) : (
-                  <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.role === "owner" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-600"}`}>{m.roleLabel ?? (m.role === "owner" ? "Propriétaire" : "Éditeur")}</span>
+                  <span className={`text-[11px] rounded-full px-2 py-0.5 ${part === "members" ? "md:w-32 md:text-center" : ""} ${m.role === "owner" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-600"}`}>{m.roleLabel ?? (m.role === "owner" ? "Propriétaire" : "Éditeur")}</span>
                 )}
-                {m.twoFactor != null && <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.twoFactor ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-400"}`} data-testid="team-2fa">{m.twoFactor ? "2FA" : "sans 2FA"}</span>}
+                {part === "members" && <span className="hidden md:block w-40 text-xs text-gray-500 truncate" data-testid="member-pages">{pagesText(m)}</span>}
+                {m.twoFactor != null && <span className={`text-[11px] rounded-full px-2 py-0.5 ${part === "members" ? "md:w-20 md:text-center" : ""} ${m.twoFactor ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-400"}`} data-testid="team-2fa">{m.twoFactor ? "Activée" : "Non activée"}</span>}
                 {m.twoFactor && m.userId !== data.me.userId && owner && m.role !== "owner" && (isOwner || m.role !== "admin") && (
                   <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Réinitialiser la double authentification de ${m.name || m.email} ? Elle sera déconnectée et devra la réactiver.`)) call(`/api/agency/team/members/${m.userId}/two-factor`, "DELETE", null, "Double authentification réinitialisée"); }} data-testid="team-2fa-reset" className="text-xs text-gray-400 hover:text-red-600">Réinitialiser 2FA</button>
                 )}
