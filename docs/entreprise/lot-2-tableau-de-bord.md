@@ -1,6 +1,6 @@
 # Offre Entreprise : lot 2, tableau de bord de l'organisation (E8)
 
-Découpage en tranches de code, comme le lot 1 (`lot-1-decoupage.md`). Maquette : écran « Pilotage » de l'artefact des wireframes. Cahier des charges : point E8. **Rien n'est construit** ; ce document sert à décider de l'ordre et des questions ouvertes.
+Découpage en tranches de code, comme le lot 1 (`lot-1-decoupage.md`). Maquette : écran « Pilotage » de l'artefact des wireframes. Cahier des charges : point E8 (le « par auteur » qu'il mentionne est abandonné : seuls les posts comptent). **Rien n'est construit** ; ce document sert à décider de l'ordre et des questions ouvertes.
 
 ## 1. Ce que montre l'écran (maquette « Pilotage »)
 - Quatre chiffres sur 30 jours : posts publiés, posts en attente de validation, délai moyen de validation, impressions.
@@ -17,8 +17,8 @@ Découpage en tranches de code, comme le lot 1 (`lot-1-decoupage.md`). Maquette 
 - Journal d'audit : qui a validé et publié, avec la page visée (lot 1, tranche 4).
 - Bilan mensuel d'agence : `lib/agencyMonthlyDigest.js`, à adapter plutôt qu'à réécrire.
 
-## 3. Deux limites à connaître avant de décider
-1. **Pas d'auteur sur un post.** Un brouillon ne sait pas qui l'a écrit. Le cahier des charges parle de « posts par auteur » : sans changement, on ne peut afficher que **par page** (les comptes gérés) et **par voix personnelle** (le compte personnel de chaque membre), comme la maquette. Un vrai « par auteur » demande un champ `authorId` sur le brouillon, à renseigner aux 9 endroits où des brouillons sont créés (changement additif de schéma).
+## 3. Deux points à connaître avant de décider
+1. **Pas d'auteur sur un post, et ce n'est pas un manque.** Décision du gérant : ce sont les **posts** qui comptent, pas leurs auteurs. L'écran est donc organisé **par page** (les comptes gérés) et **par voix personnelle** (le compte personnel de chaque membre), comme la maquette. Aucun champ « auteur » n'est ajouté.
 2. **Pas de date de demande de validation.** On sait quand un post est validé, pas depuis quand il attendait. Le délai de validation exige une date, enregistrée à partir de maintenant (champ additif `Draft.reviewRequestedAt`). Avant, l'écran affiche « non disponible », jamais un chiffre inventé.
 
 ## 4. Les tranches
@@ -53,15 +53,10 @@ Découpage en tranches de code, comme le lot 1 (`lot-1-decoupage.md`). Maquette 
 - Bilan mensuel envoyé à l'équipe de l'organisation, adapté de `agencyMonthlyDigest`, avec la même règle des 8 posts mesurés.
 - Critère : le bilan du mois arrive aux administrateurs, sans chiffre sous le seuil de confiance.
 
-### Tranche 6 (facultative, si « par auteur » est voulu). Auteur du post
-- Champ additif `Draft.authorId`, renseigné aux 9 endroits de création ; l'écran ajoute « par auteur ». Posts anciens : « auteur inconnu ».
-- À lancer seulement si un pilote le réclame.
-
 ## 5. Ordre proposé
 1, 2, 4, puis 3, puis 5. L'écran sort ainsi avec les résultats avant les délais, qui exigent un changement de schéma et du temps pour accumuler des données. Le délai de validation s'ajoute ensuite sans refaire l'écran.
 
 ## 6. Questions pour le gérant
-1. « Par auteur » : on s'en tient à **par page et par voix personnelle** (maquette), ou on construit la tranche 6 ?
-2. Délai de validation : d'accord pour un champ additif avec « non disponible » pour l'historique ?
-3. Qui voit l'écran : propriétaire et administrateurs seulement, ou aussi éditeurs et validateurs (la maquette montre « Résultats de l'organisation » dans le menu de tous) ?
-4. L'écran fait partie du forfait à 149 € ; on le réserve à l'offre Entreprise dès sa sortie, ou on l'ouvre aux Agences aussi ?
+1. Délai de validation : d'accord pour un champ additif avec « non disponible » pour l'historique ?
+2. Qui voit l'écran : propriétaire et administrateurs seulement, ou aussi éditeurs et validateurs (la maquette montre « Résultats de l'organisation » dans le menu de tous) ?
+3. L'écran fait partie du forfait à 149 € ; on le réserve à l'offre Entreprise dès sa sortie, ou on l'ouvre aux Agences aussi ?
