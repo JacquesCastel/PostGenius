@@ -15955,7 +15955,9 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
   );
 }
 
-// Équipe de l'agence : les utilisateurs (1 à 5), les invitations en attente. Seul le propriétaire invite et retire.
+const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
+
+// Équipe de l'agence : les utilisateurs (1 à 5), les invitations en attente. Le propriétaire et les administrateurs invitent, retirent et changent les rôles.
 function TeamPanel({ showToast }) {
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
@@ -15964,7 +15966,8 @@ function TeamPanel({ showToast }) {
   const load = () => fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
   useEffect(() => { load(); }, []);
   if (!data) return null;
-  const owner = data.me.role === "owner";
+  const owner = data.me.canManage; // propriétaire ou administrateur : inviter, retirer, changer les rôles
+  const isOwner = data.me.role === "owner";
   const used = data.members.length + data.invites.length;
   const full = used >= data.max;
   const call = async (url, method, body, ok) => {
@@ -16003,8 +16006,14 @@ function TeamPanel({ showToast }) {
             {data.members.map((m) => (
               <li key={m.userId} className="py-2 flex items-center gap-3 text-sm" data-testid="team-member">
                 <div className="min-w-0 flex-1"><p className="font-medium text-[#1b2a4a] truncate">{m.name || m.email}{m.userId === data.me.userId && <span className="text-gray-400 font-normal"> (vous)</span>}</p><p className="text-xs text-gray-400 truncate">{m.email}</p></div>
-                <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.role === "owner" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-600"}`}>{m.role === "owner" ? "Propriétaire" : "Membre"}</span>
-                {owner && m.role !== "owner" && (
+                {owner && m.role !== "owner" && (isOwner || m.role !== "admin") ? (
+                  <select value={m.role === "member" ? "editor" : m.role} disabled={busy} onChange={(e) => call(`/api/agency/team/members/${m.userId}`, "PATCH", { role: e.target.value }, "Rôle modifié : la personne doit se reconnecter")} data-testid="team-role" aria-label={`Rôle de ${m.name || m.email}`} className="text-[11px] rounded-full border border-gray-200 bg-white px-2 py-0.5 text-gray-700">
+                    {[...new Set([...(m.role === "member" ? ["editor"] : [m.role]), ...data.me.assignable])].map((r) => <option key={r} value={r} disabled={!data.me.assignable.includes(r)}>{ROLE_LABELS[r] ?? r}</option>)}
+                  </select>
+                ) : (
+                  <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.role === "owner" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-600"}`}>{m.roleLabel ?? (m.role === "owner" ? "Propriétaire" : "Éditeur")}</span>
+                )}
+                {owner && m.role !== "owner" && (isOwner || m.role !== "admin") && (
                   <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Retirer ${m.name || m.email} de l'agence ? Il perdra aussitôt l'accès aux clients.`)) call(`/api/agency/team/members/${m.userId}`, "DELETE", null, "Collaborateur retiré"); }} data-testid="team-remove" className="text-xs text-gray-400 hover:text-red-600">Retirer</button>
                 )}
               </li>
@@ -16032,7 +16041,7 @@ function TeamPanel({ showToast }) {
               </form>
             )
           ) : (
-            <p className="text-xs text-gray-400">Seul le propriétaire de l&apos;agence invite ou retire des collaborateurs.</p>
+            <p className="text-xs text-gray-400">Seuls le propriétaire et les administrateurs de l&apos;agence invitent ou retirent des collaborateurs.</p>
           )}
           <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre Agence couvre jusqu&apos;à {data.max} utilisateurs.</p>
         </div>

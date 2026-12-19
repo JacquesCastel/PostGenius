@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import { prisma } from "@/lib/db";
 import { getSessionData, clientAccessible } from "@/lib/session";
 import { isAdminUser } from "@/lib/admin";
 import { effectiveLimits } from "@/lib/quotas";
 import { accessSubject } from "@/lib/agencyAccess";
 import { logActiveOncePerDay } from "@/lib/activity";
-import { needsEmailVerification, sessionClaims } from "@/lib/accountSecurity";
+import { needsEmailVerification } from "@/lib/accountSecurity";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 export async function GET(req) {
@@ -110,7 +111,7 @@ export async function GET(req) {
   });
   // Adresse confirmée depuis un autre navigateur ou onglet : le jeton de cette session porte encore l'indicateur « à confirmer », on le renouvelle.
   if (session.unverified && !unverified && !session.support && !session.clientId) {
-    out.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
+    out.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, await sessionClaimsFor(user.id)), sessionCookieOptions());
   }
   return out;
 }

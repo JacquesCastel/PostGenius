@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import { prisma } from "@/lib/db";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { hashToken } from "@/lib/accountSecurity";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { createSessionToken, getSessionData, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
-import { sessionClaims } from "@/lib/accountSecurity";
 
 // Confirmation d'adresse e-mail : le jeton du lien (usage unique, 48 h) active le compte. Pour un essai gratuit, la durée de l'essai
 // démarre à la confirmation (14 jours pleins), pas à l'inscription.
@@ -33,7 +33,7 @@ export async function POST(req) {
   // Si la personne est déjà connectée avec ce compte dans ce navigateur, on lui rend aussitôt une session complète.
   const session = await getSessionData(req);
   if (session?.userId === user.id && !session.clientId) {
-    res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
+    res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, await sessionClaimsFor(user.id)), sessionCookieOptions());
   }
   return res;
 }

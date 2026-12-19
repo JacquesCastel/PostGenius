@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
@@ -6,7 +7,7 @@ import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { isAdminUser } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
 import { recordAuditForUser } from "@/lib/audit";
-import { sessionClaims, needsEmailVerification } from "@/lib/accountSecurity";
+import { needsEmailVerification } from "@/lib/accountSecurity";
 
 export async function POST(req) {
   if (!rateLimit(`login:${clientIp(req)}`, { limit: 10, windowMs: 60_000 })) {
@@ -42,6 +43,6 @@ export async function POST(req) {
       emailUnverified: needsEmailVerification(user), // sans cela, un compte non confirmé verrait l'application jusqu'au prochain rechargement
     },
   });
-  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, sessionClaims(user)), sessionCookieOptions());
+  res.cookies.set(SESSION_COOKIE, await createSessionToken(user.id, null, await sessionClaimsFor(user.id)), sessionCookieOptions());
   return res;
 }

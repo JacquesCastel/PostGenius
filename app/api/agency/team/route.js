@@ -4,6 +4,7 @@ import { requireAgency, MAX_AGENCY_MEMBERS } from "@/lib/agency";
 import { seatsUsed, createTeamInvite, teamInviteView, sendTeamInviteEmail, notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
 import { isEmail, normalizeEmail } from "@/lib/invites";
 import { recordAudit } from "@/lib/audit";
+import { can, roleLabel, ASSIGNABLE_BY_OWNER, ASSIGNABLE_BY_ADMIN } from "@/lib/orgRoles";
 
 // GET : l'équipe de l'agence (tous les utilisateurs de l'agence la voient) ; POST : inviter un collaborateur (propriétaire)
 export async function GET(req) {
@@ -17,10 +18,10 @@ export async function GET(req) {
   return NextResponse.json({
     agency: agency?.name ?? "",
     restrict: Boolean(agency?.restrictClients), // cloisonnement : chaque collaborateur ne voit que les clients qui lui sont affectés
-    me: { userId: auth.userId, role: auth.role },
+    me: { userId: auth.userId, role: auth.role, canManage: can(auth.role, "members.manage"), assignable: auth.role === "owner" ? ASSIGNABLE_BY_OWNER : can(auth.role, "members.manage") ? ASSIGNABLE_BY_ADMIN : [] },
     max: MAX_AGENCY_MEMBERS,
     contactEmail: CONTACT_EMAIL,
-    members: members.map((m) => ({ userId: m.userId, role: m.role, name: m.user.name, email: m.user.email, since: m.createdAt })),
+    members: members.map((m) => ({ userId: m.userId, role: m.role, roleLabel: roleLabel(m.role), name: m.user.name, email: m.user.email, since: m.createdAt })),
     invites: invites.map(teamInviteView).filter((i) => i.status === "pending"),
   });
 }
@@ -28,7 +29,7 @@ export async function GET(req) {
 export async function POST(req) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  if (auth.role !== "owner") return NextResponse.json({ error: "Seul le propriétaire de l'agence peut inviter un collaborateur." }, { status: 403 });
+  if (!can(auth.role, "members.manage")) return NextResponse.json({ error: "Seuls le propriétaire et les administrateurs de l'agence peuvent inviter un collaborateur." }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));
   if (!isEmail(body.email)) return NextResponse.json({ error: "Adresse e-mail invalide." }, { status: 400 });
