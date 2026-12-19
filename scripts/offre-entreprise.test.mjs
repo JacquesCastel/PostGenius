@@ -371,3 +371,43 @@ test("Types d'utilisateurs et droits (maquette 09) : tableau généré depuis la
   assert.match(src("app/app/page.js"), /data-testid="roles-matrix"/);
   assert.match(src("app/app/page.js"), /id: "org-roles", label: "Types d'utilisateurs"/);
 });
+
+test("Statistiques du circuit de validation (maquette 11) : médiane, premier coup, retards, validateurs, posts bloqués", async () => {
+  const { summarizeReviewStats, lateAfterHours } = await import("../lib/orgReviewStatsCore.js");
+  const now = new Date("2026-12-19T12:00:00Z");
+  const h = (n) => new Date(now - n * 3600000).toISOString();
+  const T = "urn:li:organization:1";
+  const drafts = [
+    { id: "a", userId: "u1", target: T, status: "programmé", text: "Un\nDeux", reviewState: "approved", reviewRequestedAt: h(30), reviewedAt: h(20) },
+    { id: "b", userId: "u1", target: T, status: "programmé", text: "B", reviewState: "approved", reviewRequestedAt: h(10), reviewedAt: h(8) },
+    { id: "c", userId: "u1", target: T, status: "à valider", text: "Bloqué ici", reviewState: "pending", reviewRequestedAt: h(60), reviewedAt: null },
+    { id: "d", userId: "u2", target: null, status: "à valider", text: "Autre voix", reviewState: "pending", reviewRequestedAt: h(5), reviewedAt: null },
+  ];
+  const events = [
+    { kind: "post_changes_requested", actorId: "v", targetId: "a", at: h(25) },
+    { kind: "post_validated", actorId: "v", targetId: "a", at: h(20) },
+    { kind: "post_validated", actorId: "w", targetId: "b", at: h(8) },
+  ];
+  const wf = { steps: [{ remindAfterHours: 24 }, { remindAfterHours: 48 }] };
+  const r = summarizeReviewStats({ drafts, events, people: { v: { name: "Étienne" } }, workflow: wf, days: 30, now });
+  assert.equal(r.passed, 4);
+  assert.equal(r.delay.n, 2);
+  assert.equal(r.delay.medianHours, 6); // (10 h et 2 h)
+  assert.deepEqual([r.firstTry.n, r.firstTry.count, r.firstTry.enough], [2, 1, false], "pas de pourcentage sous 8 posts");
+  assert.equal(lateAfterHours(wf), 24);
+  assert.equal(r.late.count, 1, "seul le post en attente depuis 60 h dépasse 24 h");
+  assert.equal(lateAfterHours({ steps: [{}] }), null);
+  assert.equal(summarizeReviewStats({ drafts, events, workflow: { steps: [{}] }, days: 30, now }).late.count, null, "sans délai fixé : pas de retard compté");
+  assert.equal(r.blocked.count, 1);
+  assert.equal(r.blocked.items[0].title, "Bloqué ici");
+  const v = r.validators.find((x) => x.key === "v");
+  assert.deepEqual([v.name, v.treated, v.changes], ["Étienne", 2, 1]);
+  assert.equal(r.validators.find((x) => x.key === "w").name, "Personne retirée");
+  // filtre par page
+  const only = summarizeReviewStats({ drafts, events, workflow: wf, days: 30, now, page: "person:u2" });
+  assert.equal(only.passed, 1);
+  // sécurité d'accès de la route
+  const route = src("app/api/agency/review-stats/route.js");
+  assert.match(route, /can\(auth\.role, "dashboard\.read"\)/);
+  assert.match(src("app/app/page.js"), /data-testid="review-stats"/);
+});
