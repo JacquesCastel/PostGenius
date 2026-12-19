@@ -64,8 +64,8 @@ Découpage en tranches de code, comme les lots 1 et 2. Les fonctions (rôles, va
 1, 2, 4, 3 : de quoi démarrer des pilotes avec un plafond de pages et de places, sans Stripe. Puis 5 (facturation) quand le prix des extensions est confirmé, puis 6 (vente en ligne) après au moins deux pilotes. La tranche 7 seulement sur demande.
 
 ## 6. Questions pour le gérant
-1. Prix des extensions : 49 € par auteur, 15 € par validateur ou lecteur : confirmés ?
-2. Pages au-delà de 5 : refusées, sur contact, ou payantes (quel prix) ?
+1. ~~Prix des extensions~~ **Décidé (19 décembre 2026) : 49 € par mois par auteur supplémentaire, 15 € par mois par validateur ou lecteur supplémentaire.**
+2. ~~Pages au-delà de 5~~ **Décidé (19 décembre 2026) : refusées, « sur contact »** (comportement déjà livré). Pas de page payante pour l'instant.
 3. Pilotes : combien d'organisations, pour quelle durée, gratuits ou à prix réduit ?
 4. L'Entreprise inclut-elle le module Événements de l'Agence ? (proposé : oui, il ne coûte rien de plus.)
 5. L'organisation Entreprise peut-elle aussi gérer des clients à la manière d'une agence, ou seulement ses propres pages ? (proposé : seulement ses pages et ses voix, sans la gestion de clients.)

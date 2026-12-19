@@ -29,7 +29,7 @@ Positionnement : au-dessus de Pro (49 €) et un peu au-dessus de l'Agence (129 
 |---|---|
 | Auteur supplémentaire (administrateur ou éditeur) | 49 € par mois |
 | Validateur ou lecteur supplémentaire | 15 € par mois |
-| Page LinkedIn au-delà de 5 | à décider (refusée, sur contact, ou payante) |
+| Page LinkedIn au-delà de 5 | refusée, sur contact (décidé) |
 
 ## 4. Marge
 Le coût IA estimé d'un compte Pro est de 3 à 5 € par mois ; deux auteurs coûtent donc 6 à 10 € par mois, pour 149 €. C'est une estimation de l'audit, **pas une mesure**. Le validateur et les pages ne coûtent presque rien.
@@ -49,7 +49,7 @@ Proposition : mutualisés dans l'organisation. Base de Pro par auteur (50 images
 Ordre conseillé : pilotes gratuits ou à prix réduit d'abord, facturation ensuite, page publique en dernier.
 
 ## 7. Décisions à prendre
-1. Prix des extensions (49 € par auteur, 15 € par validateur) : à confirmer.
-2. Pages au-delà de 5 : refusées, sur contact, ou payantes ?
+1. Prix des extensions : **décidé le 19 décembre 2026**, 49 € par auteur et 15 € par validateur ou lecteur, par mois.
+2. Pages au-delà de 5 : **décidé le 19 décembre 2026**, refusées avec « sur contact » ; pas de page payante pour l'instant.
 3. Quotas : mutualisés, comme proposé, ou par poste ?
 4. Pilotes : combien d'organisations, à quel prix, pendant combien de temps ?
