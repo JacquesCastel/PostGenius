@@ -6,7 +6,7 @@ import { lastRuns } from "@/lib/engagementEmails";
 
 // GET — état des e-mails automatiques : ce qui est actif, ce qui est parti sur 30 jours, qui est concerné maintenant, dernière passe (administrateur)
 const DAY = 86400000;
-const GROUPS = { welcome: "welcome", onboarding: "onboarding", trial_ending: "trial", trial_ended: "trialEnded", payment_failed: "payment", quota: "quota", digest: "digest", agency_monthly: "agencyReports", org_monthly: "orgReports", personal_monthly: "personalReports" };
+const GROUPS = { welcome: "welcome", onboarding: "onboarding", trial_ending: "trial", trial_ended: "trialEnded", payment_failed: "payment", quota: "quota", "quota-pool": "quota", digest: "digest", agency_monthly: "agencyReports", org_monthly: "orgReports", personal_monthly: "personalReports" };
 
 export async function GET(req) {
   if (!(await requireAdmin(req))) return NextResponse.json({ error: "Accès refusé." }, { status: 403 });

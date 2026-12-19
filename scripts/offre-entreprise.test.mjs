@@ -234,3 +234,16 @@ test("quotas mutualisés : réserve commune, plafond à 3 parts, refus quand ell
   assert.match(q, /effectiveLimits\(userId, \{ pooled: false \}\)/);
   assert.match(q, /imagesPerMonth === undefined/);
 });
+
+test("alertes de la réserve commune : 80 % puis 100 %, images et minutes de média seulement", async () => {
+  const { poolAlerts } = await import("../lib/orgQuotaCore.js");
+  const shares = { imagesPerMonth: 50, mediaMinutesPerMonth: 120 };
+  assert.deepEqual(poolAlerts({ pages: 5, shares, used: { imagesPerMonth: 100, mediaMinutesPerMonth: 100 } }), []);
+  assert.deepEqual(poolAlerts({ pages: 5, shares, used: { imagesPerMonth: 200, mediaMinutesPerMonth: 100 } }), [{ key: "imagesPerMonth", n: 200, limit: 250, level: 80 }]);
+  assert.deepEqual(poolAlerts({ pages: 5, shares, used: { imagesPerMonth: 250, mediaMinutesPerMonth: 480.2 } }).map((a) => [a.key, a.level]), [["imagesPerMonth", 100], ["mediaMinutesPerMonth", 80]].map(([k]) => [k, k === "imagesPerMonth" ? 100 : 80]));
+  assert.deepEqual(poolAlerts({ pages: 5, shares: { imagesPerMonth: null, mediaMinutesPerMonth: 0 }, used: { imagesPerMonth: 999, mediaMinutesPerMonth: 999 } }), []);
+  const e = src("lib/engagementEmails.js");
+  assert.match(e, /runPoolQuotaAlerts\(now, mStart\)/);
+  assert.match(e, /quota-pool:\$\{o\.agencyId\}/);
+  assert.match(src("lib/lifecycleEmails.js"), /"quota-pool": "quota"/);
+});
