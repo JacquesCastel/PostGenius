@@ -3,6 +3,7 @@ import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { publishForUser } from "@/lib/publish";
 import { parseMentions } from "@/lib/mentions";
 import { checkFeature, limitBody } from "@/lib/gating";
+import { reviewRequiredFor, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
 
 // Publication manuelle immédiate (bouton « Publier sur LinkedIn »).
 // La logique LinkedIn est dans lib/publish.js, partagée avec le cron.
@@ -12,6 +13,9 @@ export async function POST(req) {
   if (!userId) {
     return NextResponse.json({ error: "Non connecté." }, { status: 401 });
   }
+
+  // Validation interne : une publication immédiate n'est liée à aucun post validé, elle est donc fermée tant que la règle est active
+  if (await reviewRequiredFor(userId)) return NextResponse.json({ error: REVIEW_REQUIRED_MESSAGE, code: "review_required" }, { status: 403 });
 
   const { text, author, imageUrl, videoUrl, youtubeUrl, mentions, poll, documentSlides, documentTitle, firstComment } = await req.json();
 

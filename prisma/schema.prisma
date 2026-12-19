@@ -218,6 +218,9 @@ model Agency {
   accesses        ClientAccess[]
   notifications   AgencyNotification[]
   auditEvents     AuditEvent[]
+  // Règle « aucun post ne part sans validation » : si vrai, un post des clients ou des membres de cette organisation ne peut être programmé ni publié
+  // sans la validation d'une personne habilitée (lib/internalReview.js). Désactivée par défaut : les agences existantes ne changent pas.
+  requireInternalReview Boolean @default(false)
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,
@@ -627,6 +630,14 @@ model Draft {
   clientFeedbackAt DateTime?
   // Date à laquelle le client final a validé le post depuis son lien (nul = validé par l'agence, ou pas encore)
   clientApprovedAt DateTime?
+
+  // Validation interne (organisation) : approved | changes (modification demandée) | nul. reviewedTextHash = empreinte du texte validé :
+  // si le texte change après la validation, elle ne vaut plus.
+  reviewState      String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  reviewedTextHash String?
 
   // Sondage LinkedIn joint au post : JSON { question, options, duration } (voir lib/postExtras.js). Remplace toute image ou vidéo.
   poll String?

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { publishToInstagram } from "@/lib/publish-instagram";
+import { reviewRequiredFor, publicationBlocked, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
 
 // Publie un post (ou un brouillon existant) sur Instagram.
 // Body : { draftId } OU { text, imageUrl }
@@ -21,8 +22,13 @@ export async function POST(req) {
   if (draftId) {
     const draft = await prisma.draft.findUnique({ where: { id: draftId, userId } });
     if (!draft) return NextResponse.json({ error: "Post introuvable." }, { status: 404 });
+    const blocked = await publicationBlocked(draft);
+    if (blocked) return NextResponse.json({ error: blocked, code: "review_required" }, { status: 403 });
     text = draft.text;
     imageUrl = draft.imageUrl;
+  } else if (await reviewRequiredFor(userId)) {
+    // Publication immédiate d'un texte libre : liée à aucun post validé, fermée tant que la règle est active
+    return NextResponse.json({ error: REVIEW_REQUIRED_MESSAGE, code: "review_required" }, { status: 403 });
   }
 
   try {

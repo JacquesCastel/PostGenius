@@ -56,7 +56,7 @@ test("jeton de session : la revendication lecture seule suit le rôle", () => {
 test("lecture seule appliquée pour toutes les routes d'un coup, avec les sorties nécessaires", () => {
   const mw = lire("middleware.js");
   assert.match(mw, /session\?\.readOnly[\s\S]*role_read_only[\s\S]*403/);
-  assert.match(mw, /READONLY_ALLOWED = \/\^\\\/api\\\/\(agency\\\/impersonate\|auth\\\/logout\)\$\//);
+  assert.match(mw, /READONLY_ALLOWED = \/\^\\\/api\\\/\(agency\\\/impersonate\|auth\\\/logout\|agency\\\/posts\\\/\[\^\/\]\+\\\/review\)\$\//);
   assert.match(lire("lib/sessionToken.js"), /payload\.ro = 1/);
   assert.match(lire("lib/sessionToken.js"), /readOnly: payload\.ro === 1/);
   // Tous les endroits qui émettent un jeton de connexion reprennent le rôle
