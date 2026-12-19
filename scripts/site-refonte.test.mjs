@@ -182,7 +182,7 @@ test("S6 Démonstrations : deux scénarios (Expert puis Agence), données fictiv
   assert.doesNotMatch(d, /\b\d+ ?€|gagnez|économis|viral|x ?\d\b/i);
 });
 
-test("S7 Entreprises : page de recrutement du pilote, sans promesse SSO/gouvernance/tarif", () => {
+test("S7 Entreprises : pilote et offre Entreprise, tarif tiré des sources, sans promesse SSO/gouvernance", () => {
   const p = read("app/entreprises/page.js");
   assert.match(p, /if \(!entreprisesOuvert\(\)\) notFound\(\);\s*return <EntreprisesV3 \/>;/);
   const e = read("components/site/EntreprisesV3.js");
@@ -191,7 +191,10 @@ test("S7 Entreprises : page de recrutement du pilote, sans promesse SSO/gouverna
   assert.match(e, /Participer au programme pilote/);
   assert.match(e, /Pas de connexion unique \(SSO\)/);
   assert.match(e, /ni ISO 27001/);
-  assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance, certification ou tarif");
+  assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance ni de certification, aucun prix écrit en dur");
+  assert.match(e, /PLANS\.entreprise\.price/);
+  assert.match(e, /SEAT_PRICES\.author/);
+  assert.match(e, /data-testid="entreprises-offre"/);
   assert.match(e, /précisées lors de l'échange/);
 });
 

@@ -2,9 +2,12 @@ import Link from "next/link";
 import Shell from "@/components/v2/Shell";
 import { BRAND_NAME } from "@/lib/brand";
 import { liaisons } from "@/lib/typo";
+import { PLANS } from "@/lib/plans";
+import { SEAT_PRICES } from "@/lib/entrepriseSeats";
 
-// Univers 03 — Entreprise (lot S7) : page de recrutement du programme pilote, pas une offre commerciale.
-// Aucune promesse de connexion unique, de gestion des droits, de certification ni de tarif entreprise. Les conditions du pilote (durée, places, gratuité) ne sont pas fixées ici : elles sont précisées lors de l'échange.
+// Univers 03 — Entreprise : programme pilote et offre Entreprise (tarif publié, ouverture par le pilote).
+// Aucune promesse de connexion unique, de certification ni de fonction absente : chaque ligne de l'offre correspond à une fonction livrée (docs/site-commercial/MATRICE_PROMESSES.md).
+// Les prix viennent de lib/plans.js et lib/entrepriseSeats.js, jamais recopiés. Les conditions du pilote (durée, places, gratuité) ne sont pas fixées ici : elles sont précisées lors de l'échange.
 export const metadataEntreprisesV3 = {
   title: `Pour les entreprises — ${BRAND_NAME}`,
   description: `Faites parler les savoir-faire de votre organisation. ${BRAND_NAME} recrute des organisations pour un programme pilote autour du capital de connaissances et de la communication éditoriale.`,
@@ -27,6 +30,16 @@ const CAPACITES = [
   ["Orienter", "Des recommandations de sujets, chacune avec son angle et la raison de sa pertinence ; des piliers éditoriaux."],
   ["Rédiger et contrôler", "Un texte appuyé sur les sources, dont les chiffres sont comparés aux informations fournies (les écarts détectés sont signalés), et un contrôle de forme."],
   ["Valider avant diffusion", "Calendrier, validation avant envoi, publication avec l'autorisation OAuth de LinkedIn."],
+];
+
+const OFFRE = [
+  `${PLANS.entreprise.users} utilisateurs inclus, chacun avec un rôle : administrateur, éditeur, validateur ou lecteur`,
+  `${PLANS.entreprise.clients} pages LinkedIn, chacune avec son espace (profil de rédaction, posts, campagnes)`,
+  "Circuit de validation interne configurable : un post n'est programmé qu'une fois validé",
+  "Double authentification, que l'organisation peut rendre obligatoire",
+  "Journal d'activité : qui a fait quoi, sur quelle page, avec export CSV",
+  "Tableau de bord de pilotage : posts, résultats LinkedIn avec le nombre de posts mesurés, délais de validation, et bilan mensuel par e-mail",
+  "Publication et statistiques des pages entreprise, campagnes guidées, veille connectée, module Événements",
 ];
 
 const CADRE = [
@@ -58,7 +71,9 @@ const SECURITE = [
 
 const NON_PROPOSE = [
   "Pas de connexion unique (SSO) ni de gestion fine des droits propre aux grandes organisations.",
-  "Pas d'offre entreprise tarifée à ce jour : le pilote sert justement à la construire.",
+  "Pas d'achat en ligne pour l'instant : l'offre s'ouvre avec vous, par le programme pilote.",
+  "Pas de page LinkedIn au-delà de cinq, ni de plus de vingt-cinq utilisateurs, sans nous écrire.",
+  "Double authentification par saisie de la clé de l'application : pas de QR code pour l'instant.",
 ];
 
 export default function EntreprisesV3() {
@@ -93,6 +108,20 @@ export default function EntreprisesV3() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="mt-16" data-testid="entreprises-offre">
+          <p className={KICK}>L&apos;offre Entreprise</p>
+          <h2 className={`${H2} mt-3`}>{liaisons("Un forfait pour votre équipe, ses pages et son circuit de validation.")}</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+            <div className="bg-white border border-[#EFE4E0] rounded-[28px] p-7 min-w-0">
+              <p className="font-display text-[44px] leading-none">{PLANS.entreprise.price} €<span className="text-[18px] text-[#4A3A50]"> HT par mois</span></p>
+              <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-4">Place en plus : {SEAT_PRICES.author} € HT par mois pour un auteur (administrateur ou éditeur), {SEAT_PRICES.validator} € HT par mois pour un validateur ou un lecteur. Facturée au prorata quand vous ajoutez quelqu&apos;un.</p>
+              <p className="text-[15px] leading-relaxed text-[#4A3A50] mt-3">Facturation annuelle possible : neuf mois payés sur douze. Résiliable à tout moment, avec effet en fin de période payée.</p>
+            </div>
+            <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50] min-w-0">{OFFRE.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
+          </div>
+          <p className="text-[15px] text-[#4A3A50] mt-6">L&apos;offre est ouverte aux organisations du programme pilote : écrivez-nous, nous la mettons en place avec vous.</p>
         </section>
 
         <section className="mt-16 bg-[#2E1F33] text-[#FCF8F5] rounded-[32px] p-7 sm:p-12" data-testid="entreprises-cadre">
