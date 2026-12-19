@@ -2654,6 +2654,8 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [edits, setEdits] = useState({}); // texte enregistré pendant la relecture, y compris pour un post déjà validé
+  const wide = Boolean(onRequestChanges); // validation interne (maquette 03) : texte à gauche, circuit, décision et historique à droite
+  const [decision, setDecision] = useState(""); // commentaire pour l'auteur
   const byId = (id) => {
     const p = posts.find((x) => x.id === id) ?? snapshot.find((x) => x.id === id);
     return p && edits[id] != null ? { ...p, text: edits[id] } : p;
@@ -2663,6 +2665,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
   const post = finished ? null : byId(queue[idx]);
   const next = () => {
     setEditing(false);
+    setDecision("");
     setIdx((i) => i + 1);
   };
 
@@ -2683,7 +2686,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
   // Validation interne : demander une modification (commentaire obligatoire). Le post reste « à valider », avec la demande.
   const requestChanges = async () => {
     if (!post || busy || !onRequestChanges) return;
-    const note = window.prompt("Que faut-il modifier ?");
+    const note = wide ? decision : window.prompt("Que faut-il modifier ?");
     if (!note || !note.trim()) return;
     setBusy(true);
     setErr(null);
@@ -2712,7 +2715,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
 
   return (
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={busy ? undefined : onClose}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Relire les posts" data-testid="review-modal">
+      <div className={`bg-white rounded-2xl shadow-xl w-full ${wide ? "max-w-5xl" : "max-w-2xl"} max-h-[92vh] flex flex-col`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Relire les posts" data-testid="review-modal">
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-100">
           <div>
             <p className="font-semibold text-sm">{finished ? "Relecture terminée" : `Relire vos posts · ${idx + 1} sur ${total}`}</p>
@@ -2741,15 +2744,16 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
           </div>
         ) : (
           <>
-            <div className="p-5 overflow-y-auto space-y-3">
+            <div className={wide ? "overflow-y-auto p-5 grid md:grid-cols-[minmax(0,1fr)_19rem] gap-5 items-start" : "contents"}>
+            <div className={wide ? "space-y-3 min-w-0" : "p-5 overflow-y-auto space-y-3"}>
               <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
                 {post.campaign?.name && <span className="bg-[#fff1f1] text-[#f63d44] px-2 py-0.5 rounded-full font-medium" data-testid="review-campaign">{post.campaign.name}</span>}
                 <span className="flex items-center gap-1 text-purple-700"><Clock size={12} /> Prévu {fmtDateTime(post.scheduledAt)}</span>
                 <span>{(editing ? text : post.text).length} caractères</span>
               </div>
               {err && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5" data-testid="review-error">{err}</p>}
-              {post.progress && <p className="text-xs text-purple-800 bg-purple-50 border border-purple-100 rounded-lg p-2.5" data-testid="review-progress">Circuit de validation : étape {post.progress.index} sur {post.progress.total}{post.progress.current ? ` · ${post.progress.current}` : ""}</p>}
-              {post.reviewState === "changes" && post.reviewNote && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-note"><strong>Modification demandée :</strong> « {post.reviewNote} »</p>}
+              {!wide && post.progress && <p className="text-xs text-purple-800 bg-purple-50 border border-purple-100 rounded-lg p-2.5" data-testid="review-progress">Circuit de validation : étape {post.progress.index} sur {post.progress.total}{post.progress.current ? ` · ${post.progress.current}` : ""}</p>}
+              {!wide && post.reviewState === "changes" && post.reviewNote && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-note"><strong>Modification demandée :</strong> « {post.reviewNote} »</p>}
               {post.clientFeedback && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-client-feedback"><strong>Demande du client :</strong> « {post.clientFeedback} »<span className="block text-amber-700 mt-0.5">Modifier le texte renvoie le post au client pour validation.</span></p>}
               {post.imageUrl && <img src={post.imageUrl} alt="" className="rounded-xl w-full max-h-56 object-cover" />}
               {editing ? (
@@ -2770,6 +2774,52 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
                 </div>
               )}
             </div>
+            {wide && (
+              <aside className="space-y-4 min-w-0" data-testid="review-aside">
+                <div className="border border-gray-200 rounded-xl p-4 space-y-3" data-testid="review-circuit">
+                  <p className="text-sm font-semibold text-[#1b2a4a]">Circuit de validation</p>
+                  <div className="text-xs space-y-2.5">
+                    <p className="flex gap-2"><span className="text-green-600">✓</span><span><strong>Rédigé</strong> pour {post.client?.companyName || post.client?.name || "la page"}<br /><span className="text-gray-500">{fmtDateTime(post.createdAt)}</span></span></p>
+                    <p className="flex gap-2"><span className={outcome[post.id] === "validé" ? "text-green-600" : "text-purple-600"}>{outcome[post.id] === "validé" ? "✓" : "●"}</span><span><strong>Validation</strong>{post.progress?.current ? ` : ${post.progress.current}` : ""}<br /><span className="text-gray-500">{outcome[post.id] === "validé" ? "validé" : post.progress ? `étape ${post.progress.index} sur ${post.progress.total}` : "en attente de validation"}</span></span></p>
+                    <p className="flex gap-2"><span className="text-gray-400">○</span><span><strong>Publication</strong>{post.scheduledAt ? ` : ${fmtDateTime(post.scheduledAt)}` : ""}<br /><span className="text-gray-500">après validation</span></span></p>
+                  </div>
+                </div>
+                <div className="border border-gray-200 rounded-xl p-4 space-y-3" data-testid="review-decision">
+                  <p className="text-sm font-semibold text-[#1b2a4a]">Votre décision</p>
+                  <textarea value={decision} onChange={(e) => setDecision(e.target.value)} rows={3} disabled={busy} placeholder="Commentaire pour l’auteur (obligatoire si vous demandez une modification)" aria-label="Commentaire pour l’auteur" data-testid="review-decision-note" className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />
+                  {outcome[post.id] === "validé" ? (
+                    <p className="text-sm font-medium text-green-700 flex items-center gap-1.5"><Check size={14} /> Validé</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={validate} disabled={busy || editing} data-testid="review-validate" className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-1.5">{busy ? <RefreshCw size={14} className="animate-spin" /> : <Check size={14} />} Valider</button>
+                      <button type="button" onClick={requestChanges} disabled={busy || editing || !decision.trim()} data-testid="review-request-changes" className="border border-gray-300 hover:border-amber-500 hover:text-amber-700 disabled:opacity-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Demander une modification</button>
+                    </div>
+                  )}
+                </div>
+                <div className="border border-gray-200 rounded-xl p-4 space-y-2" data-testid="review-checks">
+                  <p className="text-sm font-semibold text-[#1b2a4a]">Contrôles automatiques</p>
+                  {(() => {
+                    const figs = figuresToCheck(post.text, []);
+                    const form = scorePost({ text: post.text, type: post.type }).score;
+                    return (
+                      <>
+                        <p className="text-xs text-gray-600">{figs.length ? `Chiffres à vérifier auprès de la source : ${figs.join(", ")}` : "Aucun chiffre avancé dans le texte."}</p>
+                        <p className="text-xs text-gray-600">Contrôle de forme : {form} / 100</p>
+                        <p className="text-[11px] text-gray-400">Indicatif : ces contrôles ne remplacent pas la relecture.</p>
+                      </>
+                    );
+                  })()}
+                </div>
+                {(post.reviewNote || post.clientFeedback) && (
+                  <div className="border border-gray-200 rounded-xl p-4 space-y-2" data-testid="review-history">
+                    <p className="text-sm font-semibold text-[#1b2a4a]">Historique des échanges</p>
+                    {post.reviewState === "changes" && post.reviewNote && <p className="text-xs text-gray-700" data-testid="review-note"><strong>Modification demandée :</strong> « {post.reviewNote} »</p>}
+                    {post.clientFeedback && <p className="text-xs text-gray-700" data-testid="review-client-feedback"><strong>Demande du client :</strong> « {post.clientFeedback} »</p>}
+                  </div>
+                )}
+              </aside>
+            )}
+            </div>
             <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-3">
                 <button type="button" onClick={() => { setEditing(false); setIdx((i) => Math.max(0, i - 1)); }} disabled={idx === 0 || busy} className="text-sm text-gray-500 hover:text-gray-800 disabled:opacity-40">← Précédent</button>
@@ -2786,10 +2836,10 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
                 ) : (
                   <>
                     <button type="button" onClick={() => { setText(post.text); setEditing(true); }} disabled={busy} className="border border-gray-300 hover:border-[#ff5a5f] hover:text-[#ff5a5f] text-gray-700 text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-1.5"><PenLine size={14} /> Modifier</button>
-                    {onRequestChanges && outcome[post.id] !== "validé" && (
+                    {!wide && onRequestChanges && outcome[post.id] !== "validé" && (
                       <button type="button" onClick={requestChanges} disabled={busy} data-testid="review-request-changes" className="border border-gray-300 hover:border-amber-500 hover:text-amber-700 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Demander une modification</button>
                     )}
-                    {outcome[post.id] === "validé" ? (
+                    {wide ? null : outcome[post.id] === "validé" ? (
                       <span className="text-sm font-medium text-green-700 flex items-center gap-1.5 px-3 py-2"><Check size={14} /> Validé</span>
                     ) : (
                       <button type="button" onClick={validate} disabled={busy} className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 text-white text-sm font-medium px-5 py-2 rounded-lg flex items-center gap-1.5">
