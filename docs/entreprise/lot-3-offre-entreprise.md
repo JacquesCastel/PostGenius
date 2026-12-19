@@ -52,7 +52,10 @@ Découpage en tranches de code, comme les lots 1 et 2. Les fonctions (rôles, va
 - Ajout de l'offre aux tarifs publics, au comparatif, au choix d'abonnement et aux textes (`tarifsTexte`, « Quatre offres »), seulement quand vous le décidez.
 - Critère : tout texte public correspond à une fonction livrée (matrice des promesses `docs/site-commercial/MATRICE_PROMESSES.md`).
 
-### Tranche 7 (facultative). Quotas mutualisés
+### Tranche 7 (facultative). Quotas mutualisés — **livrée**
+Images IA et minutes de média mutualisées entre les pages d'une organisation Entreprise : réserve commune (part × 5 pages), plafond de 3 parts pour une seule page, via `lib/quotas.js` sans toucher au contrôle gelé `lib/gating.js`. Un réglage propre à un compte l'emporte. Les jauges et alertes restent sur la part de la page.
+
+Texte d'origine :
 - Suivi par organisation des images IA et des minutes de média, avec plafond par personne à 3 fois sa part. À lancer si un pilote bute sur les quotas par compte.
 
 ## 4. Hors code (à lancer en parallèle)
