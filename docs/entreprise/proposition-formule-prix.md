@@ -18,6 +18,7 @@ Une entreprise de petite taille (15 à 20 posts par mois au total) dont plusieur
 | Validation | workflow configurable (jusqu'à 4 étapes), règle « aucun post ne part sans validation », rappels |
 | Sécurité | double authentification, avec obligation possible pour toute l'équipe |
 | Traçabilité | journal d'audit (qui a publié, qui avait validé), export CSV, conservation 12 mois minimum |
+| Pilotage (E8) | **tableau de bord de l'organisation** : posts par auteur, par page, par thème, délais du circuit de validation, résultats avec leurs limites (nombre de posts, niveau de confiance). **À construire** : rien n'existe encore pour l'Entreprise (le suivi et le planning actuels sont ceux de l'Agence) |
 | Contenu et statistiques | tout ce que contient Pro : posts illimités, images IA, campagnes, veille, statistiques des pages |
 
 Positionnement : au-dessus de Pro (49 €) et un peu au-dessus de l'Agence (129 €), car le forfait ajoute ce que l'Agence n'a pas (circuit de validation, double authentification, journal d'audit).
@@ -38,11 +39,12 @@ Proposition : mutualisés dans l'organisation. Base de Pro par auteur (50 images
 
 ## 6. Ce qu'il faut construire pour vendre
 1. Une offre « Entreprise » dans `lib/plans.js` : 3 utilisateurs, 5 pages, rôles. Aujourd'hui l'Agence est fixée à 5 utilisateurs et le plafond de pages n'est pas appliqué par le code.
-2. Facturation Stripe : un abonnement à 149 € et des extensions par quantité (auteur, validateur), avec prorata.
-3. Quotas mutualisés (suivi par organisation).
-4. Paiement par virement, bon de commande, facture avec TVA intracommunautaire (à vérifier, non vérifié).
-5. Page de présentation honnête : « programme pilote » tant que le cahier des charges (E1, E2, E3, E6) et deux organisations pilotes ne sont pas réunis.
-6. Contrat type et accord de sous-traitance (hors code, voir E6).
+2. Tableau de bord de l'organisation (E8, effort M selon le cahier des charges) : posts par auteur, par page, par thème ; statistiques du circuit ; résultats avec leurs limites.
+3. Facturation Stripe : un abonnement à 149 € et des extensions par quantité (auteur, validateur), avec prorata.
+4. Quotas mutualisés (suivi par organisation).
+5. Paiement par virement, bon de commande, facture avec TVA intracommunautaire (à vérifier, non vérifié).
+6. Page de présentation honnête : « programme pilote » tant que le cahier des charges (E1, E2, E3, E6) et deux organisations pilotes ne sont pas réunis.
+7. Contrat type et accord de sous-traitance (hors code, voir E6).
 
 Ordre conseillé : pilotes gratuits ou à prix réduit d'abord, facturation ensuite, page publique en dernier.
 
