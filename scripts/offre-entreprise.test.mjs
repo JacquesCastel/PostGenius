@@ -647,3 +647,18 @@ test("temps par étape du circuit", async () => {
   assert.ok(p.includes('data-testid="rs-steps"'));
   assert.match(src("lib/orgReviewStats.js"), /reviewFlow: true/);
 });
+
+test("création d'une page Entreprise : l'assistant de configuration reste dans l'interface, avec sa charte", () => {
+  const p = src("app/app/page.js");
+  // L'assistant s'affiche dans le menu et l'en-tête de l'interface (plus d'écran à part) pour l'offre Entreprise
+  assert.match(p, /const embedWizard = ORG_PAGES_VOCAB && clientMode && !profile\?\.onboardedAt && !user\.isSuperAdmin;/);
+  assert.match(p, /!impersonating\?\.support && !embedWizard\) \{\s*return \(\s*<OnboardingWizard/);
+  assert.match(p, /\{embedWizard && view === "dashboard" \? \(\s*<main[^>]*>\s*<OnboardingWizard\s+embedded/);
+  assert.ok(p.includes('"page-setup"') && p.includes('data-testid="page-setup-title"'));
+  // Autres offres : l'assistant plein écran reste tel quel (logo, carte centrée)
+  assert.match(p, /\{!embedded && \(\s*<div className="flex items-center justify-center gap-2 mb-5">\s*<BrandMark/);
+  // Charte de l'interface Entreprise : teintes de l'assistant remplacées
+  const css = p.slice(p.indexOf("const ORG_EMBED_CSS"), p.indexOf("function OnboardingWizard("));
+  for (const c of ["C2456F", "9E3157", "2E1F33", "FCF8F5"]) assert.ok(css.includes(c), c);
+  assert.ok(css.includes("#ff5a5f") && css.includes("#1b2a4a"));
+});
