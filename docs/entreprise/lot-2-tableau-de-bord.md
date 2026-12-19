@@ -71,7 +71,7 @@ Découpage en tranches de code, comme le lot 1 (`lot-1-decoupage.md`). Maquette 
 ## 5. Ordre proposé
 1, 2, 4, puis 3, puis 5. Les tranches 6 et 7 (suivi de qui fait quoi) ne dépendent pas de l'écran des résultats : elles peuvent passer en premier, car la tranche 6 commence à enregistrer dès son déploiement et un historique ne se rattrape pas. L'écran sort ainsi avec les résultats avant les délais, qui exigent un changement de schéma et du temps pour accumuler des données. Le délai de validation s'ajoute ensuite sans refaire l'écran.
 
-## 6. Questions pour le gérant
-1. Délai de validation : d'accord pour un champ additif avec « non disponible » pour l'historique ?
-2. Qui voit l'écran : propriétaire et administrateurs seulement, ou aussi éditeurs et validateurs (la maquette montre « Résultats de l'organisation » dans le menu de tous) ?
-3. L'écran fait partie du forfait à 149 € ; on le réserve à l'offre Entreprise dès sa sortie, ou on l'ouvre aux Agences aussi ?
+## 6. Décisions du gérant (réponses aux questions)
+1. **Date de demande de validation** : champ additif accepté (`Draft.reviewRequestedAt`), avec « non disponible » pour les posts anciens.
+2. **Qui voit l'écran** : le propriétaire et les administrateurs seulement (droit `dashboard.read`).
+3. **Offres** : l'écran est ouvert aux **Agences aussi**, pas réservé à l'offre Entreprise.
