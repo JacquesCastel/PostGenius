@@ -624,3 +624,26 @@ test("Connaissance : droits d'usage des sources (levée du gel validée par Jacq
   for (const id of ["org-knowledge", "knowledge-table", "knowledge-audience", "knowledge-account"]) assert.ok(p.includes(`data-testid="${id}"`), id);
   assert.ok(p.includes('{ id: "org-knowledge", label: "Connaissance"'));
 });
+
+test("temps par étape du circuit", async () => {
+  const { stepTimes, summarizeReviewStats } = await import("../lib/orgReviewStatsCore.js");
+  const t0 = new Date("2026-12-01T08:00:00Z");
+  const at = (h) => new Date(t0.getTime() + h * 3600000).toISOString();
+  const post = (id, a, b) => ({ d: { id, reviewRequestedAt: t0, reviewFlow: { approvals: [{ step: "relecture", at: at(a), by: "u1" }, { step: "juridique", at: at(b), by: "ext:1" }] } } });
+  const rows = Array.from({ length: 8 }, (_, i) => post(`p${i}`, 2 + i, 10 + i)); // relecture 2..9 h, juridique : 8 h chacune
+  const r = stepTimes(rows, { relecture: "Relecture", juridique: "Juridique" }, ["relecture", "juridique"]);
+  assert.deepEqual(r.map((x) => x.name), ["Relecture", "Juridique"]);
+  assert.equal(r[0].medianHours, 5.5);
+  assert.equal(r[1].medianHours, 8);
+  assert.equal(r[0].enough, true);
+  assert.equal(stepTimes(rows.slice(0, 3), {}, [])[0].enough, false, "sous 8 posts : pas de temps affiché");
+  assert.deepEqual(stepTimes([{ d: { id: "x", reviewRequestedAt: t0, reviewFlow: null } }]), []);
+  // urgence exclue : un post validé en urgence n'entre pas dans les temps par étape
+  const d = (id) => ({ id, userId: "a", target: "person", status: "programmé", text: "x", reviewState: "approved", reviewRequestedAt: t0, reviewedAt: at(12), reviewFlow: { approvals: [{ step: "s", at: at(3), by: "u" }] } });
+  const out = summarizeReviewStats({ drafts: [d("n"), d("u")], events: [{ kind: "post_urgent_validated", targetId: "u", actorId: "adm", at: at(12) }], days: 365, now: new Date("2026-12-10T00:00:00Z"), stepNames: { s: "Seule" } });
+  assert.equal(out.steps[0].n, 1);
+  assert.equal(out.steps[0].name, "Seule");
+  const p = src("app/app/page.js");
+  assert.ok(p.includes('data-testid="rs-steps"'));
+  assert.match(src("lib/orgReviewStats.js"), /reviewFlow: true/);
+});

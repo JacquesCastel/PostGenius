@@ -16665,6 +16665,22 @@ function ReviewStatsSection({ days, page, tile }) {
           </table>
         </div>
       )}
+      {(d.steps ?? []).length > 0 && (
+        <>
+          <p className="text-sm font-semibold text-[#1b2a4a] mt-5 mb-2">Temps par étape du circuit</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="rs-steps">
+              <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Étape</th><th className="py-1 px-2 font-medium text-right">Temps médian</th><th className="py-1 px-2 font-medium text-right">Posts mesurés</th></tr></thead>
+              <tbody>
+                {d.steps.map((st) => (
+                  <tr key={st.id} className="border-t border-gray-100"><td className="py-1.5 pr-3 text-[#1b2a4a]">{st.name}</td><td className="py-1.5 px-2 text-right tabular-nums">{st.enough ? h(st.medianHours) : "Pas assez de posts"}</td><td className="py-1.5 px-2 text-right tabular-nums text-gray-500">{st.n}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-gray-400 mt-1">Une étape compte depuis la fin de la précédente (la première, depuis la demande de validation). Aucun temps n&apos;est donné sous {8} posts mesurés ; les validations d&apos;urgence sont exclues.</p>
+        </>
+      )}
       <p className="text-sm font-semibold text-[#1b2a4a] mt-5 mb-2">Motifs des demandes de modification</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="rs-reasons">
         {REVIEW_REASONS.map(([c, l]) => <div key={c} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-bold text-[#1b2a4a]">{fmtN(d.reasons?.[c] ?? 0)}</p></div>)}
