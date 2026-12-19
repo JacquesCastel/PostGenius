@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { syncSubscription } from "@/lib/billingSync";
+import { syncSeats } from "@/lib/seatsSync";
 import { LIVE_STATUSES } from "@/lib/subscriptionChange";
 import { sendPaymentFailedEmail } from "@/lib/lifecycleEmails";
 
@@ -34,6 +35,7 @@ export async function POST(req) {
           const sub = await stripe().subscriptions.retrieve(session.subscription);
           await syncSubscription(sub, session.customer, session.metadata?.userId);
           await cancelReplacedSubscriptions(session.customer, sub.id);
+          await syncSeatsOfCustomer(session.customer);
         }
         break;
       }
@@ -65,6 +67,13 @@ export async function POST(req) {
   }
 
   return NextResponse.json({ received: true });
+}
+
+// Abonnement Entreprise tout juste créé : les membres déjà présents (pilote) sont facturés dès maintenant
+async function syncSeatsOfCustomer(customerId) {
+  if (!customerId) return;
+  const u = await prisma.user.findUnique({ where: { stripeCustomerId: customerId }, select: { plan: true, agencyMembership: { select: { agencyId: true } } } }).catch(() => null);
+  if (u?.plan === "entreprise" && u.agencyMembership?.agencyId) await syncSeats(u.agencyMembership.agencyId);
 }
 
 // Un nouvel abonnement remplace les précédents : on résilie les autres abonnements vivants du même client,

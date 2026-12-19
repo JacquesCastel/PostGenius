@@ -1,3 +1,4 @@
+import { syncSeats } from "@/lib/seatsSync";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
@@ -63,6 +64,7 @@ export async function POST(req) {
       if (e.message === "invitation-used") return NextResponse.json({ error: "Cette invitation a déjà été utilisée ou n'est plus valide." }, { status: 400 });
       throw e;
     }
+    void syncSeats(ti.agencyId); // places facturées (Entreprise) : prorata, jamais bloquant
     void recordAudit({ agencyId: ti.agencyId, actorId: member.id, actorEmail: member.email, kind: "member_added", targetType: "member", targetId: member.id, meta: { role: "member", inviteId: ti.id } });
     // Le propriétaire est prévenu (cloche) : il lui reste à affecter des clients au nouveau membre
     const ownerRow = await prisma.agencyMember.findFirst({ where: { agencyId: ti.agencyId, role: "owner" }, select: { userId: true } });

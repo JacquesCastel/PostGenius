@@ -49,7 +49,7 @@ test("classement : l'Entreprise est au-dessus de l'Agence, rien ne change pour l
 test("l'offre masquée ne peut être ni choisie à l'inscription ni payée en ligne", () => {
   assert.match(src("app/api/auth/register/route.js"), /isPublicPlanId\(plan\) \? plan : DEFAULT_PLAN/);
   assert.doesNotMatch(src("app/api/auth/register/route.js"), /isPlanId/);
-  assert.match(src("app/api/stripe/checkout/route.js"), /if \(!isPublicPlanId\(plan\)\)/);
+  assert.match(src("app/api/stripe/checkout/route.js"), /if \(!isPublicPlanId\(plan\) && !entreprise\)/);
   assert.match(src("app/api/admin/users/\[id\]/route.js".replace(/\\/g, "")), /isPlanId\(body\.plan\)/); // l'administration peut l'attribuer
 });
 
@@ -136,4 +136,60 @@ test("vocabulaire : l'offre Entreprise parle de pages, l'Agence de clients", () 
   assert.match(page, /V\("Mes clients", "Mes pages"\)/);
   assert.match(page, /V\("Ajouter un client", "Ajouter une page"\)/);
   assert.match(page, /V\("Aucun client affecté", "Aucune page affectée"\)/);
+});
+
+test("places Entreprise : 3 incluses couvrent les auteurs d'abord, jamais de quantité négative", async () => {
+  const { extraSeats, seatOperations, seatLineItems, entrepriseUserLimit, INCLUDED_SEATS, ENTREPRISE_MAX_USERS } = await import("../lib/entrepriseSeats.js");
+  assert.deepEqual(extraSeats(["owner", "admin", "validator"]), { authors: 2, validators: 1, author: 0, validator: 0 });
+  assert.deepEqual(extraSeats(["owner", "admin", "member", "editor", "validator", "reader"]), { authors: 4, validators: 2, author: 1, validator: 2 });
+  assert.deepEqual(extraSeats(["owner", "validator", "validator", "validator", "reader"]), { authors: 1, validators: 4, author: 0, validator: 2 });
+  assert.deepEqual(extraSeats([]), { authors: 0, validators: 0, author: 0, validator: 0 });
+  const env = { STRIPE_PRICE_ENTREPRISE_AUTEUR_MONTH: "pa_m", STRIPE_PRICE_ENTREPRISE_AUTEUR_YEAR: "pa_y", STRIPE_PRICE_ENTREPRISE_VALIDATEUR_MONTH: "pv_m", STRIPE_PRICE_ENTREPRISE_VALIDATEUR_YEAR: "pv_y" };
+  const priceFor = (k, i) => env[`STRIPE_PRICE_ENTREPRISE_${k === "author" ? "AUTEUR" : "VALIDATEUR"}_${i === "year" ? "YEAR" : "MONTH"}`] ?? null;
+  // création, modification, suppression à 0
+  assert.deepEqual(seatOperations([], { author: 1, validator: 0 }, "month", priceFor), [{ price: "pa_m", quantity: 1 }]);
+  const items = [{ id: "si_base", price: { id: "base" }, quantity: 1 }, { id: "si_a", price: { id: "pa_m" }, quantity: 1 }, { id: "si_v", price: { id: "pv_m" }, quantity: 2 }];
+  assert.deepEqual(seatOperations(items, { author: 3, validator: 2 }, "month", priceFor), [{ id: "si_a", quantity: 3 }]);
+  assert.deepEqual(seatOperations(items, { author: 0, validator: 0 }, "month", priceFor), [{ id: "si_a", deleted: true }, { id: "si_v", deleted: true }]);
+  assert.deepEqual(seatOperations(items, { author: -4, validator: 2 }, "month", priceFor), [{ id: "si_a", deleted: true }]);
+  assert.deepEqual(seatLineItems({ author: 2, validator: 1 }, "year", priceFor), [{ price: "pa_y", quantity: 2 }, { price: "pv_y", quantity: 1 }]);
+  // plafond : 3 sans abonnement ou sans prix d'extension, 25 avec
+  assert.equal(entrepriseUserLimit({ subscriptionStatus: null, env }), INCLUDED_SEATS);
+  assert.equal(entrepriseUserLimit({ subscriptionStatus: "active", env: {} }), INCLUDED_SEATS);
+  assert.equal(entrepriseUserLimit({ subscriptionStatus: "active", env }), ENTREPRISE_MAX_USERS);
+});
+
+test("places Entreprise : synchronisation Stripe avec un faux client (prorata, erreur non bloquante)", async () => {
+  const { syncSeatsCore } = await import("../lib/entrepriseSeatsSync.js");
+  process.env.STRIPE_PRICE_ENTREPRISE_AUTEUR_MONTH = "pa_m"; process.env.STRIPE_PRICE_ENTREPRISE_VALIDATEUR_MONTH = "pv_m";
+  const planFromPriceId = (id) => (id === "base_m" ? { plan: "entreprise", interval: "month" } : null);
+  const calls = [];
+  const sub = { id: "sub_1", status: "active", items: { data: [{ id: "si_b", price: { id: "base_m" }, quantity: 1 }] } };
+  const client = { subscriptions: { retrieve: async () => sub, update: async (id, body) => { calls.push([id, body]); return sub; } } };
+  const owner = { plan: "entreprise", stripeSubscriptionId: "sub_1", subscriptionStatus: "active" };
+  // 4 auteurs : un auteur supplémentaire, prorata
+  const r = await syncSeatsCore({ owner, roles: ["owner", "admin", "editor", "member"], client, planFromPriceId });
+  assert.equal(r.updated, true);
+  assert.deepEqual(calls[0], ["sub_1", { items: [{ price: "pa_m", quantity: 1 }], proration_behavior: "create_prorations" }]);
+  // 3 membres : rien à changer
+  assert.equal((await syncSeatsCore({ owner, roles: ["owner", "admin", "editor"], client, planFromPriceId })).updated, false);
+  // pas d'abonnement ou autre offre : rien
+  assert.ok((await syncSeatsCore({ owner: { ...owner, stripeSubscriptionId: null }, roles: [], client, planFromPriceId })).skipped);
+  assert.ok((await syncSeatsCore({ owner: { ...owner, plan: "agence" }, roles: [], client, planFromPriceId })).skipped);
+  // erreur Stripe : renvoyée, jamais levée
+  const bad = { subscriptions: { retrieve: async () => { throw new Error("réseau"); } } };
+  assert.ok((await syncSeatsCore({ owner, roles: ["owner"], client: bad, planFromPriceId })).error);
+});
+
+test("Stripe Entreprise : câblage (forfait reconnu parmi plusieurs lignes, plan caché protégé)", () => {
+  const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.match(read("../lib/billingSync.js"), /lines\.find\(\(i\) => planFromPriceId/);
+  assert.match(read("../lib/stripe.js"), /STRIPE_PRICE_ENTREPRISE_MONTH/);
+  const co = read("../app/api/stripe/checkout/route.js");
+  assert.match(co, /plan === "entreprise" && user\.plan === "entreprise"/);
+  assert.match(co, /!isPublicPlanId\(plan\) && !entreprise/);
+  assert.match(co, /entrepriseSeatLines/);
+  for (const f of ["../app/api/agency/team/members/[id]/route.js", "../app/api/auth/register/route.js"]) assert.match(read(f), /syncSeats\(/);
+  assert.match(read("../lib/scheduler.js"), /reconcileEntrepriseSeats/);
+  assert.match(read("../lib/agency.js"), /entrepriseUserLimit/);
 });
