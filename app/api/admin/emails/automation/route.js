@@ -6,7 +6,7 @@ import { lastRuns } from "@/lib/engagementEmails";
 
 // GET — état des e-mails automatiques : ce qui est actif, ce qui est parti sur 30 jours, qui est concerné maintenant, dernière passe (administrateur)
 const DAY = 86400000;
-const GROUPS = { welcome: "welcome", onboarding: "onboarding", trial_ending: "trial", trial_ended: "trialEnded", payment_failed: "payment", quota: "quota", digest: "digest", agency_monthly: "agencyReports", personal_monthly: "personalReports" };
+const GROUPS = { welcome: "welcome", onboarding: "onboarding", trial_ending: "trial", trial_ended: "trialEnded", payment_failed: "payment", quota: "quota", digest: "digest", agency_monthly: "agencyReports", org_monthly: "orgReports", personal_monthly: "personalReports" };
 
 export async function GET(req) {
   if (!(await requireAdmin(req))) return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
@@ -72,6 +72,7 @@ export async function GET(req) {
     { id: "leads", label: "Leads à qualifier (clients d'agence et pages personnelles)", when: "À chaque passage de lecture des commentaires qui crée de nouveaux leads : le nombre de leads en attente et le délai avant leur effacement (profil 24 h, lead 48 h, règle LinkedIn). Aucune donnée de profil dans le message.", sent: leadNotifs.n, last: leadNotifs.last, eligible: null, lastRun: run("comments"), run: null },
     { id: "reports", label: "Rapport du mois (clients des agences)", when: "Du 1er au 3 du mois, pour les clients où l'agence l'a activé", sent: reportedLinks, last: null, eligible: reports, lastRun: run("reports"), run: "reports" },
     { id: "personalReports", label: "Bilan du mois (utilisateurs)", when: "Du 1er au 3 du mois dès 8 h (Paris), pour chaque utilisateur ayant publié au moins un post le mois écoulé", sent: sent.personalReports?.n ?? 0, last: sent.personalReports?.last ?? null, eligible: null, lastRun: run("personalReports"), run: "personalReports" },
+    { id: "orgReports", label: "Bilan du mois (organisation : propriétaire et administrateurs)", when: "Du 1er au 3 du mois dès 8 h (Paris) : posts, résultats LinkedIn avec leur nombre de posts mesurés, délai de validation ; rien si aucun post dans le mois", sent: sent.orgReports?.n ?? 0, last: sent.orgReports?.last ?? null, eligible: null, lastRun: run("orgReports"), run: "orgReports" },
     { id: "agencyReports", label: "Bilan du mois (équipes d'agence)", when: "Du 1er au 3 du mois dès 8 h (Paris) : clients à traiter ou à surveiller, limités aux clients de chaque membre", sent: sent.agencyReports?.n ?? 0, last: sent.agencyReports?.last ?? null, eligible: null, lastRun: run("agencyReports"), run: "agencyReports" },
   ];
   return NextResponse.json({

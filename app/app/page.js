@@ -16107,6 +16107,7 @@ function OrgResults() {
           {rows.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           {page && !rows.some((r) => r.key === page) && <option value={page}>{page}</option>}
         </select>
+        <a href={`/api/agency/dashboard-org?${new URLSearchParams({ days: String(days), ...(page ? { page } : {}), format: "csv" })}`} data-testid="org-csv" className="text-sm rounded-lg border border-gray-200 text-gray-600 px-3 py-1.5 hover:bg-gray-50">Exporter en CSV</a>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className={tile}><p className="text-xs text-gray-400">Posts publiés</p><p className="text-2xl font-bold text-[#1b2a4a]" data-testid="org-published">{fmtN(totals.published)}</p></div>
