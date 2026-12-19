@@ -28,6 +28,7 @@ import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
 import { renewalAmount } from "@/lib/entrepriseRenewal";
 import { rightsMatrix } from "@/lib/orgRightsMatrix";
+import { REVIEW_REASONS } from "@/lib/reviewReasons";
 import { INCLUDED_SEATS, SEAT_PRICES } from "@/lib/entrepriseSeats";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, ALL_PLAN_IDS, isAgencyPlan, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
@@ -2645,7 +2646,7 @@ const scoreTone = (n) => (n >= 80 ? "bg-green-50 text-green-700" : n >= 60 ? "bg
 
 // Relecture en série des posts « à valider » : un post à la fois, en entier, avec Valider / Modifier / Passer.
 // La file est figée à l'ouverture (les posts validés restent visibles dans le décompte final).
-function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChanges = null, onSaveText, onClose, author = null }) {
+function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChanges = null, onUrgent = null, onSaveText, onClose, author = null }) {
   const [queue] = useState(() => posts.map((p) => p.id));
   const [snapshot] = useState(posts); // un post validé quitte « à valider » : on garde sa version d'origine pour « Précédent »
   const [idx, setIdx] = useState(0);
@@ -2657,6 +2658,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
   const [edits, setEdits] = useState({}); // texte enregistré pendant la relecture, y compris pour un post déjà validé
   const wide = Boolean(onRequestChanges); // validation interne (maquette 03) : texte à gauche, circuit, décision et historique à droite
   const [decision, setDecision] = useState(""); // commentaire pour l'auteur
+  const [reason, setReason] = useState(""); // motif de la demande de modification (liste fermée)
   const byId = (id) => {
     const p = posts.find((x) => x.id === id) ?? snapshot.find((x) => x.id === id);
     return p && edits[id] != null ? { ...p, text: edits[id] } : p;
@@ -2667,6 +2669,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
   const next = () => {
     setEditing(false);
     setDecision("");
+    setReason("");
     setIdx((i) => i + 1);
   };
 
@@ -2692,8 +2695,24 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
     setBusy(true);
     setErr(null);
     try {
-      await onRequestChanges(post, note.trim());
+      await onRequestChanges(post, note.trim(), wide ? reason : null);
       setOutcome((o) => ({ ...o, [post.id]: "passé" }));
+      next();
+    } catch (e) {
+      setErr(e.message || "Erreur");
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Validation d'urgence : demande d'abord confirmation ; le commentaire (raison) est obligatoire et part dans le journal d'audit
+  const urgent = async () => {
+    if (!post || busy || !onUrgent || !decision.trim()) return;
+    if (!window.confirm("Valider ce post en urgence, sans passer par les autres étapes du circuit ? La raison saisie sera inscrite dans le journal d'audit.")) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await onUrgent(post, decision.trim());
+      setOutcome((o) => ({ ...o, [post.id]: "validé" }));
       next();
     } catch (e) {
       setErr(e.message || "Erreur");
@@ -2793,7 +2812,12 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={validate} disabled={busy || editing} data-testid="review-validate" className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-1.5">{busy ? <RefreshCw size={14} className="animate-spin" /> : <Check size={14} />} Valider</button>
-                      <button type="button" onClick={requestChanges} disabled={busy || editing || !decision.trim()} data-testid="review-request-changes" className="border border-gray-300 hover:border-amber-500 hover:text-amber-700 disabled:opacity-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Demander une modification</button>
+                      <select value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} aria-label="Motif de la demande de modification" data-testid="review-reason" className="text-sm rounded-lg border border-gray-200 bg-white px-2 py-2">
+                        <option value="">Motif…</option>
+                        {REVIEW_REASONS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+                      </select>
+                      <button type="button" onClick={requestChanges} disabled={busy || editing || !decision.trim() || !reason} data-testid="review-request-changes" className="border border-gray-300 hover:border-amber-500 hover:text-amber-700 disabled:opacity-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Demander une modification</button>
+                      {onUrgent && <button type="button" onClick={urgent} disabled={busy || editing || !decision.trim()} data-testid="review-urgent" title="Réservé au propriétaire et aux administrateurs ; le commentaire donne la raison, inscrite dans le journal d'audit" className="border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-50 text-sm font-medium px-4 py-2 rounded-lg">Valider en urgence</button>}
                     </div>
                   )}
                 </div>
@@ -16459,7 +16483,13 @@ function ReviewStatsSection({ days, page, tile }) {
           </table>
         </div>
       )}
-      <p className="text-sm text-gray-700 mt-4" data-testid="rs-blocked">Posts bloqués depuis plus de {d.blocked.afterHours} h : <strong>{d.blocked.count}</strong></p>
+      <p className="text-sm font-semibold text-[#1b2a4a] mt-5 mb-2">Motifs des demandes de modification</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="rs-reasons">
+        {REVIEW_REASONS.map(([c, l]) => <div key={c} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-bold text-[#1b2a4a]">{fmtN(d.reasons?.[c] ?? 0)}</p></div>)}
+      </div>
+      <p className="text-[11px] text-gray-400 mt-1">Le motif est choisi par le validateur, dans une liste, avec son commentaire.{d.reasons?.none ? ` ${d.reasons.none} demande${d.reasons.none > 1 ? "s" : ""} sans motif (faites avant la mise en service de la liste).` : ""}</p>
+      <p className="text-sm text-gray-700 mt-4" data-testid="rs-urgent">Validations d&apos;urgence, sans le circuit : <strong>{fmtN(d.urgent ?? 0)}</strong>{d.urgent ? " (chacune est inscrite dans le journal d'audit, avec sa raison)" : ""}</p>
+      <p className="text-sm text-gray-700 mt-2" data-testid="rs-blocked">Posts bloqués depuis plus de {d.blocked.afterHours} h : <strong>{d.blocked.count}</strong></p>
       {d.blocked.items.length > 0 && (
         <ul className="mt-1 text-xs text-gray-600 space-y-0.5">{d.blocked.items.map((b) => <li key={b.id}>{b.title} <span className="text-gray-400">· en attente depuis {b.hours} h</span></li>)}</ul>
       )}
@@ -16891,7 +16921,7 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
 let ORG_PAGES_VOCAB = false;
 const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
 
-function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true }) {
+function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true, canBypass = false }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagesInfo, setPagesInfo] = useState(null); // « 3 pages sur 5 » (offre avec plafond de pages LinkedIn)
@@ -16943,15 +16973,22 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
     return d;
   };
   // Validation : route dédiée (identifie la personne qui valide, applique la règle « aucun post sans validation »)
-  const reviewQueuePost = async (id, decision, comment) => {
-    const res = await fetch(`/api/agency/posts/${id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, comment }) });
+  const reviewQueuePost = async (id, decision, comment, extra = {}) => {
+    const res = await fetch(`/api/agency/posts/${id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision, comment, ...extra }) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || "Erreur");
     return d;
   };
-  const requestQueueChanges = async (p, comment) => {
-    await reviewQueuePost(p.id, "changes", comment);
+  const requestQueueChanges = async (p, comment, reason) => {
+    await reviewQueuePost(p.id, "changes", comment, reason ? { reason } : {});
     setQueue((q) => q.map((x) => (x.id === p.id ? { ...x, reviewState: "changes", reviewNote: comment } : x)));
+  };
+  // Validation d'urgence (propriétaire, administrateur) : sans passer par les étapes du circuit ; la raison est inscrite dans le journal d'audit
+  const urgentQueuePost = async (p, comment) => {
+    await reviewQueuePost(p.id, "urgent", comment);
+    setQueue((q) => q.filter((x) => x.id !== p.id));
+    setClients((cs) => cs.map((c) => c.id === p.client.id
+      ? { ...c, toValidateCount: Math.max(0, (c.toValidateCount ?? 0) - 1), scheduledCount: (c.scheduledCount ?? 0) + 1 } : c));
   };
   const validateQueuePost = async (p) => {
     const r = await reviewQueuePost(p.id, "approve");
@@ -17244,7 +17281,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
       </main>
 
       {reviewing && (
-        <ReviewPostsModal posts={reviewing.posts} linkedinConnected={reviewing.posts[0]?.client.linkedinConnected} onValidate={validateQueuePost} onRequestChanges={requestQueueChanges} onSaveText={saveQueueText} onClose={() => setReviewing(null)} />
+        <ReviewPostsModal posts={reviewing.posts} linkedinConnected={reviewing.posts[0]?.client.linkedinConnected} onValidate={validateQueuePost} onRequestChanges={requestQueueChanges} onUrgent={canBypass ? urgentQueuePost : null} onSaveText={saveQueueText} onClose={() => setReviewing(null)} />
       )}
       {bulkFor && (
         <BulkValidateDialog count={bulkFor.posts.length} linkedinConnected={bulkFor.posts[0]?.client.linkedinConnected} busy={bulkBusy} onConfirm={validateAllFor} onClose={() => setBulkFor(null)} />
@@ -26304,6 +26341,7 @@ export default function Home() {
       ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
+          canBypass={Boolean(user.agencyResults)}
           section={view}
           onSection={setView}
           showToast={showToast}
