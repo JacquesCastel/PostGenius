@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope } from "@/lib/agency";
 import { reviewRuleOfAgency } from "@/lib/internalReview";
+import { ruleForAccount } from "@/lib/reviewCircuitsCore";
 import { evaluate } from "@/lib/reviewWorkflowCore";
 
 
@@ -31,7 +32,7 @@ export async function GET(req) {
       clientFeedback: d.clientFeedback, clientFeedbackAt: d.clientFeedbackAt,
       reviewState: d.reviewState, reviewNote: d.reviewNote, reviewedAt: d.reviewedAt,
       // Circuit à plusieurs étapes : où en est ce post (étape en cours, sur combien)
-      progress: rule.required && rule.workflow && d.status === "à valider" ? (() => { const ev = evaluate(rule.workflow, d); return { index: ev.index, total: ev.total, current: ev.current?.step.name ?? null, complete: ev.complete }; })() : null,
+      progress: d.status === "à valider" ? (() => { const r = ruleForAccount(rule, d.user.id); if (!r.required || !r.workflow) return null; const ev = evaluate(r.workflow, d); return { index: ev.index, total: ev.total, current: ev.current?.step.name ?? null, complete: ev.complete }; })() : null,
       campaign: d.campaign,
       client: {
         id: d.user.id, name: d.user.name, companyName: d.user.companyName,

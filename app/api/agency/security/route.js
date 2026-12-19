@@ -10,11 +10,12 @@ export async function GET(req) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const [ag, members] = await Promise.all([
-    prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { requireTwoFactor: true } }),
+    prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { requireTwoFactor: true, aiKeysReadOnly: true } }),
     can(auth.role, "security.manage") ? prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, select: { user: { select: { totpEnabledAt: true } } } }) : [],
   ]);
   return NextResponse.json({
     requireTwoFactor: Boolean(ag?.requireTwoFactor),
+    aiKeysReadOnly: Boolean(ag?.aiKeysReadOnly),
     canConfigure: can(auth.role, "security.manage"),
     ...(members.length ? { twoFactorCount: members.filter((m) => m.user.totpEnabledAt).length, memberCount: members.length } : {}),
   });
@@ -25,6 +26,13 @@ export async function PATCH(req) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   if (!can(auth.role, "security.manage")) return NextResponse.json({ error: "Réservé au propriétaire et aux administrateurs." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
+  // Clés d'accès IA en lecture seule pour toute l'organisation
+  if (body.aiKeysReadOnly !== undefined) {
+    if (typeof body.aiKeysReadOnly !== "boolean") return NextResponse.json({ error: "Valeur attendue : aiKeysReadOnly (vrai ou faux)." }, { status: 400 });
+    await prisma.agency.update({ where: { id: auth.agencyId }, data: { aiKeysReadOnly: body.aiKeysReadOnly } });
+    void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "ai_keys_policy_changed", targetType: "agency", targetId: auth.agencyId, meta: { readOnly: body.aiKeysReadOnly } });
+    return NextResponse.json({ aiKeysReadOnly: body.aiKeysReadOnly });
+  }
   if (typeof body.requireTwoFactor !== "boolean") return NextResponse.json({ error: "Valeur attendue : requireTwoFactor (vrai ou faux)." }, { status: 400 });
 
   const before = await prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { requireTwoFactor: true } });
