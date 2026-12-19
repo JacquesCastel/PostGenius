@@ -13,8 +13,8 @@ test("écran « Résultats » : branché sur la route, réservé par le droit, e
   assert.match(page, /user\.agencyResults \? \[\{ id: "results", label: "Résultats"/);
   assert.match(src("app/api/auth/me/route.js"), /agencyResults: Boolean\(membership && can\(membership\.role, "dashboard\.read"\)\)/);
   // la vue est autorisée dans le menu de l'agence et refusée en vue client
-  assert.match(page, /"followup", "results", "team", "org-roles", "org-security", "org-audit", "billing"/);
-  assert.match(page, /\["billing", "clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"\]/);
+  assert.match(page, /"followup", "results", "team", "org-coach", "org-roles", "org-security", "org-audit", "billing"/);
+  assert.match(page, /\["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"\]/);
 });
 
 test("écran : pas de tendance sans 8 posts mesurés, pas de zéro à la place d'une absence de mesure", () => {
@@ -36,5 +36,5 @@ test("écran : aucune écriture, aucune donnée personnelle hors de la route", (
 });
 
 test("la vue « results » est rendue par l'espace de l'agence", () => {
-  assert.match(page, /\["clients", "queue", "followup", "results", "team", "planning", "org-roles", "org-security", "org-audit"\]\.includes\(view\) \? \(/);
+  assert.match(page, /\["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"\]\.includes\(view\) \? \(/);
 });
