@@ -1,3 +1,5 @@
+import { recordPostCreated } from "@/lib/auditPost";
+import { sessionActorId } from "@/lib/audit";
 import { applyUserWritingRules } from "@/lib/writingRulesServer";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -86,5 +88,6 @@ export async function POST(req, { params }) {
     },
   });
 
+  void (async () => recordPostCreated(userId, draft, { origine: "événement (photo)", actorId: await sessionActorId(req) }))();
   return NextResponse.json({ ok: true, draftId: draft.id });
 }

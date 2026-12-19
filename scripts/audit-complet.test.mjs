@@ -76,3 +76,42 @@ test("la page visée est gardée dans la trace des posts programmés, publiés e
   assert.equal((r.match(/pageOfTarget\(/g) ?? []).length, 2);
   assert.match(src("app/app/page.js"), /pageNom/);
 });
+
+// ---- Tranche 6 : qui fait quoi (création, modification, validation demandée) ----
+
+test("tranche 6 : nouveaux types connus", () => {
+  for (const k of ["post_created", "post_edited", "review_requested"]) assert.ok(AUDIT_KINDS[k], k);
+});
+
+test("tranche 6 : la création est tracée aux 9 endroits, avec son origine", () => {
+  const sites = { "app/api/drafts/route.js": "manuel", "app/api/events/[id]/photo/route.js": "événement", "app/api/events/[id]/generate/route.js": "événement", "lib/campaignPlanStore.js": "plan de campagne", "lib/campaign.js": "campagne", "lib/repurpose.js": "seconde vie", "lib/mcp.js": "assistant", "lib/directPosts.js": "publication directe" };
+  for (const [f, o] of Object.entries(sites)) {
+    const s = src(f);
+    assert.match(s, /recordPostCreated\(/, f);
+    assert.ok(s.includes(o), `${f} : origine « ${o} »`);
+  }
+  assert.match(src("app/api/drafts/direct/route.js"), /sessionActorId/);
+});
+
+test("tranche 6 : modification et validation demandée, jamais le texte dans le journal", () => {
+  const a = src("lib/auditPost.js");
+  assert.match(a, /EDIT_WINDOW_MS = 30 \* 60 \* 1000/);
+  assert.match(a, /createdAt: \{ gte: new Date\(now - EDIT_WINDOW_MS\)/);
+  const edited = a.slice(a.indexOf("export async function recordPostEdited"), a.indexOf("// Post passé"));
+  assert.doesNotMatch(edited, /meta: \{[^}]*\btext\b/);
+  const d = src("app/api/drafts/[id]/route.js");
+  assert.match(d, /recordPostEdited\(userId, id/);
+  assert.match(d, /textBefore\.text !== text/);
+  assert.match(d, /recordReviewRequested\(userId, id/);
+  const g = src("app/api/agency/posts/[id]/route.js");
+  assert.match(g, /recordPostEdited\(draft\.userId, id, \{ actorId: auth\.userId \}\)/);
+  assert.match(g, /recordReviewRequested\(draft\.userId, id/);
+});
+
+test("tranche 6 : une action automatique n'a pas d'auteur", () => {
+  // Le pilote automatique éditorial est gelé : il n'est pas modifié, ses brouillons sont tracés après son passage
+  assert.doesNotMatch(src("lib/editorial/autopilot.js"), /auditPost/);
+  assert.match(src("lib/scheduler.js"), /recordAutopilotDrafts\(autopilotStart\)/);
+  assert.match(src("lib/auditPost.js"), /origine: "pilote automatique"/);
+  assert.match(src("app/app/page.js"), /e\.meta\.origine !== "manuel"/);
+});

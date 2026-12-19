@@ -5,6 +5,7 @@ import { can } from "@/lib/orgRoles";
 import { reviewRuleFor, resetFieldsDb } from "@/lib/internalReview";
 import { approvalFields, isValidated } from "@/lib/internalReviewCore";
 import { recordAudit } from "@/lib/audit";
+import { recordPostEdited, recordReviewRequested } from "@/lib/auditPost";
 
 // PATCH /api/agency/posts/:id — l'agence relit un post d'un de ses clients
 // sans changer de compte : modifier le texte, ou le valider (à valider → programmé).
@@ -71,5 +72,8 @@ export async function PATCH(req, { params }) {
   if (!Object.keys(data).length) return NextResponse.json({ error: "Rien à modifier" }, { status: 400 });
 
   const updated = await prisma.draft.update({ where: { id }, data, select: { id: true, status: true, text: true } });
+  // Qui fait quoi : texte modifié et validation demandée, par la personne de l'équipe connectée
+  if (data.text !== undefined && data.text !== draft.text) void recordPostEdited(draft.userId, id, { actorId: auth.userId });
+  if (data.status === "à valider" && draft.status !== "à valider") void recordReviewRequested(draft.userId, id, { actorId: auth.userId, cause: data.text !== undefined ? "texte modifié" : "reprogrammation" });
   return NextResponse.json({ draft: updated });
 }

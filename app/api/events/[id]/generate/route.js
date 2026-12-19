@@ -1,3 +1,5 @@
+import { recordPostCreated } from "@/lib/auditPost";
+import { sessionActorId } from "@/lib/audit";
 import { languageName } from "@/lib/languages";
 import { stripAiDashes } from "@/lib/humanText";
 import { applyUserWritingRules } from "@/lib/writingRulesServer";
@@ -146,6 +148,7 @@ Réponds UNIQUEMENT en JSON valide :
         imageUrl: event.imageUrl || null,
       },
     });
+    void (async () => recordPostCreated(userId, draft, { origine: "événement", actorId: await sessionActorId(req) }))();
     created.push(draft.id);
   }
 
