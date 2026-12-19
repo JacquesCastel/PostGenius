@@ -15734,7 +15734,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -16067,6 +16067,100 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
 }
 
 const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
+
+// Résultats de l'organisation : ce que publient les pages et les voix, et ce que ça donne. Propriétaire et administrateurs.
+// Les chiffres de LinkedIn ne sont donnés qu'avec leur nombre de posts mesurés ; aucun taux ni tendance sous 8 posts mesurés.
+const fmtN = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR"));
+function OrgResults() {
+  const [days, setDays] = useState(30);
+  const [page, setPage] = useState("");
+  const [data, setData] = useState(null);
+  const [state, setState] = useState("loading"); // loading | ok | denied | error
+  useEffect(() => {
+    let live = true;
+    setState("loading");
+    const q = new URLSearchParams({ days: String(days), ...(page ? { page } : {}) });
+    fetch(`/api/agency/dashboard-org?${q}`).then(async (r) => ({ ok: r.ok, status: r.status, d: await readJson(r) })).then(({ ok, status, d }) => {
+      if (!live) return;
+      if (status === 403) return setState("denied");
+      if (!ok) return setState("error");
+      setData(d); setState("ok");
+    }).catch(() => live && setState("error"));
+    return () => { live = false; };
+  }, [days, page]);
+  if (state === "denied") return <p className="text-sm text-gray-500">Cet écran est réservé au propriétaire et aux administrateurs.</p>;
+  if (state === "error") return <p className="text-sm text-red-600">Impossible de charger les résultats. Réessayez dans un instant.</p>;
+  if (!data) return <p className="text-sm text-gray-400">Chargement…</p>;
+  const { totals, results, weeks, rows } = data;
+  const maxW = Math.max(1, ...weeks.map((w) => w.published));
+  const maxI = Math.max(1, ...weeks.map((w) => w.impressions));
+  const tile = "bg-white border border-gray-100 rounded-2xl shadow-sm p-4";
+  return (
+    <div data-testid="org-results" className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Période" className="text-sm rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+          {[[7, "7 derniers jours"], [30, "30 derniers jours"], [90, "90 derniers jours"], [365, "12 derniers mois"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <select value={page} onChange={(e) => setPage(e.target.value)} aria-label="Page ou voix" className="text-sm rounded-lg border border-gray-200 bg-white px-2 py-1.5 max-w-[16rem]">
+          <option value="">Toutes les pages et voix</option>
+          {rows.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+          {page && !rows.some((r) => r.key === page) && <option value={page}>{page}</option>}
+        </select>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={tile}><p className="text-xs text-gray-400">Posts publiés</p><p className="text-2xl font-bold text-[#1b2a4a]" data-testid="org-published">{fmtN(totals.published)}</p></div>
+        <div className={tile}><p className="text-xs text-gray-400">En attente de validation</p><p className="text-2xl font-bold text-[#1b2a4a]">{fmtN(totals.pending)}</p><p className="text-[11px] text-gray-400">à ce jour</p></div>
+        <div className={tile}><p className="text-xs text-gray-400">Impressions</p><p className="text-2xl font-bold text-[#1b2a4a]">{results.measured ? fmtN(results.impressions) : "Pas de mesure"}</p><p className="text-[11px] text-gray-400">{results.measured} post{results.measured > 1 ? "s" : ""} mesuré{results.measured > 1 ? "s" : ""}</p></div>
+        <div className={tile}><p className="text-xs text-gray-400">En erreur</p><p className={`text-2xl font-bold ${totals.error ? "text-red-600" : "text-[#1b2a4a]"}`}>{fmtN(totals.error)}</p><p className="text-[11px] text-gray-400">à ce jour</p></div>
+      </div>
+      <section className={tile}>
+        <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Publications par semaine</p>
+        <div className="flex items-end gap-1.5 h-28" role="img" aria-label="Publications par semaine">
+          {weeks.map((w) => (
+            <div key={w.week} className="flex-1 min-w-0 flex flex-col items-center justify-end h-full" title={`Semaine du ${w.week} : ${w.published} post(s)`}>
+              <span className="text-[10px] text-gray-400">{w.published || ""}</span>
+              <div className="w-full rounded-t bg-[#ff5a5f]" style={{ height: `${(w.published / maxW) * 80}%`, minHeight: w.published ? 3 : 0 }} />
+              <span className="text-[9px] text-gray-300 mt-1">{w.week.slice(8)}/{w.week.slice(5, 7)}</span>
+            </div>
+          ))}
+        </div>
+        {results.enough ? (
+          <>
+            <p className="text-sm font-semibold text-[#1b2a4a] mt-5 mb-3">Impressions par semaine</p>
+            <div className="flex items-end gap-1.5 h-20" role="img" aria-label="Impressions par semaine">
+              {weeks.map((w) => <div key={w.week} className="flex-1 min-w-0 rounded-t bg-[#1b2a4a]/70" style={{ height: `${(w.impressions / maxI) * 100}%`, minHeight: w.impressions ? 2 : 0 }} title={`Semaine du ${w.week} : ${fmtN(w.impressions)} impressions`} />)}
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-gray-400 mt-4" data-testid="org-not-enough">Pas assez de posts mesurés pour montrer une tendance : {results.measured} sur {results.measured + results.needed} nécessaires.</p>
+        )}
+      </section>
+      <section className={`${tile} overflow-x-auto`}>
+        <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Par page et par voix</p>
+        {rows.length === 0 ? <p className="text-sm text-gray-400">Aucun post publié, en attente ou en erreur sur cette période.</p> : (
+          <table className="w-full text-sm" data-testid="org-rows">
+            <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Page ou voix</th><th className="py-1 px-2 font-medium text-right">Publiés</th><th className="py-1 px-2 font-medium text-right">En attente</th><th className="py-1 px-2 font-medium text-right">En erreur</th><th className="py-1 px-2 font-medium text-right">Mesurés</th><th className="py-1 px-2 font-medium text-right">Impressions</th><th className="py-1 px-2 font-medium text-right">Réactions</th><th className="py-1 pl-2 font-medium text-right">Taux</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key} className="border-t border-gray-100">
+                  <td className="py-1.5 pr-3 text-[#1b2a4a]">{r.label}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.published}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.pending}</td>
+                  <td className={`py-1.5 px-2 text-right tabular-nums ${r.error ? "text-red-600" : ""}`}>{r.error}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.measured}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.measured ? fmtN(r.impressions) : <span className="text-gray-400">pas de mesure</span>}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.measured ? fmtN(r.reactions) : "—"}</td>
+                  <td className="py-1.5 pl-2 text-right tabular-nums">{r.rate != null ? `${(r.rate * 100).toFixed(1).replace(".", ",")} %` : <span className="text-[11px] text-gray-400">{r.measured ? `${r.measured}/8` : "—"}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <p className="text-[11px] text-gray-400">Les chiffres viennent de LinkedIn pour les comptes connectés (mesure à 7 jours, sinon à 1 jour). Un taux n&apos;est donné qu&apos;à partir de 8 posts mesurés : en dessous, l&apos;écran affiche le nombre de posts mesurés au lieu d&apos;une tendance. Réactions = j&apos;aime, commentaires et partages.</p>
+    </div>
+  );
+}
 
 // Journal d'audit de l'organisation : qui a fait quoi et quand. Filtres (type, auteur, post, période) et export CSV. Propriétaire et administrateurs.
 const AUDIT_FILTER_KINDS = [["", "Tous les événements"], ["post_created", "Post créé"], ["post_edited", "Texte modifié"], ["review_requested", "Validation demandée"], ["post_published", "Post publié"], ["post_validated", "Post validé"], ["post_changes_requested", "Modification demandée"], ["post_scheduled", "Post programmé"], ["post_deleted", "Post supprimé"], ["login", "Connexion"], ["member_added", "Membre ajouté"], ["member_removed", "Membre retiré"], ["role_changed", "Rôle modifié"], ["linkedin_connected", "LinkedIn connecté"], ["linkedin_disconnected", "LinkedIn déconnecté"], ["data_exported", "Export de données"]];
@@ -16594,6 +16688,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : canCreate ? "Ajoutez vos premiers clients" : "Aucun client ne vous est affecté pour l'instant")
                 : section === "queue" ? (canCreate ? "Posts de tous vos clients qui attendent une action de votre part." : "Posts de vos clients qui attendent une action de votre part.")
                 : section === "followup" ? "Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter."
+                : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
                 : section === "planning" ? "Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type."
                 : "Les collaborateurs de l'agence et les clients qu'ils gèrent."}
             </p>
@@ -16607,6 +16702,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         </div>
 
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
+        {section === "results" && <OrgResults />}
         {section === "team" && <TeamPanel showToast={showToast} />}
         {section === "team" && <AuditPanel />}
         {section === "team" && <AgencyWritingMaster showToast={showToast} />}
@@ -16619,7 +16715,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "followup" || section === "planning" ? null : loading ? (
+        {section === "team" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -20995,9 +21091,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "team", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "team", "planning"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -23084,6 +23180,7 @@ export default function Home() {
         { id: "queue", label: "À traiter", icon: Check },
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
+        ...(user.agencyResults ? [{ id: "results", label: "Résultats", icon: BarChart3 }] : []),
         { id: "team", label: "Équipe", icon: UserRound },
         ...(agencyCollab
           ? []
@@ -23190,6 +23287,7 @@ export default function Home() {
     queue: "À traiter",
     planning: "Planning de l'agence",
     followup: "Suivi et rapports",
+    results: "Résultats de l'organisation",
     team: "Équipe de l'agence",
     admin: "Administration",
     content: "Contenu du site",
@@ -25803,7 +25901,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "team", "planning"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           section={view}

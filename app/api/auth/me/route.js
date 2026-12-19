@@ -1,3 +1,4 @@
+import { can } from "@/lib/orgRoles";
 import { NextResponse } from "next/server";
 import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import { prisma } from "@/lib/db";
@@ -90,6 +91,7 @@ export async function GET(req) {
       id: user.id,
       twoFactorRequired: Boolean(session.mustEnroll2fa), // l'organisation impose la double authentification, pas encore activée
       emailUnverified: unverified, // adresse à confirmer : l'application affiche l'écran de confirmation
+      agencyResults: Boolean(membership && can(membership.role, "dashboard.read")), // propriétaire ou administrateur : écran « Résultats »
       agencyCollaborator: collaborator, // simple collaborateur : ni abonnement, ni charte de l'agence, ni création de client
       email: user.email,
       name: user.name,
