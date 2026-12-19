@@ -232,7 +232,7 @@ function AuthScreen({ onAuth }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("plan");
-    if (p && PLAN_IDS.includes(p)) {
+    if (p && ALL_PLAN_IDS.includes(p)) { // « entreprise » : le serveur ne la retient que si l'achat en ligne est ouvert (ENTREPRISE_EN_VENTE), sinon l'offre par défaut
       setPlan(p);
       setMode("register");
     } else if (params.get("mode") === "login") {

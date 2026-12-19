@@ -3,11 +3,12 @@ import Link from "next/link";
 import Acc from "@/components/site/Accroche";
 import { Check, Minus, ChevronRight } from "lucide-react";
 import { getLanding } from "@/lib/landing";
-import { PLANS, PLAN_IDS } from "@/lib/plans";
+import { PLANS, PLAN_IDS, entrepriseEnVente, yearlyPrice } from "@/lib/plans";
 import { COMPARE } from "@/lib/planFeatures";
 import Shell from "@/components/v2/Shell";
 import PricingCards from "@/components/PricingCards";
-import { JOIN_HREF, pick } from "@/lib/access";
+import { JOIN_HREF, BETA, pick } from "@/lib/access";
+import { entreprisesOuvert } from "@/lib/siteNouvellesPages";
 import { liaisons } from "@/lib/typo";
 import { produitOuvert } from "@/lib/siteProduit";
 import { agencesOuvert } from "@/lib/siteAgences";
@@ -94,6 +95,22 @@ export default async function TarifsPage() {
             };
           })}
         />
+
+        {/* Offre Entreprise : visible seulement quand l'achat en ligne est ouvert (ENTREPRISE_EN_VENTE=1) */}
+        {entrepriseEnVente() && (
+          <section className="mt-10 bg-white border border-[#EFE4E0] rounded-[28px] p-7 sm:p-8 flex flex-wrap items-center justify-between gap-6" data-testid="tarifs-entreprise">
+            <div className="min-w-0 max-w-[620px]">
+              <h3 className="font-bold text-lg">{PLANS.entreprise.name}</h3>
+              <p className="text-[15px] text-[#4A3A50] mt-1.5 leading-relaxed">Pour une équipe qui prépare, valide et publie ensemble : {PLANS.entreprise.users} utilisateurs avec rôles, {PLANS.entreprise.clients} pages LinkedIn, circuit de validation, double authentification, journal d&apos;activité et tableau de bord. Places en plus sur demande dans l&apos;application.</p>
+              {entreprisesOuvert() && <p className="mt-2"><Link href="/entreprises" className="text-[14px] font-semibold text-[#9E3157] underline">Voir le détail de l&apos;offre →</Link></p>}
+            </div>
+            <div className="flex flex-col items-center">
+              <p><span className="text-4xl font-extrabold">{PLANS.entreprise.price} €</span><span className="text-[#6B5A70] text-sm"> /mois HT</span></p>
+              <p className="text-xs text-[#9E3157] font-medium mt-1">ou {yearlyPrice(PLANS.entreprise.price)} € /an HT</p>
+              <Link href={BETA ? "/beta" : "/app?plan=entreprise"} className="mt-4 block font-semibold px-6 py-3 rounded-full border-[1.5px] border-[#C2456F] text-[#9E3157] hover:bg-[#F6E3E0] transition-colors">{pick("Demander une invitation", "Commencer l'essai")}</Link>
+            </div>
+          </section>
+        )}
 
         {/* Comparatif détaillé */}
         <div className="mt-20">
