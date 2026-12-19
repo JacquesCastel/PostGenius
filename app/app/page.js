@@ -15707,7 +15707,7 @@ function MonthlyReportModal({ client, onClose }) {
           </h3>
           <div className="flex items-center gap-2">
             <button onClick={() => shareReport(false)} disabled={shareBusy} data-testid="report-share" className="text-xs font-medium text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg px-2.5 py-1.5">
-              Partager au client
+              {V("Partager au client", "Partager le rapport")}
             </button>
             <button onClick={() => window.print()} className="text-xs font-medium text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg px-2.5 py-1.5">
               Imprimer / Exporter en PDF
@@ -15720,7 +15720,7 @@ function MonthlyReportModal({ client, onClose }) {
 
         {shareUrl && (
           <div className="mb-3 text-xs bg-green-50 border border-green-200 rounded-lg p-2.5 space-y-1 print:hidden" data-testid="report-share-box">
-            <p className="font-medium text-green-800">Lien de partage (copié) : le client voit ce rapport en lecture seule, mois par mois.</p>
+            <p className="font-medium text-green-800">{V("Lien de partage (copié) : le client voit ce rapport en lecture seule, mois par mois.", "Lien de partage (copié) : le destinataire voit ce rapport en lecture seule, mois par mois.")}</p>
             <input readOnly value={shareUrl} onFocus={(e) => e.target.select()} className="w-full border border-green-200 rounded px-2 py-1 bg-white" data-testid="report-share-url" />
             <button type="button" onClick={() => shareReport(true)} className="underline text-gray-500 hover:text-red-600">Régénérer le lien (l&apos;ancien cesse de fonctionner)</button>
           </div>
@@ -15893,12 +15893,12 @@ function ClientTableRow({ client, team = [], restrict = false, onManage, onViewD
             </button>
             {onQuota && (
               <button onClick={() => onQuota(client)} data-testid="quota-open"
-                className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors" title="Quotas du client">
+                className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors" title={V("Quotas du client", "Quotas de la page")}>
                 <Gauge size={13} />
               </button>
             )}
             <button onClick={() => onApproval(client)} data-testid="approval-open"
-              className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors" title="Lien de validation pour le client">
+              className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors" title={V("Lien de validation pour le client", "Lien de validation pour la page")}>
               <Link2 size={13} />
             </button>
             <button onClick={() => onShowReport(client)}
@@ -15981,8 +15981,8 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={busy ? undefined : onClose}>
       <form onSubmit={onSubmit} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4" role="dialog" aria-label="Nouveau client" data-testid="new-client">
         <div>
-          <h3 className="text-lg font-bold text-[#1b2a4a]">Nouveau client</h3>
-          <p className="text-sm text-gray-500 mt-1">Un client est une entreprise. Son nom suffit pour créer son espace ; vous complétez ensuite avec le copilote : activité, façon d&apos;écrire, page LinkedIn, premier post, puis, si besoin, une personne à gérer.</p>
+          <h3 className="text-lg font-bold text-[#1b2a4a]">{V("Nouveau client", "Nouvelle page")}</h3>
+          <p className="text-sm text-gray-500 mt-1">{V("Un client est une entreprise. Son nom suffit pour créer son espace ; vous complétez ensuite avec le copilote : activité, façon d'écrire, page LinkedIn, premier post, puis, si besoin, une personne à gérer.", "Une page est une marque ou une entité de votre organisation. Son nom suffit pour créer son espace ; vous complétez ensuite avec le copilote : activité, façon d'écrire, page LinkedIn, premier post, puis, si besoin, une personne à gérer.")}</p>
         </div>
         <div>
           <label className={labelCls}>Nom de l&apos;entreprise ou de la marque *</label>
@@ -15993,12 +15993,12 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
           <input value={value.website ?? ""} onChange={(e) => onChange({ ...value, website: e.target.value })} placeholder="https://acme.fr" className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>E-mail <span className="text-gray-300 font-normal">(facultatif, le client ne se connecte pas lui-même)</span></label>
+          <label className={labelCls}>E-mail <span className="text-gray-300 font-normal">({V("facultatif, le client ne se connecte pas lui-même", "facultatif, la page ne se connecte pas d'elle-même")})</span></label>
           <input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} placeholder="marie@acme.fr" className={inputCls} />
         </div>
         {staff.length > 0 && (
           <div data-testid="new-client-members">
-            <label className={labelCls}>Équipiers qui gèrent ce client <span className="text-gray-300 font-normal">(plusieurs possibles, modifiable ensuite)</span></label>
+            <label className={labelCls}>{V("Équipiers qui gèrent ce client", "Équipiers qui gèrent cette page")} <span className="text-gray-300 font-normal">(plusieurs possibles, modifiable ensuite)</span></label>
             <div className="flex flex-wrap gap-2">
               {staff.map((m) => {
                 const on = (value.memberIds ?? []).includes(m.id);
@@ -16437,7 +16437,7 @@ function ClientAssignments({ clients, showToast }) {
   };
   const toggleRestrict = async () => {
     const next = !data.restrict;
-    if (next && !window.confirm("Cloisonner les clients ? Chaque collaborateur ne verra plus que les clients qui lui sont affectés (vous voyez toujours tout). Pensez à les affecter ensuite.")) return;
+    if (next && !window.confirm("Cloisonner les clients ? Chaque collaborateur ne verra plus que les clients qui lui sont affectés (vous voyez toujours tout). Pensez à les affecter ensuite.".replace(/clients/g, V("clients", "pages")))) return;
     if (await put({ restrict: next })) setData((d) => ({ ...d, restrict: next }));
   };
   const toggleMember = async (clientId, memberId) => {
@@ -16449,30 +16449,30 @@ function ClientAssignments({ clients, showToast }) {
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6 overflow-hidden" data-testid="client-assignments">
       <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h3 className="font-semibold text-sm text-[#1b2a4a]">Affectation des clients</h3>
-          <p className="text-xs text-gray-400 mt-0.5">{data.restrict ? "Chaque collaborateur ne voit que les clients qui lui sont affectés. Un client peut avoir plusieurs collaborateurs." : "Aujourd'hui, tous les collaborateurs voient tous les clients. Activez le cloisonnement pour les séparer."}</p>
+          <h3 className="font-semibold text-sm text-[#1b2a4a]">{V("Affectation des clients", "Affectation des pages")}</h3>
+          <p className="text-xs text-gray-400 mt-0.5">{data.restrict ? V("Chaque collaborateur ne voit que les clients qui lui sont affectés. Un client peut avoir plusieurs collaborateurs.", "Chaque utilisateur ne voit que les pages qui lui sont affectées. Une page peut avoir plusieurs utilisateurs.") : V("Aujourd'hui, tous les collaborateurs voient tous les clients. Activez le cloisonnement pour les séparer.", "Aujourd'hui, tous les utilisateurs voient toutes les pages. Activez le cloisonnement pour les séparer.")}</p>
         </div>
         <button type="button" onClick={toggleRestrict} disabled={busy} data-testid="restrict-toggle" className={`text-xs font-semibold px-3 py-1.5 rounded-lg border ${data.restrict ? "bg-[#ff5a5f] text-white border-[#ff5a5f]" : "border-gray-300 text-gray-700 hover:border-[#ff5a5f]"}`}>
-          {data.restrict ? "Cloisonnement actif" : "Cloisonner les clients"}
+          {data.restrict ? "Cloisonnement actif" : V("Cloisonner les clients", "Cloisonner les pages")}
         </button>
       </div>
       {data.restrict && staff.length > 0 && clients.some((c) => !(data.access[c.id] ?? []).length) && (
         <p className="text-xs text-amber-800 bg-amber-50 border-b border-amber-100 px-4 py-2.5" data-testid="unassigned-warning">
           {(() => {
             const names = clients.filter((c) => !(data.access[c.id] ?? []).length).map((c) => c.companyName || c.name);
-            return `${names.length === 1 ? "1 client n'est affecté à personne" : `${names.length} clients ne sont affectés à personne`} : seul vous ${names.length === 1 ? "le" : "les"} voyez (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}). Cochez un collaborateur pour ${names.length === 1 ? "le" : "les"} lui confier.`;
+            return `${names.length === 1 ? V("1 client n'est affecté à personne", "1 page n'est affectée à personne") : V(`${names.length} clients ne sont affectés à personne`, `${names.length} pages ne sont affectées à personne`)} : seul vous ${names.length === 1 ? "le" : "les"} voyez (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}). Cochez un collaborateur pour ${names.length === 1 ? "le" : "les"} lui confier.`;
           })()}
         </p>
       )}
       {staff.length === 0 ? (
-        <p className="text-sm text-gray-400 px-4 py-4">Invitez d&apos;abord un collaborateur (bloc « Équipe de l&apos;agence » ci-dessus) pour pouvoir lui affecter des clients.</p>
+        <p className="text-sm text-gray-400 px-4 py-4">Invitez d&apos;abord un collaborateur (bloc « Équipe de l&apos;agence » ci-dessus) pour pouvoir lui affecter {V("des clients", "des pages")}.</p>
       ) : clients.length === 0 ? (
-        <p className="text-sm text-gray-400 px-4 py-4">Aucun client pour l&apos;instant.</p>
+        <p className="text-sm text-gray-400 px-4 py-4">{V("Aucun client pour l'instant.", "Aucune page pour l'instant.")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-xs text-gray-400 text-left border-b border-gray-100">
-              <th className="px-4 py-2 font-semibold">Client</th>
+              <th className="px-4 py-2 font-semibold">{V("Client", "Page")}</th>
               {staff.map((m) => <th key={m.id} className="px-3 py-2 font-semibold text-center" title={m.email}>{m.name || m.email}</th>)}
             </tr></thead>
             <tbody>
@@ -16551,7 +16551,7 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-semibold text-sm">Quotas de {name}</p>
-            <p className="text-xs text-gray-500 mt-0.5">Fixez une limite pour que ce client ne consomme pas tout. Laissez vide pour garder la limite de l&apos;offre ; « -1 » = illimité.</p>
+            <p className="text-xs text-gray-500 mt-0.5">{V("Fixez une limite pour que ce client ne consomme pas tout.", "Fixez une limite pour que cette page ne consomme pas toute la réserve commune.")} Laissez vide pour garder la limite de l&apos;offre ; « -1 » = illimité.</p>
           </div>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1" aria-label="Fermer"><X size={18} /></button>
         </div>
@@ -16806,7 +16806,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
               <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <h3 className="font-semibold text-sm text-[#1b2a4a]">À traiter</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">Posts de tous vos clients qui attendent une action de votre part.</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{V("Posts de tous vos clients qui attendent une action de votre part.", "Posts de toutes vos pages qui attendent une action de votre part.")}</p>
                 </div>
                 <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5 text-xs font-semibold">
                   {[["à valider", "À valider"], ["erreur", "Erreurs"]].map(([k, label]) => (
@@ -16832,10 +16832,10 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                         )}
                         {queueTab !== "erreur" && posts.some((p) => p.clientFeedback) && (
                           <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1 line-clamp-2" data-testid="queue-client-feedback">
-                            Le client demande une modification : « {posts.find((p) => p.clientFeedback).clientFeedback} »{posts.filter((p) => p.clientFeedback).length > 1 ? ` (+${posts.filter((p) => p.clientFeedback).length - 1})` : ""}
+                            {V("Le client demande une modification", "Une modification est demandée")} : « {posts.find((p) => p.clientFeedback).clientFeedback} »{posts.filter((p) => p.clientFeedback).length > 1 ? ` (+${posts.filter((p) => p.clientFeedback).length - 1})` : ""}
                           </p>
                         )}
-                        {!client.linkedinConnected && <p className="text-[11px] text-amber-700 mt-0.5">LinkedIn non connecté pour ce client</p>}
+                        {!client.linkedinConnected && <p className="text-[11px] text-amber-700 mt-0.5">{V("LinkedIn non connecté pour ce client", "LinkedIn non connecté pour cette page")}</p>}
                       </div>
                       {queueTab === "à valider" ? (
                         <div className="flex items-center gap-1.5">
@@ -16856,7 +16856,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           {section === "clients" && (<>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" data-testid="agency-summary">
             {[
-              ["Clients", clients.length, "text-[#1b2a4a]", "clients"],
+              [V("Clients", "Pages"), clients.length, "text-[#1b2a4a]", "clients"],
               ["À valider", sum.toValidate, sum.toValidate ? "text-amber-600" : "text-[#1b2a4a]", "queue"],
               ["Erreurs", sum.errors, sum.errors ? "text-red-600" : "text-[#1b2a4a]", "queue"],
               ["Programmés", sum.scheduled, "text-blue-700", "planning"],
@@ -16972,7 +16972,7 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
   const change = (delta) => { const d = new Date(period.year, period.month - 1 + delta, 1); setPeriod({ year: d.getFullYear(), month: d.getMonth() + 1 }); };
   const pct = (n) => (n == null ? "" : `${(n * 100).toFixed(1).replace(".", ",")} %`);
   const exportCsv = () => {
-    const head = ["Client", "Posts publiés", "Impressions", "Engagement moyen", "Validés par le client", "À valider (chez le client)", "Modifications demandées", "Programmés", "À surveiller"];
+    const head = [V("Client", "Page"), "Posts publiés", "Impressions", "Engagement moyen", V("Validés par le client", "Validés"), V("À valider (chez le client)", "À valider"), "Modifications demandées", "Programmés", "À surveiller"];
     const lines = [head, ...rows.map((r) => [r.name, r.published, r.impressions, pct(r.engagementRate), r.clientApproved, r.awaitingClient, r.changeRequests, r.scheduled, (r.flags ?? []).map((x) => x.label).join(" ; ")])];
     const csv = "\uFEFF" + lines.map((l) => l.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
     const a = document.createElement("a");
@@ -17010,7 +17010,7 @@ function FollowupPanel({ showToast, defaultOpen = false }) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-gray-400 text-left border-b border-gray-100">
-                  <th className="py-2 pr-3 font-semibold">Client</th><th className="py-2 px-2 font-semibold text-center">Publiés</th><th className="py-2 px-2 font-semibold text-center">Impressions</th><th className="py-2 px-2 font-semibold text-center">Engagement</th><th className="py-2 px-2 font-semibold text-center">Validés par le client</th><th className="py-2 px-2 font-semibold text-center">À valider</th><th className="py-2 px-2 font-semibold text-center">Modif. demandées</th><th className="py-2 px-2 font-semibold text-center">Programmés</th><th className="py-2 pl-2 font-semibold text-left">À surveiller</th>
+                  <th className="py-2 pr-3 font-semibold">{V("Client", "Page")}</th><th className="py-2 px-2 font-semibold text-center">Publiés</th><th className="py-2 px-2 font-semibold text-center">Impressions</th><th className="py-2 px-2 font-semibold text-center">Engagement</th><th className="py-2 px-2 font-semibold text-center">Validés par le client</th><th className="py-2 px-2 font-semibold text-center">À valider</th><th className="py-2 px-2 font-semibold text-center">Modif. demandées</th><th className="py-2 px-2 font-semibold text-center">Programmés</th><th className="py-2 pl-2 font-semibold text-left">À surveiller</th>
                 </tr></thead>
                 <tbody>
                   {rows.map((r) => (
@@ -17075,7 +17075,7 @@ function ApprovalLinkDialog({ client, showToast, onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-semibold text-sm">Validation par {name}</p>
-            <p className="text-xs text-gray-500 mt-0.5">Le client relit ses posts « à valider », les valide ou demande des modifications, sans créer de compte. Un post validé est programmé à sa date prévue.</p>
+            <p className="text-xs text-gray-500 mt-0.5">{V("Le client", "La personne qui valide")} relit {V("ses posts", "les posts de la page")} « à valider », les valide ou demande des modifications, sans créer de compte. Un post validé est programmé à sa date prévue.</p>
           </div>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1" aria-label="Fermer"><X size={18} /></button>
         </div>
@@ -17095,7 +17095,7 @@ function ApprovalLinkDialog({ client, showToast, onClose }) {
             </div>
             {link.sentTo && <p className="text-[11px] text-gray-400">Dernier envoi : {link.sentTo}{link.lastSentAt ? ` · ${fmtDateTime(link.lastSentAt)}` : ""}</p>}
             <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 space-y-2" data-testid="approval-auto">
-              <p className="text-xs font-semibold text-gray-600">Envois automatiques au client</p>
+              <p className="text-xs font-semibold text-gray-600">{V("Envois automatiques au client", "Envois automatiques à la personne qui valide")}</p>
               {!link.sentTo ? (
                 <p className="text-[11px] text-gray-400">Envoyez d&apos;abord le lien par e-mail : c&apos;est cette adresse qui recevra les relances et le rapport.</p>
               ) : (
@@ -17105,7 +17105,7 @@ function ApprovalLinkDialog({ client, showToast, onClose }) {
                 </>
               )}
             </div>
-            <button type="button" disabled={busy} onClick={() => { if (window.confirm("Régénérer le lien ? L'ancien lien cessera de fonctionner : pensez à envoyer le nouveau au client.")) run({ regenerate: true }, () => showToast("Nouveau lien créé ✓")); }} className="text-xs text-gray-500 hover:text-red-600 underline" data-testid="approval-regenerate">Régénérer le lien (l&apos;ancien cesse de fonctionner)</button>
+            <button type="button" disabled={busy} onClick={() => { if (window.confirm("Régénérer le lien ? L'ancien lien cessera de fonctionner : pensez à envoyer le nouveau " + V("au client", "à la personne qui valide") + ".")) run({ regenerate: true }, () => showToast("Nouveau lien créé ✓")); }} className="text-xs text-gray-500 hover:text-red-600 underline" data-testid="approval-regenerate">Régénérer le lien (l&apos;ancien cesse de fonctionner)</button>
           </div>
         )}
         {error && <p className="text-xs text-red-600" data-testid="approval-error">{error}</p>}

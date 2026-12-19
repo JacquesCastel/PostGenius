@@ -247,3 +247,17 @@ test("alertes de la réserve commune : 80 % puis 100 %, images et minutes de mé
   assert.match(e, /quota-pool:\$\{o\.agencyId\}/);
   assert.match(src("lib/lifecycleEmails.js"), /"quota-pool": "quota"/);
 });
+
+test("vocabulaire : les écrans secondaires (rapport, validation, quotas, affectation) suivent aussi l'offre", () => {
+  const page = src("app/app/page.js");
+  for (const t of [
+    'V("Partager au client", "Partager le rapport")',
+    'V("Quotas du client", "Quotas de la page")',
+    'V("Nouveau client", "Nouvelle page")',
+    'V("Affectation des clients", "Affectation des pages")',
+    'V("Équipiers qui gèrent ce client", "Équipiers qui gèrent cette page")',
+    'V("Envois automatiques au client", "Envois automatiques à la personne qui valide")',
+    'V("Validés par le client", "Validés")',
+    '"Fixez une limite pour que cette page ne consomme pas toute la réserve commune."',
+  ]) assert.ok(page.includes(t), t);
+});
