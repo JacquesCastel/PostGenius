@@ -16313,6 +16313,7 @@ function OrgResults() {
           </table>
         )}
       </section>
+      <ReviewStatsSection days={days} page={page} tile={tile} />
       <p className="text-[11px] text-gray-400">Les chiffres viennent de LinkedIn pour les comptes connectés (mesure à 7 jours, sinon à 1 jour). Un taux n&apos;est donné qu&apos;à partir de 8 posts mesurés : en dessous, l&apos;écran affiche le nombre de posts mesurés au lieu d&apos;une tendance. Réactions = j&apos;aime, commentaires et partages.</p>
     </div>
   );
@@ -16354,6 +16355,48 @@ function RolesRightsPanel() {
         </section>
       </div>
     </div>
+  );
+}
+
+// Statistiques du circuit de validation (maquette 11) : où les posts attendent. Des délais et des comptes, jamais une note aux personnes.
+function ReviewStatsSection({ days, page, tile }) {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setD(null);
+    fetch(`/api/agency/review-stats?${new URLSearchParams({ days: String(days), ...(page ? { page } : {}) })}`).then(readJson).then((x) => { if (live && !x.error) setD(x); }).catch(() => {});
+    return () => { live = false; };
+  }, [days, page]);
+  if (!d) return null;
+  const h = (v) => (v == null ? "—" : fmtHours(v));
+  return (
+    <section className={tile} data-testid="review-stats">
+      <p className="text-sm font-semibold text-[#1b2a4a]">Statistiques du circuit de validation</p>
+      <p className="text-xs text-gray-500 mb-3">Où les posts attendent, et pourquoi ils reviennent. Des délais et des comptes, jamais une note aux personnes.</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">Posts passés en validation</p><p className="text-xl font-bold text-[#1b2a4a]" data-testid="rs-passed">{fmtN(d.passed)}</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">Délai médian de validation</p><p className="text-xl font-bold text-[#1b2a4a]" data-testid="rs-median">{d.delay.n ? h(d.delay.medianHours) : "Non disponible"}</p><p className="text-[11px] text-gray-400">{d.delay.n} post{d.delay.n > 1 ? "s" : ""} validé{d.delay.n > 1 ? "s" : ""}{d.delay.n && !d.delay.enough ? ` · moins de 8 : à lire avec prudence` : ""}</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">Validés du premier coup</p><p className="text-xl font-bold text-[#1b2a4a]" data-testid="rs-first">{d.firstTry.n === 0 ? "Non disponible" : d.firstTry.enough ? `${d.firstTry.pct} %` : `${d.firstTry.count} sur ${d.firstTry.n}`}</p><p className="text-[11px] text-gray-400">{d.firstTry.n && !d.firstTry.enough ? `Pourcentage dès 8 posts (encore ${d.firstTry.needed})` : "sans demande de modification"}</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-gray-500">En retard sur le délai fixé</p><p className="text-xl font-bold text-[#1b2a4a]" data-testid="rs-late">{d.late.count == null ? "Aucun délai fixé" : fmtN(d.late.count)}</p><p className="text-[11px] text-gray-400">{d.late.afterHours ? `relance fixée à ${d.late.afterHours} h` : "à régler dans le circuit de validation"}</p></div>
+      </div>
+      <p className="text-sm font-semibold text-[#1b2a4a] mt-5 mb-2">Par validateur</p>
+      {d.validators.length === 0 ? <p className="text-sm text-gray-400">Aucune validation ni demande de modification sur la période.</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="rs-validators">
+            <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Personne</th><th className="py-1 px-2 font-medium text-right">Délai médian</th><th className="py-1 px-2 font-medium text-right">Modifications demandées</th></tr></thead>
+            <tbody>
+              {d.validators.map((v) => (
+                <tr key={v.key} className="border-t border-gray-100"><td className="py-1.5 pr-3 text-[#1b2a4a]">{v.name}</td><td className="py-1.5 px-2 text-right tabular-nums">{h(v.medianHours)}</td><td className="py-1.5 px-2 text-right tabular-nums">{v.changes} sur {v.treated}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-sm text-gray-700 mt-4" data-testid="rs-blocked">Posts bloqués depuis plus de {d.blocked.afterHours} h : <strong>{d.blocked.count}</strong></p>
+      {d.blocked.items.length > 0 && (
+        <ul className="mt-1 text-xs text-gray-600 space-y-0.5">{d.blocked.items.map((b) => <li key={b.id}>{b.title} <span className="text-gray-400">· en attente depuis {b.hours} h</span></li>)}</ul>
+      )}
+    </section>
   );
 }
 
