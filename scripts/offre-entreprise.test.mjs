@@ -206,9 +206,20 @@ test("achat en ligne de l'Entreprise : éteint par défaut, ouvert par ENTREPRIS
   assert.equal(isPublicPlanId("n'importe quoi", { ENTREPRISE_EN_VENTE: "1" }), false);
   assert.equal(PLAN_IDS.includes("entreprise"), false, "les trois offres publiques et leurs textes ne changent pas");
   const t = src("app/tarifs/page.js");
-  assert.match(t, /entrepriseEnVente\(\) && \(\s*<section[^>]*data-testid="tarifs-entreprise"/);
-  assert.match(t, /PLANS\.entreprise\.price/);
+  assert.match(t, /\.\.\.\(entrepriseEnVente\(\) \? \[carte\("entreprise"\)\] : \[\]\)/, "4e carte seulement si l'achat est ouvert");
+  assert.match(t, /publicPlanIds\(\)\.map\(\(id\) =>/, "colonnes du comparatif");
+  assert.match(t, /offresTexte\(\)\.map/);
+  assert.match(t, /faqTarifs\(\)\.map/);
   assert.doesNotMatch(t.slice(t.indexOf("tarifs-entreprise"), t.indexOf("Comparatif détaillé", t.indexOf("tarifs-entreprise"))), /\b\d+ ?€/, "aucun prix écrit en dur");
+  // textes et FAQ : trois offres par défaut, quatre quand l'achat est ouvert
+  const { offresTexte, faqTarifs } = await import("../lib/tarifsTexte.js");
+  assert.equal(offresTexte({}).length, 3);
+  assert.equal(offresTexte({ ENTREPRISE_EN_VENTE: "1" }).length, 4);
+  assert.match(faqTarifs({})[0][1], /^Trois offres/);
+  assert.match(faqTarifs({ ENTREPRISE_EN_VENTE: "1" })[0][1], /^Quatre offres.*Entreprise 149 € HT par mois/);
+  const { COMPARE } = await import("../lib/planFeatures.js");
+  const tableau = COMPARE.filter((r) => r.onlyEntreprise);
+  assert.ok(tableau.length >= 3 && tableau.every((r) => r.value(PLANS.entreprise) === true && r.value(PLANS.agence) === false));
 });
 
 test("quotas mutualisés : réserve commune, plafond à 3 parts, refus quand elle est épuisée", async () => {

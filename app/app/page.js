@@ -10161,7 +10161,7 @@ function BillingView({ user, showToast, focus = null }) {
         <div className="mt-5 pt-5 border-t border-gray-100" data-testid="billing-included">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Ce que comprend votre offre {planLabel(currentPlan)}</p>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
-            {COMPARE.map((row) => {
+            {COMPARE.filter((row) => !row.onlyEntreprise).map((row) => {
               const v = row.value(plan);
               const on = v !== false && v != null;
               const unlock = on ? null : unlockedBy(row);
@@ -10351,7 +10351,7 @@ function BillingView({ user, showToast, focus = null }) {
               </tr>
             </thead>
             <tbody>
-              {COMPARE.map((row) => (
+              {COMPARE.filter((row) => !row.onlyEntreprise).map((row) => (
                 <tr key={row.label} className="border-b border-gray-50 last:border-0">
                   <td className="px-4 py-2.5 text-gray-700">{row.label}</td>
                   {PLAN_IDS.map((id) => {
