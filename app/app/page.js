@@ -46,6 +46,7 @@ import { overlayProfile } from "@/lib/contextOverlay";
 import SiteHeader from "@/components/SiteHeader";
 import GoodbyeDialog from "@/components/GoodbyeDialog";
 import AccountDataPanel from "@/components/AccountDataPanel";
+import TwoFactorPanel, { TwoFactorRequiredScreen, TwoFactorLogin } from "@/components/TwoFactorPanel";
 // Polices de la charte graphique, chargées comme polices web pour que l'éditeur de
 // modèle de slide (SlideTemplateEditor) affiche vraiment celle choisie — jusqu'ici
 // seul le rendu final (Satori, côté serveur) l'appliquait, jamais le canevas d'édition.
@@ -224,6 +225,7 @@ function AuthScreen({ onAuth }) {
   const [answers, setAnswers] = useState({ name: "", fonction: "", topic: "", audience: "" });
   const [plan, setPlan] = useState(null); // offre choisie depuis la landing (?plan=)
   const [signupsClosed, setSignupsClosed] = useState(false); // l'administrateur a fermé les inscriptions libres (bêta fermée)
+  const [twoFactor, setTwoFactor] = useState(null); // connexion en deux temps : { challenge }
   const [invite, setInvite] = useState(null); // invitation de test (?invite=) : { token, email, planName, accessDays } ou { invalid: true }
 
   // Si on arrive depuis un bouton d'offre (?plan=pro), pré-sélectionner l'inscription
@@ -295,6 +297,8 @@ function AuthScreen({ onAuth }) {
       });
       const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Erreur");
+      // Double authentification activée sur ce compte : le code est demandé avant toute session
+      if (data.twoFactor) { setTwoFactor({ challenge: data.challenge }); return; }
       // Les réponses aux trois questions alimentent le profil : l'assistant de première connexion n'a pas à les redemander
       if (mode === "register" && useQuestions && (answers.fonction.trim() || answers.topic.trim() || answers.audience.trim())) {
         await fetch("/api/profile", {
@@ -311,6 +315,7 @@ function AuthScreen({ onAuth }) {
     }
   };
 
+  if (twoFactor) return <TwoFactorLogin challenge={twoFactor.challenge} onDone={onAuth} onBack={(msg) => { setTwoFactor(null); setFields((f) => ({ ...f, password: "" })); if (msg) setError(msg); }} />;
   const planInfo = plan ? PLANS[plan] : null;
   // Les invitations d'équipe (agence) n'ont besoin que d'un e-mail et d'un mot de passe
   const useQuestions = mode === "register" && !invite?.team;
@@ -16069,9 +16074,10 @@ function TeamPanel({ showToast }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState(null); // politique de sécurité : { requireTwoFactor, canConfigure, twoFactorCount, memberCount }
   const [review, setReview] = useState(null); // règle « aucun post ne part sans validation » : { required, canConfigure }
   const load = () => fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
-  useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); }, []);
+  useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); fetch("/api/agency/security").then(readJson).then((d) => (d.error ? null : setSec(d))).catch(() => {}); }, []);
   if (!data) return null;
   const owner = data.me.canManage; // propriétaire ou administrateur : inviter, retirer, changer les rôles
   const isOwner = data.me.role === "owner";
@@ -16120,6 +16126,10 @@ function TeamPanel({ showToast }) {
                 ) : (
                   <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.role === "owner" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-600"}`}>{m.roleLabel ?? (m.role === "owner" ? "Propriétaire" : "Éditeur")}</span>
                 )}
+                {m.twoFactor != null && <span className={`text-[11px] rounded-full px-2 py-0.5 ${m.twoFactor ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-400"}`} data-testid="team-2fa">{m.twoFactor ? "2FA" : "sans 2FA"}</span>}
+                {m.twoFactor && m.userId !== data.me.userId && owner && m.role !== "owner" && (isOwner || m.role !== "admin") && (
+                  <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Réinitialiser la double authentification de ${m.name || m.email} ? Elle sera déconnectée et devra la réactiver.`)) call(`/api/agency/team/members/${m.userId}/two-factor`, "DELETE", null, "Double authentification réinitialisée"); }} data-testid="team-2fa-reset" className="text-xs text-gray-400 hover:text-red-600">Réinitialiser 2FA</button>
+                )}
                 {owner && m.role !== "owner" && (isOwner || m.role !== "admin") && (
                   <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Retirer ${m.name || m.email} de l'agence ? Il perdra aussitôt l'accès aux clients.`)) call(`/api/agency/team/members/${m.userId}`, "DELETE", null, "Collaborateur retiré"); }} data-testid="team-remove" className="text-xs text-gray-400 hover:text-red-600">Retirer</button>
                 )}
@@ -16149,6 +16159,15 @@ function TeamPanel({ showToast }) {
             )
           ) : (
             <p className="text-xs text-gray-400">Seuls le propriétaire et les administrateurs de l&apos;agence invitent ou retirent des collaborateurs.</p>
+          )}
+          {sec && (
+            <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="security-rule">
+              <input type="checkbox" className="mt-0.5" checked={sec.requireTwoFactor} disabled={!sec.canConfigure || busy} onChange={async (e) => {
+                const d = await call("/api/agency/security", "PATCH", { requireTwoFactor: e.target.checked }, (r) => (r.requireTwoFactor ? `Double authentification imposée${r.sessionsClosed ? ` : ${r.sessionsClosed} session${r.sessionsClosed > 1 ? "s" : ""} fermée${r.sessionsClosed > 1 ? "s" : ""}` : ""}` : "Double authentification non imposée"));
+                if (d) setSec((s) => ({ ...s, requireTwoFactor: d.requireTwoFactor }));
+              }} />
+              <span><strong className="text-gray-800">Imposer la double authentification à toute l&apos;équipe.</strong> Un membre qui ne l&apos;a pas activée ne peut rien faire avant de l&apos;activer. {sec.twoFactorCount != null ? `Aujourd'hui : ${sec.twoFactorCount} membre${sec.twoFactorCount > 1 ? "s" : ""} sur ${sec.memberCount}.` : ""} {sec.canConfigure ? "Activez d'abord la vôtre (Connexions et compte)." : "Réglage réservé au propriétaire et aux administrateurs."}</span>
+            </label>
           )}
           {review && (
             <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="review-rule">
@@ -18902,6 +18921,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
                 Supprimer mes données LinkedIn
               </button>
             </div>
+            {!clientName && <TwoFactorPanel />}
             {!clientName && <AccountDataPanel />}
             {/* Instagram */}
             <div className="p-5 flex items-center justify-between gap-3 flex-wrap">
@@ -22895,6 +22915,11 @@ export default function Home() {
   // Adresse e-mail à confirmer (inscription libre) : écran dédié, avant tout le reste (le middleware refuse aussi les modifications).
   if (user.emailUnverified && !user.isAdmin) {
     return <VerifyEmailScreen user={user} onLogout={logout} onVerified={(u) => setUser(u)} />;
+  }
+
+  // L'organisation impose la double authentification et elle n'est pas encore activée : écran dédié, rien d'autre n'est accessible (le middleware refuse le reste)
+  if (user.twoFactorRequired) {
+    return <TwoFactorRequiredScreen onLogout={logout} onDone={() => fetch("/api/auth/me").then((r) => r.json()).then((d) => d.user && setUser(d.user)).catch(() => {})} />;
   }
 
   // Essai terminé sans abonnement actif → blocage (paywall), avant même l'onboarding.

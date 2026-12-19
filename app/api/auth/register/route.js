@@ -12,6 +12,7 @@ import { getFlags } from "@/lib/opsFlags";
 import { needsEmailVerification, sessionClaims } from "@/lib/accountSecurity";
 import { sendVerificationEmail } from "@/lib/emailVerification";
 import { recordAudit } from "@/lib/audit";
+import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import { INVITE_PLAN, INVITE_ACCESS_DAYS, inviteStatus, normalizeEmail } from "@/lib/invites";
 
 export async function POST(req) {
@@ -67,7 +68,7 @@ export async function POST(req) {
     const ownerRow = await prisma.agencyMember.findFirst({ where: { agencyId: ti.agencyId, role: "owner" }, select: { userId: true } });
     if (ownerRow) await notifyAgency({ agencyId: ti.agencyId, userIds: [ownerRow.userId], kind: "member_joined", view: "team", title: `${member.name || member.email} a rejoint l'équipe`, body: "Affectez-lui des clients pour qu'il puisse commencer.", email: memberJoinedMail(member.name || member.email) });
     const resTeam = NextResponse.json({ user: { id: member.id, email: member.email, name: member.name, plan: member.plan, trialEndsAt: null, billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY) } });
-    resTeam.cookies.set(SESSION_COOKIE, await createSessionToken(member.id), sessionCookieOptions());
+    resTeam.cookies.set(SESSION_COOKIE, await createSessionToken(member.id, null, await sessionClaimsFor(member.id)), sessionCookieOptions());
     return resTeam;
   }
 

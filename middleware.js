@@ -19,6 +19,8 @@ const ASSET_ROUTES = /^\/api\/(images|logos|backgrounds|media)\//;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const SUPPORT_EXIT = /^\/api\/(agency\/impersonate|auth\/logout)$/;
 
+// Double authentification imposée par l'organisation et pas encore activée : seules l'activation, l'état de la session et la déconnexion restent permises.
+const TWO_FACTOR_ALLOWED = /^\/api\/(account\/two-factor|auth\/[a-z-]+)$/;
 const READONLY_ALLOWED = /^\/api\/(agency\/impersonate|auth\/logout|agency\/posts\/[^/]+\/review)$/;
 
 export async function middleware(req) {
@@ -31,6 +33,15 @@ export async function middleware(req) {
     if (session?.unverified) {
       return NextResponse.json(
         { error: "Confirmez votre adresse e-mail pour continuer : un lien vous a été envoyé.", code: "email_unverified" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+  if (pathname.startsWith("/api/") && !TWO_FACTOR_ALLOWED.test(pathname)) {
+    const session = await getSessionData(req);
+    if (session?.mustEnroll2fa && !session.support) {
+      return NextResponse.json(
+        { error: "Votre organisation impose la double authentification : activez-la pour continuer.", code: "two_factor_required" },
         { status: 403, headers: { "Cache-Control": "no-store" } }
       );
     }

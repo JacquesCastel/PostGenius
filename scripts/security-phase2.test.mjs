@@ -72,7 +72,7 @@ test("confirmation d'adresse : seuls les comptes d'inscription libre non confirm
   assert.equal(needsEmailVerification({ emailVerificationRequired: true, emailVerifiedAt: new Date() }), false);
   assert.equal(needsEmailVerification({ emailVerificationRequired: false, emailVerifiedAt: null }), false, "comptes existants : non concernés");
   assert.equal(needsEmailVerification(null), false);
-  assert.deepEqual(sessionClaims({ sessionVersion: 3, emailVerificationRequired: true }), { sv: 3, unverified: true, readOnly: false });
+  assert.deepEqual(sessionClaims({ sessionVersion: 3, emailVerificationRequired: true }), { sv: 3, unverified: true, readOnly: false, mustEnroll2fa: false });
 });
 
 test("jetons de confirmation : 64 caractères hexadécimaux, seule l'empreinte est stockée", () => {
@@ -98,7 +98,7 @@ test("câblage : middleware, inscription, connexion, réinitialisation", () => {
   assert.match(reg, /emailVerificationRequired: true/);
   assert.match(reg, /sendVerificationEmail/);
   assert.equal((reg.match(/emailVerifiedAt: new Date\(\)/g) || []).length, 2, "invitations (équipe et test) : adresse prouvée par le lien");
-  assert.match(read("app/api/auth/login/route.js"), /sessionClaimsFor\(user\.id\)/);
+  assert.match(read("lib/loginSuccess.js"), /sessionClaimsFor\(user\.id\)/);
   const reset = read("app/api/auth/reset-password/route.js");
   assert.match(reset, /sessionVersion: \{ increment: 1 \}/);
   assert.match(read("lib/sessionToken.js"), /isSessionRevoked\(data\)/);
@@ -108,6 +108,6 @@ test("câblage : middleware, inscription, connexion, réinitialisation", () => {
 
 test("connexion : la réponse porte emailUnverified (sinon l'écran de confirmation n'apparaît qu'au rechargement)", async () => {
   const fs = await import("node:fs");
-  const src = fs.readFileSync(new URL("../app/api/auth/login/route.js", import.meta.url), "utf8");
+  const src = fs.readFileSync(new URL("../lib/loginSuccess.js", import.meta.url), "utf8");
   assert.ok(src.includes("emailUnverified: needsEmailVerification(user)"));
 });

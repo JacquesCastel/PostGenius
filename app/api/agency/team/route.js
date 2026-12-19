@@ -11,9 +11,9 @@ export async function GET(req) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const [members, invites, agency] = await Promise.all([
-    prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, orderBy: { createdAt: "asc" }, select: { userId: true, role: true, createdAt: true, user: { select: { name: true, email: true } } } }),
+    prisma.agencyMember.findMany({ where: { agencyId: auth.agencyId }, orderBy: { createdAt: "asc" }, select: { userId: true, role: true, createdAt: true, user: { select: { name: true, email: true, totpEnabledAt: true } } } }),
     prisma.agencyInvite.findMany({ where: { agencyId: auth.agencyId, acceptedAt: null, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 50 }),
-    prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { name: true, restrictClients: true } }),
+    prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { name: true, restrictClients: true, requireTwoFactor: true } }),
   ]);
   return NextResponse.json({
     agency: agency?.name ?? "",
@@ -21,7 +21,8 @@ export async function GET(req) {
     me: { userId: auth.userId, role: auth.role, canManage: can(auth.role, "members.manage"), assignable: auth.role === "owner" ? ASSIGNABLE_BY_OWNER : can(auth.role, "members.manage") ? ASSIGNABLE_BY_ADMIN : [] },
     max: MAX_AGENCY_MEMBERS,
     contactEmail: CONTACT_EMAIL,
-    members: members.map((m) => ({ userId: m.userId, role: m.role, roleLabel: roleLabel(m.role), name: m.user.name, email: m.user.email, since: m.createdAt })),
+    requireTwoFactor: Boolean(agency?.requireTwoFactor),
+    members: members.map((m) => ({ userId: m.userId, role: m.role, roleLabel: roleLabel(m.role), twoFactor: can(auth.role, "security.manage") ? Boolean(m.user.totpEnabledAt) : null, name: m.user.name, email: m.user.email, since: m.createdAt })),
     invites: invites.map(teamInviteView).filter((i) => i.status === "pending"),
   });
 }
