@@ -55,7 +55,7 @@ test("audit : les événements de validation sont connus", () => {
 test("garde côté serveur : le planificateur et chaque voie de publication vérifient la règle", () => {
   const sch = lire("lib/scheduler.js");
   assert.match(sch, /requiredCache\.get\(draft\.userId\)\.required && !isValidated\(draft, requiredCache\.get\(draft\.userId\)\.workflow\)/);
-  assert.match(sch, /status: "à valider", publishError: "Validation interne requise/);
+  assert.match(sch, /status: "à valider", (?:\.\.\.requestedFields\("à valider"\), )?publishError: "Validation interne requise/);
   assert.match(sch, /règle de validation illisible[\s\S]*continue/);
   assert.match(lire("app/api/linkedin/publish/route.js"), /reviewRequiredFor\(userId\)[\s\S]*review_required/);
   assert.match(lire("app/api/instagram/publish/route.js"), /publicationBlocked\(draft\)/);

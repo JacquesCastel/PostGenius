@@ -1,3 +1,4 @@
+import { requestedFields } from "@/lib/reviewRequested";
 import { recordPostCreated } from "@/lib/auditPost";
 import { sessionActorId } from "@/lib/audit";
 import { applyUserWritingRules } from "@/lib/writingRulesServer";
@@ -81,6 +82,7 @@ export async function POST(req, { params }) {
       maxChars: 1300,
       text,
       status: "à valider",
+      ...requestedFields("à valider"),
       target: "person",
       auto: true,
       eventId: event.id,

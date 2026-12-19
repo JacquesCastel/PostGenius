@@ -1,3 +1,4 @@
+import { requestedFields } from "@/lib/reviewRequested";
 import { cleanImageRef } from "@/lib/imageRef";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -67,7 +68,7 @@ export async function PATCH(req, { params }) {
         return NextResponse.json({ error: REVIEW_REQUIRED_MESSAGE, code: "review_required" }, { status: 403 });
       }
       if (text !== undefined && text !== current.text) {
-        reviewData = { ...resetFieldsDb(), ...(current.status === "programmé" && status === undefined ? { status: "à valider" } : {}) };
+        reviewData = { ...resetFieldsDb(), ...(current.status === "programmé" && status === undefined ? { status: "à valider", ...requestedFields("à valider") } : {}) };
       }
     }
   }
@@ -78,6 +79,7 @@ export async function PATCH(req, { params }) {
       ...reviewData,
       ...(text !== undefined && { text }),
       ...(status !== undefined && { status }),
+      ...requestedFields(status),
       ...(status === "publié" && { publishedAt: new Date() }),
       ...(postId !== undefined && { postId }),
       ...(scheduledAt !== undefined && { scheduledAt: scheduledAt ? new Date(scheduledAt) : null }),

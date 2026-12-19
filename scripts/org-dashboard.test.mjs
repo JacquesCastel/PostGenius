@@ -193,3 +193,82 @@ test("lecture : mesures lues par paquets, uniquement les posts publiés de l'org
   assert.match(l, /prisma\.postPerformance\.findMany\(\{ where: \{ draftId: \{ in: publishedIds\.slice\(i, i \+ 1000\)/);
   assert.match(l, /pickLatestMeasure\(measures\)/);
 });
+
+// ---- Tranche 3 : délai de validation et circuit ----
+import { validationHours, delayOf, stepCounts } from "../lib/orgDashboardCore.js";
+import { requestedFields } from "../lib/reviewRequested.js";
+
+const P30 = periodOf(30, NOW);
+
+test("date de demande : posée seulement quand le post passe « à valider »", () => {
+  const d = new Date("2026-12-01T10:00:00Z");
+  assert.deepEqual(requestedFields("à valider", d), { reviewRequestedAt: d });
+  for (const s of ["brouillon", "programmé", "publié", "erreur", undefined]) assert.deepEqual(requestedFields(s), {}, String(s));
+});
+
+test("délai : demande → validation complète, jamais négatif, jamais sans date de demande", () => {
+  const ok = { reviewState: "approved", reviewRequestedAt: "2026-12-10T08:00:00Z", reviewedAt: "2026-12-10T14:30:00Z" };
+  assert.equal(validationHours(ok, P30), 6.5);
+  assert.equal(validationHours({ ...ok, reviewRequestedAt: null }, P30), null); // ancien post
+  assert.equal(validationHours({ ...ok, reviewState: "changes" }, P30), null);
+  assert.equal(validationHours({ ...ok, reviewedAt: "2026-12-09T00:00:00Z" }, P30), null); // incohérent
+  assert.equal(validationHours({ ...ok, reviewedAt: "2026-06-10T14:30:00Z", reviewRequestedAt: "2026-06-10T08:00:00Z" }, P30), null); // hors période
+  assert.equal(validationHours(undefined, P30), null);
+});
+
+test("délai moyen et médian, avec confiance à 8 posts", () => {
+  assert.deepEqual(delayOf([]), { n: 0, avgHours: null, medianHours: null, enough: false, needed: 8 });
+  const d = delayOf([2, 4, 12]);
+  assert.equal(d.n, 3);
+  assert.equal(d.avgHours, 6);
+  assert.equal(d.medianHours, 4);
+  assert.equal(d.enough, false);
+  assert.equal(delayOf([1, 1, 1, 1, 1, 1, 1, 1]).enough, true);
+  assert.equal(delayOf(undefined).n, 0);
+});
+
+test("tableau : délai par page, posts sans date de demande non comptés, étapes à ce jour", () => {
+  const ds = [
+    { id: "a", userId: "u1", target: PAGE, status: "publié", publishedAt: "2026-12-12T10:00:00Z", reviewState: "approved", reviewRequestedAt: "2026-12-10T08:00:00Z", reviewedAt: "2026-12-10T10:00:00Z" },
+    { id: "b", userId: "u1", target: PAGE, status: "publié", publishedAt: "2026-12-13T10:00:00Z", reviewState: "approved", reviewRequestedAt: null, reviewedAt: "2026-12-11T10:00:00Z" },
+    { id: "c", userId: "u1", target: PAGE, status: "programmé", publishedAt: null, reviewState: "approved", reviewRequestedAt: "2026-12-17T08:00:00Z", reviewedAt: "2026-12-17T20:00:00Z" },
+    { id: "d", userId: "u1", target: PAGE, status: "à valider", publishedAt: null, reviewState: null },
+    { id: "e", userId: "u2", target: "person", status: "brouillon", publishedAt: null },
+  ];
+  const r = summarizeDashboard({ drafts: ds, accounts, pages, days: 30, now: NOW });
+  assert.deepEqual(r.stages, { drafted: 1, inReview: 1, validated: 1, published: 2 });
+  assert.equal(r.delay.n, 2); // a (2 h) et c (12 h) ; b n'a pas de date de demande
+  assert.equal(r.delay.avgHours, 7);
+  const page = r.rows.find((x) => x.kind === "page");
+  assert.equal(page.delay.n, 2);
+  assert.equal(r.rows.find((x) => x.kind === "voix"), undefined); // un brouillon seul ne crée pas de ligne
+  assert.deepEqual(r.totals, { published: 2, pending: 1, error: 0 });
+});
+
+test("étapes : l'étape qui retient le plus de posts passe en premier", () => {
+  const wf = { steps: [{ id: "s1", name: "Relecture", condition: "always", role: "validator", userIds: [], quorum: 1 }, { id: "s2", name: "Direction", condition: "always", role: "admin", userIds: [], quorum: 1 }] };
+  const t = "texte";
+  const a1 = { id: "1", text: t, reviewFlow: null, reviewRequestedAt: "2026-12-10T00:00:00Z" };
+  const a2 = { id: "2", text: t, reviewFlow: null, reviewRequestedAt: "2026-12-19T11:00:00Z" };
+  const res = stepCounts([a1, a2], wf, NOW);
+  assert.equal(res[0].name, "Relecture");
+  assert.equal(res[0].count, 2);
+  assert.equal(res[0].waiting, 1);
+  assert.deepEqual(stepCounts([a1], null, NOW), [{ name: "Validation", count: 1, waiting: 1 }]);
+  assert.deepEqual(stepCounts([], wf, NOW), []);
+});
+
+test("la date de demande est posée partout où un post passe « à valider », et le schéma est additif", () => {
+  assert.match(src("prisma/schema.prisma"), /reviewRequestedAt DateTime\?/);
+  const sites = ["app/api/events/[id]/photo/route.js", "app/api/events/[id]/generate/route.js", "app/api/drafts/[id]/route.js", "app/api/agency/posts/[id]/route.js", "lib/campaignPlanStore.js", "lib/scheduler.js", "lib/campaign.js", "lib/repurpose.js", "lib/directPosts.js"];
+  for (const f of sites) assert.match(src(f), /requestedFields\(/, f);
+  assert.equal((src("lib/campaignPlanStore.js").match(/requestedFields\(/g) ?? []).length >= 3, true);
+});
+
+test("l'écran affiche le délai, le circuit par étape et « non disponible » sans donnée", () => {
+  const p = src("app/app/page.js");
+  assert.match(p, /Délai moyen de validation/);
+  assert.match(p, /Non disponible/);
+  assert.match(p, /data-testid="org-circuit"/);
+  assert.match(p, /retient le plus de posts/);
+});

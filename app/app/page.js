@@ -16070,6 +16070,7 @@ const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "
 
 // Résultats de l'organisation : ce que publient les pages et les voix, et ce que ça donne. Propriétaire et administrateurs.
 // Les chiffres de LinkedIn ne sont donnés qu'avec leur nombre de posts mesurés ; aucun taux ni tendance sous 8 posts mesurés.
+const fmtHours = (h) => (h == null ? "—" : h < 1 ? "moins d'1 h" : h < 48 ? `${String(h).replace(".", ",")} h` : `${String(Math.round(h / 24 * 10) / 10).replace(".", ",")} j`);
 const fmtN = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR"));
 function OrgResults() {
   const [days, setDays] = useState(30);
@@ -16091,7 +16092,7 @@ function OrgResults() {
   if (state === "denied") return <p className="text-sm text-gray-500">Cet écran est réservé au propriétaire et aux administrateurs.</p>;
   if (state === "error") return <p className="text-sm text-red-600">Impossible de charger les résultats. Réessayez dans un instant.</p>;
   if (!data) return <p className="text-sm text-gray-400">Chargement…</p>;
-  const { totals, results, weeks, rows } = data;
+  const { totals, results, weeks, rows, delay, stages, steps = [] } = data;
   const maxW = Math.max(1, ...weeks.map((w) => w.published));
   const maxI = Math.max(1, ...weeks.map((w) => w.impressions));
   const tile = "bg-white border border-gray-100 rounded-2xl shadow-sm p-4";
@@ -16107,9 +16108,10 @@ function OrgResults() {
           {page && !rows.some((r) => r.key === page) && <option value={page}>{page}</option>}
         </select>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className={tile}><p className="text-xs text-gray-400">Posts publiés</p><p className="text-2xl font-bold text-[#1b2a4a]" data-testid="org-published">{fmtN(totals.published)}</p></div>
         <div className={tile}><p className="text-xs text-gray-400">En attente de validation</p><p className="text-2xl font-bold text-[#1b2a4a]">{fmtN(totals.pending)}</p><p className="text-[11px] text-gray-400">à ce jour</p></div>
+        <div className={tile}><p className="text-xs text-gray-400">Délai moyen de validation</p><p className="text-2xl font-bold text-[#1b2a4a]" data-testid="org-delay">{delay.n ? fmtHours(delay.avgHours) : "Non disponible"}</p><p className="text-[11px] text-gray-400">{delay.n ? `${delay.n} post${delay.n > 1 ? "s" : ""} validé${delay.n > 1 ? "s" : ""}${delay.enough ? ` · médiane ${fmtHours(delay.medianHours)}` : ` · ${delay.n} sur ${delay.n + delay.needed} nécessaires`}` : "suivi à partir de sa mise en place"}</p></div>
         <div className={tile}><p className="text-xs text-gray-400">Impressions</p><p className="text-2xl font-bold text-[#1b2a4a]">{results.measured ? fmtN(results.impressions) : "Pas de mesure"}</p><p className="text-[11px] text-gray-400">{results.measured} post{results.measured > 1 ? "s" : ""} mesuré{results.measured > 1 ? "s" : ""}</p></div>
         <div className={tile}><p className="text-xs text-gray-400">En erreur</p><p className={`text-2xl font-bold ${totals.error ? "text-red-600" : "text-[#1b2a4a]"}`}>{fmtN(totals.error)}</p><p className="text-[11px] text-gray-400">à ce jour</p></div>
       </div>
@@ -16135,11 +16137,24 @@ function OrgResults() {
           <p className="text-xs text-gray-400 mt-4" data-testid="org-not-enough">Pas assez de posts mesurés pour montrer une tendance : {results.measured} sur {results.measured + results.needed} nécessaires.</p>
         )}
       </section>
+      <section className={tile} data-testid="org-circuit">
+        <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Circuit de validation</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          {[["Rédigés", stages.drafted, "à ce jour"], ["En validation", stages.inReview, "à ce jour"], ["Validés", stages.validated, "en attente de publication"], ["Publiés", stages.published, "sur la période"]].map(([l, n, sub]) => (
+            <div key={l} className="rounded-xl bg-gray-50 py-2"><p className="text-lg font-bold text-[#1b2a4a]">{fmtN(n)}</p><p className="text-xs text-gray-600">{l}</p><p className="text-[10px] text-gray-400">{sub}</p></div>
+          ))}
+        </div>
+        {steps.length > 0 && (
+          <ul className="mt-3 text-sm space-y-1" data-testid="org-steps">
+            {steps.map((s, i) => <li key={s.name} className="flex justify-between gap-3"><span className="text-[#1b2a4a]">{s.name}{i === 0 && steps.length > 1 && <span className="ml-2 text-[11px] text-[#ff5a5f]">retient le plus de posts</span>}</span><span className="tabular-nums text-gray-600">{s.count} post{s.count > 1 ? "s" : ""}{s.waiting ? <span className="text-[11px] text-gray-400"> · {s.waiting} depuis plus d&apos;un jour</span> : null}</span></li>)}
+          </ul>
+        )}
+      </section>
       <section className={`${tile} overflow-x-auto`}>
         <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Par page et par voix</p>
         {rows.length === 0 ? <p className="text-sm text-gray-400">Aucun post publié, en attente ou en erreur sur cette période.</p> : (
           <table className="w-full text-sm" data-testid="org-rows">
-            <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Page ou voix</th><th className="py-1 px-2 font-medium text-right">Publiés</th><th className="py-1 px-2 font-medium text-right">En attente</th><th className="py-1 px-2 font-medium text-right">En erreur</th><th className="py-1 px-2 font-medium text-right">Mesurés</th><th className="py-1 px-2 font-medium text-right">Impressions</th><th className="py-1 px-2 font-medium text-right">Réactions</th><th className="py-1 pl-2 font-medium text-right">Taux</th></tr></thead>
+            <thead><tr className="text-left text-xs text-gray-400"><th className="py-1 pr-3 font-medium">Page ou voix</th><th className="py-1 px-2 font-medium text-right">Publiés</th><th className="py-1 px-2 font-medium text-right">En attente</th><th className="py-1 px-2 font-medium text-right">En erreur</th><th className="py-1 px-2 font-medium text-right">Délai de validation</th><th className="py-1 px-2 font-medium text-right">Mesurés</th><th className="py-1 px-2 font-medium text-right">Impressions</th><th className="py-1 px-2 font-medium text-right">Réactions</th><th className="py-1 pl-2 font-medium text-right">Taux</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key} className="border-t border-gray-100">
@@ -16147,6 +16162,7 @@ function OrgResults() {
                   <td className="py-1.5 px-2 text-right tabular-nums">{r.published}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums">{r.pending}</td>
                   <td className={`py-1.5 px-2 text-right tabular-nums ${r.error ? "text-red-600" : ""}`}>{r.error}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums">{r.delay?.n ? fmtHours(r.delay.avgHours) : <span className="text-[11px] text-gray-400">sans validation suivie</span>}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums">{r.measured}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums">{r.measured ? fmtN(r.impressions) : <span className="text-gray-400">pas de mesure</span>}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums">{r.measured ? fmtN(r.reactions) : "—"}</td>
