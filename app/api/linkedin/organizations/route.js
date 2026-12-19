@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { decryptToken } from "@/lib/crypto";
+import { capOrgPagesFor } from "@/lib/orgPages";
 
 // Liste les pages entreprise dont le membre est admin.
 // Toujours tente l'appel live en premier (résultats complets).
@@ -41,7 +42,7 @@ export async function GET(req) {
       const acls = await aclRes.json();
       const urns = (acls.elements ?? []).map((e) => e.organization).filter(Boolean);
 
-      const organizations = await Promise.all(
+      const allOrganizations = await Promise.all(
         urns.map(async (urn) => {
           const id = urn.split(":").pop();
           try {
@@ -53,6 +54,10 @@ export async function GET(req) {
           }
         })
       );
+
+      // Plafond de pages de l'offre : on ne propose et ne mémorise que les pages comprises dans le plafond
+      const capped = await capOrgPagesFor(userId, allOrganizations);
+      const organizations = capped.kept;
 
       // Persist pour les prochains appels
       if (organizations.length > 0) {
@@ -66,7 +71,7 @@ export async function GET(req) {
         }).catch(() => {});
       }
 
-      return NextResponse.json({ organizations });
+      return NextResponse.json({ organizations, ...(capped.refused.length ? { pagesRefused: capped.refused.length, pagesLimit: capped.limit } : {}) });
     }
     if (aclRes.status === 401) {
       // Jeton révoqué (l'utilisateur LinkedIn a retiré l'accès, ou un autre jeton l'a remplacé) ou expiré : on le marque expiré.

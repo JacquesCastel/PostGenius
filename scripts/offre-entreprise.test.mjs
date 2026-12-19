@@ -96,3 +96,23 @@ test("pilote Entreprise : branché sur l'administration, journalisé, refusé su
   const page = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
   assert.match(page, /data-testid="admin-pilot"/);
 });
+
+test("plafond de pages LinkedIn : la 6e est refusée, les pages déjà connectées restent", async () => {
+  const { capPages } = await import("../lib/orgPagesCore.js");
+  const P = (n) => ({ urn: `urn:li:organization:${n}`, name: `P${n}` });
+  // 4 pages déjà connectées ailleurs, LinkedIn en renvoie 3 dont 1 déjà connue : 1 nouvelle passe, 1 refusée
+  const r = capPages({ limit: 5, others: [1, 2, 3, 4].map((n) => P(n).urn), incoming: [P(1), P(5), P(6)] });
+  assert.deepEqual(r.kept.map((p) => p.name), ["P1", "P5"]);
+  assert.deepEqual(r.refused.map((p) => p.name), ["P6"]);
+  assert.equal(r.used, 5);
+  // jamais de retrait d'une page déjà connectée sur ce compte, même au-delà du plafond
+  const r2 = capPages({ limit: 2, own: [P(1), P(2), P(3)], incoming: [P(3), P(4), P(1), P(2)] });
+  assert.deepEqual(r2.kept.map((p) => p.name), ["P1", "P2", "P3"].sort((a, b) => ["P3", "P4", "P1", "P2"].indexOf(a) - ["P3", "P4", "P1", "P2"].indexOf(b)));
+  assert.deepEqual(r2.refused.map((p) => p.name), ["P4"]);
+  // pas de plafond : tout passe
+  assert.equal(capPages({ limit: null, incoming: [P(1), P(2)] }).refused.length, 0);
+  // câblage
+  assert.equal(PLANS.entreprise.pages, 5);
+  assert.equal(PLANS.agence.pages, undefined);
+  for (const f of ["../app/api/linkedin/callback-org/route.js", "../app/api/linkedin/organizations/route.js"]) assert.match(readFileSync(new URL(f, import.meta.url), "utf8"), /capOrgPagesFor/);
+});

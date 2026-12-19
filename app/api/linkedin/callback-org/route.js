@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { oauthTarget, oauthTargetMatches, clearOauthTarget, READ_ONLY_MESSAGE } from "@/lib/oauthTarget";
 import { encryptToken } from "@/lib/crypto";
+import { capOrgPagesFor } from "@/lib/orgPages";
+import { PAGES_CONTACT_MESSAGE } from "@/lib/orgPagesCore";
 
 // Callback OAuth pages entreprise — app dédiée 786qkg73bkqdvj.
 // Stocke le token + tente de résoudre l'org URN immédiatement.
@@ -111,6 +113,9 @@ export async function GET(req) {
       console.warn("Org URNs non résolus:", e.message);
     }
 
+    // Plafond de pages LinkedIn de l'offre (Entreprise) : les pages déjà connectées restent, les nouvelles au-delà du plafond sont refusées
+    const capped = await capOrgPagesFor(userId, orgAccounts);
+    orgAccounts = capped.kept;
     const firstOrg = orgAccounts[0] ?? null;
     const data = {
       orgToken: encryptToken(access_token),
@@ -124,7 +129,9 @@ export async function GET(req) {
       create: { userId, ...data },
     });
 
-    const res = NextResponse.redirect(`${appUrl}/app?linkedin=org_connected`);
+    const res = NextResponse.redirect(capped.refused.length
+      ? `${appUrl}/app?linkedin=org_limit&msg=${encodeURIComponent(`${capped.refused.length} page${capped.refused.length > 1 ? "s" : ""} non ajoutée${capped.refused.length > 1 ? "s" : ""}. ${PAGES_CONTACT_MESSAGE}`)}`
+      : `${appUrl}/app?linkedin=org_connected`);
     res.cookies.delete("li_org_oauth_state");
     clearOauthTarget(res);
     return res;

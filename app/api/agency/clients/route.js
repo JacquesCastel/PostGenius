@@ -3,6 +3,7 @@ import { reconcileRemarks } from "@/lib/remarkRules";
 import { asMaster, deriveClientProfile, withWritingProfile } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope, agencyLimits } from "@/lib/agency";
+import { pagesUsage } from "@/lib/orgPages";
 import { notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
 import { notifyAgency, clientLabel } from "@/lib/agencyNotify";
 import { assignedMail } from "@/lib/teamEmails";
@@ -28,7 +29,8 @@ export async function GET(req) {
       },
       orderBy: { createdAt: "asc" },
     });
-    return NextResponse.json({ clients });
+    const pages = await pagesUsage(auth.agencyId).catch(() => null);
+    return NextResponse.json({ clients, ...(pages ? { pages } : {}) });
   } catch (e) {
     console.error("GET /api/agency/clients:", e.message);
     return NextResponse.json({ error: e.message }, { status: 500 });
