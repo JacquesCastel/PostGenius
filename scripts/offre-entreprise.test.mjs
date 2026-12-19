@@ -669,3 +669,9 @@ test("Espace page Entreprise : plus de vocabulaire « client »", () => {
     assert.ok(src.includes(s) || src.includes(s.replace(/"/g, "'")), s);
   }
 });
+
+test("Assistant intégré : « Terminer » désactivé paraît désactivé et un indice s'affiche", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes(".org-embed button:disabled{background-color:#d1d5db"));
+  assert.ok(page.includes('data-testid="wizard-person-hint"'));
+});

@@ -15101,6 +15101,7 @@ const ORG_EMBED_CSS = `
 .org-embed .text-\\[\\#6B5A70\\]{color:#6b7280}
 .org-embed .border-\\[\\#EFE4E0\\]{border-color:#f3f4f6}
 .org-embed .bg-\\[\\#FCF8F5\\]{background-color:transparent}
+.org-embed button:disabled{background-color:#d1d5db;color:#fff;cursor:not-allowed}
 `;
 function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast, forClient = null, onExit, embedded = false }) {
   // Agence : on configure le compte d'un client. Mêmes étapes, formulées à la troisième personne.
@@ -15465,6 +15466,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                 {saving && <RefreshCw size={14} className="animate-spin" />} Terminer <Check size={15} />
               </button>
             </div>
+            {embedded && person === null && <p data-testid="wizard-person-hint" className="text-xs text-gray-500 mt-2 text-right">Choisissez une réponse ci-dessus pour terminer.</p>}
           </div>
         )}
 
