@@ -5531,6 +5531,22 @@ function AdminView({ showToast }) {
     }
   };
 
+  const grantPilot = async (u, days) => {
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pilotDays: days }),
+      });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error);
+      showToast(`${u.email} : pilote Entreprise de ${days} jours`);
+      load();
+    } catch (e) {
+      showToast(e.message);
+    }
+  };
+
   const setAdvisorAccess = async (u, advisorAccess) => {
     try {
       const res = await fetch(`/api/admin/users/${u.id}`, {
@@ -5760,12 +5776,26 @@ function AdminView({ showToast }) {
                     onChange={(e) => setPlan(u, e.target.value)}
                     className="text-xs border border-gray-200 rounded-lg px-1.5 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]"
                   >
-                    {PLAN_IDS.map((p) => (
+                    {ALL_PLAN_IDS.map((p) => (
                       <option key={p} value={p}>
                         {planLabel(p)}
                       </option>
                     ))}
                   </select>
+                  {!u.isAdmin && (
+                    <select
+                      value=""
+                      onChange={(e) => { if (e.target.value) grantPilot(u, Number(e.target.value)); }}
+                      aria-label={`Attribuer un pilote Entreprise à ${u.email}`}
+                      data-testid="admin-pilot"
+                      className="mt-1 block text-[10px] border border-gray-200 rounded-md px-1 py-0.5 bg-white text-gray-600"
+                    >
+                      <option value="">Pilote Entreprise…</option>
+                      <option value="30">30 jours</option>
+                      <option value="60">60 jours</option>
+                      <option value="90">90 jours</option>
+                    </select>
+                  )}
                   {!u.isAdmin && (() => {
                     const st = accessState(u);
                     if (st === "active") return <p className="text-[10px] text-green-700 mt-0.5">abonné</p>;
