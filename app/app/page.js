@@ -16104,6 +16104,7 @@ function AuditPanel() {
                   <span className="text-xs text-gray-400 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</span>
                   <span className="font-medium text-[#1b2a4a]">{e.label}</span>
                   <span className="text-xs text-gray-500">{e.actor ?? (e.meta?.par === "planificateur" ? "automatique" : "—")}</span>
+                  {(e.meta?.pageNom || e.meta?.cible === "profil" || e.meta?.cible === "instagram") && <span className="text-xs text-gray-500">{e.meta.cible === "profil" ? "profil" : e.meta.cible === "instagram" ? "Instagram" : `page ${e.meta.pageNom}`}</span>}
                   {e.meta?.validateurs?.length > 0 && <span className="text-xs text-green-700">validé par {e.meta.validateurs.join(", ")}</span>}
                   {e.target?.type === "post" && <button type="button" onClick={() => { const nf = { ...f, target: e.target.id }; setF(nf); load(nf); }} className="text-[11px] text-gray-400 hover:text-[#ff5a5f] underline">historique de ce post</button>}
                 </li>

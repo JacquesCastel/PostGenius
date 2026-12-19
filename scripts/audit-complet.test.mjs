@@ -68,3 +68,11 @@ test("événements branchés : programmation, publication (validateurs), suppres
 test("aucun changement de schéma ni purge", () => {
   assert.doesNotMatch(src("lib/audit.js"), /auditEvent\.delete/);
 });
+
+test("la page visée est gardée dans la trace des posts programmés, publiés et supprimés", () => {
+  assert.match(src("lib/auditPost.js"), /export async function pageOfTarget/);
+  assert.match(src("lib/auditPost.js"), /pageOfTarget\(draft\.userId, draft\.target\)/);
+  const r = src("app/api/drafts/[id]/route.js");
+  assert.equal((r.match(/pageOfTarget\(/g) ?? []).length, 2);
+  assert.match(src("app/app/page.js"), /pageNom/);
+});
