@@ -485,3 +485,40 @@ test("Motifs de modification et validation d'urgence : liste fermée, journal d'
   assert.match(p, /data-testid="review-reason"/);
   assert.match(p, /data-testid="rs-reasons"/);
 });
+
+test("paquet A : circuit par page ou voix, partage du coach, clés d'accès IA en lecture seule", async () => {
+  const { normalizeCircuits, ruleForAccount, withCircuit } = await import("../lib/reviewCircuitsCore.js");
+  const step = { id: "s1", name: "Relecture", role: "validator", userIds: [], mode: "any", condition: "always" };
+  const base = { required: true, workflow: { steps: [{ ...step, name: "Défaut" }] }, circuits: normalizeCircuits({ pageA: { steps: [step] }, pageB: { required: false }, pageC: { steps: [] }, x: "n" }) };
+  assert.deepEqual(Object.keys(base.circuits).sort(), ["pageA", "pageB"], "entrées illisibles ignorées");
+  assert.equal(ruleForAccount(base, "pageA").workflow.steps[0].name, "Relecture");
+  assert.equal(ruleForAccount(base, "pageB").required, false, "page dispensée de validation");
+  assert.equal(ruleForAccount(base, "autre").workflow.steps[0].name, "Défaut", "sans circuit propre : celui de l'organisation");
+  assert.equal(ruleForAccount({ required: false, workflow: null }, "p").required, false);
+  const added = withCircuit(null, "p1", { steps: [step] });
+  assert.equal(added.circuits.p1.steps.length, 1);
+  assert.deepEqual(withCircuit(added.circuits, "p1", null).circuits, {});
+  assert.ok(withCircuit({}, "p1", { steps: [{ name: "" }] }).error);
+
+  const ir = src("lib/internalReview.js");
+  assert.match(ir, /ruleForAccount\(\{ \.\.\.rest, circuits \}, userId\)/);
+  assert.match(ir, /return \(await reviewRuleFor\(userId\)\)\.required/);
+  const st = src("app/api/agency/review-settings/route.js");
+  assert.match(st, /body\.account !== undefined\) return patchAccountCircuit/);
+  assert.match(st, /n'appartient pas à l'organisation/);
+  assert.match(src("app/api/agency/queue/route.js"), /ruleForAccount\(rule, d\.user\.id\)/);
+
+  const prisma = src("prisma/schema.prisma");
+  for (const col of ["reviewCircuits Json?", "coachShare String?", "aiKeysReadOnly Boolean @default(false)"]) assert.ok(prisma.includes(col), col);
+
+  const coach = src("app/api/agency/org-coach/route.js");
+  assert.match(coach, /!admin && !shared/);
+  assert.match(coach, /scope !== `person:\$\{auth\.userId\}`/);
+  assert.match(coach, /export async function PATCH/);
+  assert.match(src("app/api/auth/me/route.js"), /agencyCoachShared/);
+
+  assert.match(src("app/api/agency/security/route.js"), /aiKeysReadOnly/);
+  assert.match(src("app/api/mcp/route.js"), /if \(m\?\.agency\?\.aiKeysReadOnly\) auth\.write = false/);
+  const p = src("app/app/page.js");
+  for (const id of ["wf-target", "wf-account-mode", "coach-share", "security-ai-keys"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+});

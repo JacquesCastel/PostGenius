@@ -16154,6 +16154,37 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
   const [custom, setCustom] = useState(Boolean(review.workflow));
   const [steps, setSteps] = useState(() => review.workflow?.steps ?? [{ ...review.defaultStep }]);
   const [busy, setBusy] = useState(false);
+  // Circuit propre à une page ou à une voix : target = id du compte ("" = circuit par défaut de l'organisation)
+  const [target, setTarget] = useState("");
+  const [circuits, setCircuits] = useState(review.circuits ?? {});
+  const accounts = review.accounts ?? [];
+  const own = target ? circuits[target] ?? null : null;
+  const tmode = !target ? null : own?.steps ? "custom" : own?.required === false ? "none" : "default"; // default | none | custom
+  const pick = (id) => {
+    setTarget(id);
+    const c = id ? circuits[id] : null;
+    if (id) setSteps(c?.steps ?? review.workflow?.steps ?? [{ ...review.defaultStep }]);
+    else setSteps(review.workflow?.steps ?? [{ ...review.defaultStep }]);
+  };
+  const setTmode = (m) => {
+    setCircuits((c) => ({ ...c, [target]: m === "custom" ? { ...(c[target] ?? {}), steps } : m === "none" ? { required: false } : undefined }));
+    if (m === "custom" && !steps.length) setSteps([{ ...review.defaultStep }]);
+  };
+  const saveAccount = async () => {
+    setBusy(true);
+    try {
+      const entry = tmode === "custom" ? { steps: steps.map((s2) => ({ ...s2, remindAfterHours: s2.remindAfterHours || null, escalateAfterHours: s2.escalateAfterHours || null })) } : tmode === "none" ? { required: false } : null;
+      const res = await fetch("/api/agency/review-settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ account: target, circuit: entry }) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      setCircuits(d.circuits ?? {});
+      showToast(entry ? "Circuit de ce compte enregistré" : "Ce compte suit le circuit par défaut");
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const setStep = (i, patch) => setSteps((st) => st.map((s2, j) => (j === i ? { ...s2, ...patch } : s2)));
   const move = (i, d) => setSteps((st) => { const a = [...st]; const j = i + d; if (j < 0 || j >= a.length) return st; [a[i], a[j]] = [a[j], a[i]]; if (a[0]) a[0] = { ...a[0], condition: "always" }; return a; });
   const save = async () => {
@@ -16174,11 +16205,30 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
   return (
     <div className="border border-gray-100 rounded-lg p-3 space-y-3 text-xs text-gray-600" data-testid="review-workflow">
       <p className="font-semibold text-gray-800">Circuit de validation</p>
-      <div className="flex gap-4 flex-wrap">
+      {accounts.length > 0 && (
+        <label className="flex items-center gap-1.5 flex-wrap">Pour
+          <select value={target} onChange={(e) => pick(e.target.value)} data-testid="wf-target" className="border border-gray-200 rounded-lg px-1.5 py-1">
+            <option value="">Toute l&apos;organisation (par défaut)</option>
+            {["page", "voice"].map((k) => accounts.some((a) => a.kind === k) && (
+              <optgroup key={k} label={k === "page" ? "Pages" : "Voix"}>
+                {accounts.filter((a) => a.kind === k).map((a) => <option key={a.id} value={a.id}>{a.label}{circuits[a.id] ? " ·  circuit propre" : ""}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+      {target && (
+        <div className="flex gap-4 flex-wrap" data-testid="wf-account-mode">
+          <label className="flex items-center gap-1.5"><input type="radio" name="wft" checked={tmode === "default"} onChange={() => setTmode("default")} /> Suit le circuit par défaut</label>
+          <label className="flex items-center gap-1.5"><input type="radio" name="wft" checked={tmode === "none"} onChange={() => setTmode("none")} /> Aucune validation pour ce compte</label>
+          <label className="flex items-center gap-1.5"><input type="radio" name="wft" checked={tmode === "custom"} onChange={() => setTmode("custom")} data-testid="wf-account-custom" /> Circuit propre</label>
+        </div>
+      )}
+      {!target && <div className="flex gap-4 flex-wrap">
         <label className="flex items-center gap-1.5"><input type="radio" name="wf" checked={!custom} onChange={() => setCustom(false)} /> Validation simple (une étape)</label>
         <label className="flex items-center gap-1.5"><input type="radio" name="wf" checked={custom} onChange={() => setCustom(true)} data-testid="wf-custom" /> Circuit personnalisé</label>
-      </div>
-      {custom && (
+      </div>}
+      {(target ? tmode === "custom" : custom) && (
         <ol className="space-y-3">
           {steps.map((st, i) => (
             <li key={st.id} className="border border-gray-200 rounded-lg p-3 space-y-2" data-testid="wf-step">
@@ -16219,8 +16269,8 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
         </ol>
       )}
       <div className="flex gap-2 items-center flex-wrap">
-        {custom && steps.length < o.maxSteps && <button type="button" onClick={() => setSteps((a) => [...a, { id: `etape-${Date.now().toString(36)}`, name: `Étape ${a.length + 1}`, role: "validator", userIds: [], mode: "any", condition: "always" }])} className="border border-gray-300 rounded-lg px-3 py-1.5 hover:border-[#ff5a5f]">+ Ajouter une étape</button>}
-        <button type="button" onClick={save} disabled={busy} data-testid="wf-save" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white font-medium px-4 py-1.5 rounded-lg">Enregistrer le circuit</button>
+        {(target ? tmode === "custom" : custom) && steps.length < o.maxSteps && <button type="button" onClick={() => setSteps((a) => [...a, { id: `etape-${Date.now().toString(36)}`, name: `Étape ${a.length + 1}`, role: "validator", userIds: [], mode: "any", condition: "always" }])} className="border border-gray-300 rounded-lg px-3 py-1.5 hover:border-[#ff5a5f]">+ Ajouter une étape</button>}
+        <button type="button" onClick={target ? saveAccount : save} disabled={busy} data-testid="wf-save" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white font-medium px-4 py-1.5 rounded-lg">Enregistrer le circuit</button>
         <span className="text-gray-400">Le post n&apos;est publiable qu&apos;une fois toutes les étapes qui le concernent validées. Modifier le texte annule les validations.</span>
       </div>
     </div>
@@ -16365,8 +16415,22 @@ function OrgCoachPanel() {
   if (err) return <p className="text-sm text-red-600">{err}</p>;
   if (!d) return <p className="text-sm text-gray-400">Chargement…</p>;
   const list = mode === "page" ? d.choices.pages : mode === "voice" ? d.choices.voices : [];
+  const setShare = async (v) => {
+    try {
+      const r = await fetch("/api/agency/org-coach", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coachShare: v }) });
+      const x = await readJson(r);
+      if (!r.ok) throw new Error(x.error || "Erreur");
+      setD((cur) => ({ ...cur, coachShare: x.coachShare }));
+    } catch (e) { setErr(e.message); }
+  };
   return (
     <div className="space-y-5" data-testid="org-coach">
+      {d.canShare && (
+        <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="coach-share">
+          <input type="checkbox" className="mt-0.5" checked={d.coachShare === "team"} onChange={(e) => setShare(e.target.checked ? "team" : "admins")} />
+          <span><strong className="text-gray-800">Ouvrir ces conseils à toute l&apos;équipe.</strong> Chaque membre voit les conseils des pages ; la voix d&apos;une personne reste visible d&apos;elle seule et des administrateurs.</span>
+        </label>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {[["pages", "Toutes les pages"], ["page", "Par page"], ["voice", `Par voix · dès ${d.voiceMin} posts`]].map(([m, l]) => (
           <button key={m} type="button" onClick={() => choose(m)} aria-pressed={mode === m} data-testid={`coach-mode-${m}`} className={`text-sm rounded-full px-3 py-1.5 ${mode === m ? "bg-[#1b2a4a] text-white" : "border border-gray-200 text-gray-600"}`}>{l}</button>
@@ -16709,6 +16773,15 @@ function TeamPanel({ showToast, part = "all" }) {
                 if (d) setSec((s) => ({ ...s, requireTwoFactor: d.requireTwoFactor }));
               }} />
               <span><strong className="text-gray-800">Imposer la double authentification à toute l&apos;équipe.</strong> Un membre qui ne l&apos;a pas activée ne peut rien faire avant de l&apos;activer. {sec.twoFactorCount != null ? `Aujourd'hui : ${sec.twoFactorCount} membre${sec.twoFactorCount > 1 ? "s" : ""} sur ${sec.memberCount}.` : ""} {sec.canConfigure ? "Activez d'abord la vôtre (Connexions et compte)." : "Réglage réservé au propriétaire et aux administrateurs."}</span>
+            </label>
+          )}
+          {part === "security" && sec && (
+            <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="security-ai-keys">
+              <input type="checkbox" className="mt-0.5" checked={Boolean(sec.aiKeysReadOnly)} disabled={!sec.canConfigure || busy} onChange={async (e) => {
+                const d = await call("/api/agency/security", "PATCH", { aiKeysReadOnly: e.target.checked }, (r) => (r.aiKeysReadOnly ? "Clés d'accès IA en lecture seule" : "Clés d'accès IA : brouillons de nouveau permis"));
+                if (d) setSec((s) => ({ ...s, aiKeysReadOnly: d.aiKeysReadOnly }));
+              }} />
+              <span><strong className="text-gray-800">Clés d&apos;accès IA en lecture seule.</strong> Les assistants connectés par une clé ou par OAuth peuvent lire, mais ne peuvent ni créer de brouillon ni ajouter de source.</span>
             </label>
           )}
           {part === "security" && sec && sec.twoFactorCount != null && (() => {
@@ -23605,7 +23678,7 @@ export default function Home() {
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
         ...(user.agencyResults ? [{ id: "results", label: "Résultats", icon: BarChart3 }] : []),
-        ...(user.agencyResults && user.plan === "entreprise" ? [{ id: "org-coach", label: "Ce qui marche", icon: Compass }] : []),
+        ...((user.agencyResults || user.agencyCoachShared) && user.plan === "entreprise" ? [{ id: "org-coach", label: "Ce qui marche", icon: Compass }] : []),
         ...(user.plan === "entreprise"
           ? [
               { id: "team", label: "Membres et rôles", icon: UserRound, group: "Organisation" },

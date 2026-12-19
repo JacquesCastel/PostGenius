@@ -75,7 +75,7 @@ export async function GET(req) {
   // Limites du compte dont on voit les données : le client ouvert (mode agence), sinon le compte lui-même
   const limits = await effectiveLimits(impersonating?.id ?? user.id, { pooled: false }); // affichage : la part de la page
 
-  const membership = await prisma.agencyMember.findUnique({ where: { userId: user.id }, select: { role: true } });
+  const membership = await prisma.agencyMember.findUnique({ where: { userId: user.id }, select: { role: true, agency: { select: { coachShare: true } } } });
   const collaborator = Boolean(membership && membership.role !== "owner");
   // Un collaborateur n'a ni essai ni abonnement propres : son accès est celui du propriétaire de l'agence (écran de blocage compris)
   if (collaborator) {
@@ -93,6 +93,7 @@ export async function GET(req) {
       id: user.id,
       twoFactorRequired: Boolean(session.mustEnroll2fa), // l'organisation impose la double authentification, pas encore activée
       emailUnverified: unverified, // adresse à confirmer : l'application affiche l'écran de confirmation
+      agencyCoachShared: membership?.agency?.coachShare === "team", // les conseils du coach sont ouverts à toute l'équipe
       agencyResults: Boolean(membership && can(membership.role, "dashboard.read")), // propriétaire ou administrateur : écran « Résultats »
       agencyCollaborator: collaborator, // simple collaborateur : ni abonnement, ni charte de l'agence, ni création de client
       email: user.email,

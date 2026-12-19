@@ -5,6 +5,7 @@ import { authenticateOAuth, APP } from "@/lib/oauth";
 import { handleMessage } from "@/lib/mcp";
 import { checkFeature } from "@/lib/gating";
 import { rateLimit } from "@/lib/ratelimit";
+import { prisma } from "@/lib/db";
 
 // Serveur MCP de Vercéa (transport « HTTP en flux », réponses JSON, sans état). Authentification : « Authorization: Bearer lkp_… »
 // (clé personnelle, voir Mon profil). Réservé aux offres Pro et Agence. Aucune session côté serveur : chaque appel est indépendant.
@@ -36,6 +37,12 @@ export async function POST(req) {
   void logActiveOncePerDay(auth.actorId ?? auth.userId, "mcp");
   const feat = await checkFeature(auth.actorId ?? auth.userId, "campaigns", "L'accès par assistant (MCP)");
   if (!feat.ok) return json({ jsonrpc: "2.0", id: null, error: { code: -32003, message: feat.error } }, 403);
+
+  // Organisation qui impose des clés d'accès IA en lecture seule : la clé ne peut ni créer de brouillon ni ajouter de source, quelle que soit sa case « brouillons »
+  if (auth.write) {
+    const m = await prisma.agencyMember.findUnique({ where: { userId: auth.actorId ?? auth.userId }, select: { agency: { select: { aiKeysReadOnly: true } } } }).catch(() => null);
+    if (m?.agency?.aiKeysReadOnly) auth.write = false;
+  }
 
   let body;
   try { body = await req.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON invalide." } }, 400); }

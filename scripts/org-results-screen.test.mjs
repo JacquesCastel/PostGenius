@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const page = src("app/app/page.js");
-const screen = page.slice(page.indexOf("function OrgResults()"), page.indexOf("// Journal d'audit de l'organisation"));
+// L'écran « Résultats » seul : le panneau du coach (juste après) a son propre réglage de partage, qui écrit.
+const screenStart = page.indexOf("function OrgResults()");
+const screen = page.slice(screenStart, Math.min(...["function OrgCoachPanel()", "// Journal d'audit de l'organisation"].map((m) => page.indexOf(m, screenStart)).filter((i) => i > 0)));
 
 test("écran « Résultats » : branché sur la route, réservé par le droit, et déclaré comme vue de l'agence", () => {
   assert.match(screen, /\/api\/agency\/dashboard-org\?/);

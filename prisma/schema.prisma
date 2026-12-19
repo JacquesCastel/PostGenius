@@ -232,6 +232,13 @@ model Agency {
   reviewWorkflow Json?
   // Double authentification imposée à tous les membres de l'organisation : un membre sans second facteur ne peut rien faire avant de l'activer.
   requireTwoFactor Boolean @default(false)
+  // Circuit de validation propre à un compte (page ou voix) : { [idDuCompte]: { required?, steps? } } (lib/reviewCircuitsCore.js).
+  // Un compte absent suit le circuit par défaut (reviewWorkflow). Nul = aucun circuit particulier.
+  reviewCircuits Json?
+  // Qui voit « Ce qui marche » : « admins » (défaut, propriétaire et administrateurs) ou « team » (toute l'équipe, pages seulement).
+  coachShare String?
+  // Clés d'accès IA (MCP) en lecture seule pour tous les membres : aucune clé de l'organisation ne peut créer de brouillon ni ajouter de source.
+  aiKeysReadOnly Boolean @default(false)
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,
