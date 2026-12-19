@@ -5,7 +5,7 @@ import fs from "node:fs";
 const route = fs.readFileSync(new URL("../app/api/admin/users/[id]/route.js", import.meta.url), "utf8");
 const page = fs.readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
 test("le changement de plan hors agence marque le compte comme déjà configuré", () => {
-  assert.match(route, /before\?\.plan === "agence" && body\.plan !== "agence" && !before\.onboardedAt\) data\.onboardedAt = new Date\(\)/);
+  assert.match(route, /isAgencyPlan\(before\?\.plan\) && !isAgencyPlan\(body\.plan\) && !before\.onboardedAt\) data\.onboardedAt = new Date\(\)/);
 });
 test("c'est bien l'écran d'agence qui dispense du wizard (cause du symptôme)", () => {
   assert.match(page, /if \(!profile\?\.onboardedAt && !user\.isSuperAdmin && !agencyHome/);

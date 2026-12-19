@@ -69,3 +69,8 @@ Découpage en tranches de code, comme les lots 1 et 2. Les fonctions (rôles, va
 3. Pilotes : combien d'organisations, pour quelle durée, gratuits ou à prix réduit ?
 4. L'Entreprise inclut-elle le module Événements de l'Agence ? (proposé : oui, il ne coûte rien de plus.)
 5. L'organisation Entreprise peut-elle aussi gérer des clients à la manière d'une agence, ou seulement ses propres pages ? (proposé : seulement ses pages et ses voix, sans la gestion de clients.)
+
+## 7. Mise à jour après la tranche 1 (constat au moment de la construire)
+- **Les « pages » de l'offre sont les comptes gérés de l'organisation.** La règle de validation, le circuit, le tableau de bord et le journal portent sur les comptes gérés (un compte par page ou par marque) ; les comptes personnels des membres n'y sont pas soumis. L'Entreprise réutilise donc l'espace de l'organisation de l'Agence (« Mes clients », « À traiter », « Planning », « Suivi », « Résultats », « Équipe ») avec des plafonds différents : **3 utilisateurs et 5 comptes gérés (pages)**. Le plafond de 5 pages est donc, dans la tranche 1, le plafond de comptes gérés ; la tranche 4 précisera le décompte des pages LinkedIn d'un même compte géré.
+- La réponse proposée à la question 5 (« seulement ses pages, sans clients ») se traduit ainsi : mêmes écrans que l'Agence, libellés à adapter (« clients » → « pages ») dans une tranche de vocabulaire, à ajouter avant l'ouverture de la vente.
+- Le fichier `lib/gating.js` est gelé : un utilisateur Entreprise qui épuise ses minutes de média peut se voir proposer l'offre Agence (300 minutes). Sans gravité tant que l'offre est attribuée à la main ; à corriger avec le gel avant la vente en ligne.

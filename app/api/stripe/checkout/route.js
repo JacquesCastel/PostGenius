@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getUserId } from "@/lib/session";
 import { isAgencyCollaborator } from "@/lib/agency";
 import { stripe, stripeConfigured, priceIdFor, appUrl } from "@/lib/stripe";
-import { isPlanId, changeKind } from "@/lib/plans";
+import { isPublicPlanId, changeKind } from "@/lib/plans";
 import { planFromPriceId } from "@/lib/stripe";
 import { LIVE_STATUSES, applyUpgrade, applyDowngrade, cancelScheduledChange } from "@/lib/subscriptionChange";
 import { syncSubscription } from "@/lib/billingSync";
@@ -20,7 +20,7 @@ export async function POST(req) {
   if (await isAgencyCollaborator(userId)) return NextResponse.json({ error: "L'abonnement est géré par le propriétaire de l'agence." }, { status: 403 });
 
   const { plan, interval = "month" } = await req.json();
-  if (!isPlanId(plan)) return NextResponse.json({ error: "Offre inconnue." }, { status: 400 });
+  if (!isPublicPlanId(plan)) return NextResponse.json({ error: "Offre inconnue." }, { status: 400 });
 
   const price = priceIdFor(plan, interval);
   if (!price) return NextResponse.json({ error: "Tarif indisponible pour cette offre." }, { status: 400 });

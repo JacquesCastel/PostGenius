@@ -1,3 +1,4 @@
+import { isAgencyPlan } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUserId } from "@/lib/session";
@@ -19,13 +20,13 @@ export async function GET(req) {
     prisma.draft.count({ where: { userId, createdAt: { gte: monthStart } } }),
     prisma.usageEvent.aggregate({ where: { userId, kind: "image", createdAt: { gte: monthStart } }, _sum: { images: true } }),
     prisma.knowledgeSource.count({ where: { userId } }),
-    user.plan === "agence" ? prisma.user.count({ where: { agency: { members: { some: { userId } } } } }) : Promise.resolve(null),
+    isAgencyPlan(user.plan) ? prisma.user.count({ where: { agency: { members: { some: { userId } } } } }) : Promise.resolve(null),
   ]);
 
   return NextResponse.json({
     posts: { used: posts, limit: postsLimit(user) }, // limit nul = illimité
     images: { used: images._sum.images ?? 0, limit: imagesLimit(user) },
-    sources: { used: sources, limit: knowledgeLimit(user), perClient: planOf(user).id === "agence" },
+    sources: { used: sources, limit: knowledgeLimit(user), perClient: isAgencyPlan(planOf(user).id) },
     clients,
     resetAt: nextReset,
   });
