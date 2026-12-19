@@ -5,7 +5,7 @@
 ## 0. Mise en ligne
 - [ ] Sur le serveur : `cd /opt/postgenius && git pull`, `npx prisma db push` (sans `--accept-data-loss`), puis `./deploy.sh`.
 - [ ] Le contrôle `test-and-build` de GitHub est vert sur la dernière fusion (je ne l'ai jamais vérifié).
-- [ ] `node scripts/demo-gel-check.mjs` affiche « Gel respecté : 30 fichiers conformes aux empreintes publiées. »
+- [ ] `node scripts/demo-gel-check.mjs` affiche « Gel respecté : 31 fichiers conformes aux empreintes publiées. »
 
 ## 1. Prix Stripe (une seule fois, avant tout paiement)
 - [ ] Dans Stripe, créer six prix récurrents en euros : forfait 149 €/mois et 1 341 €/an, auteur 49 €/mois et 441 €/an, validateur ou lecteur 15 €/mois et 135 €/an.

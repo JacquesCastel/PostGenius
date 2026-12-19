@@ -585,3 +585,42 @@ test("paquet B : validation par une personne extérieure, lien privé", async ()
   const p = src("app/app/page.js");
   for (const id of ["external-reviewers", "wf-external-pick", "external-add"]) assert.ok(p.includes(`data-testid="${id}"`), id);
 });
+
+test("Connaissance : droits d'usage des sources (levée du gel validée par Jacques le 19 décembre 2026)", async () => {
+  const a = await import("../lib/knowledgeAudience.js").catch(() => null);
+  // Le module touche la base : on teste la logique pure par lecture du code si l'import échoue (module @prisma/client absent de l'environnement)
+  const text = src("lib/knowledgeAudience.js");
+  assert.match(text, /owner" \|\| role === "admin"\) return \["all", "authors", "admins"\]/);
+  assert.match(text, /editor" \|\| role === "member"\) return \["all", "authors"\]/);
+  assert.match(text, /return \["all"\];/);
+  if (a) {
+    assert.deepEqual(a.audiencesForRole("reader"), ["all"]);
+    assert.deepEqual(a.audiencesForRole("validator"), ["all"]);
+    assert.deepEqual(a.audiencesForRole("editor"), ["all", "authors"]);
+    assert.deepEqual(a.audiencesForRole("admin"), ["all", "authors", "admins"]);
+    assert.equal(a.canManageAudience("editor"), false);
+    assert.equal(a.canManageAudience("owner"), true);
+  }
+  // Sélection : sans droits transmis, comportement historique ; avec, filtre sur l'audience
+  const k = src("lib/knowledge.js");
+  assert.match(k, /export function sourceScope\(contextId = null, momentId = null, audiences = null\)/);
+  assert.match(k, /Array\.isArray\(audiences\) \? \{ AND: \[scope, \{ audience: \{ in: audiences \} \}\] \} : scope/);
+  assert.match(k, /sourceScope\(contextId, momentId, audiences\)/);
+  // Chemins interactifs : droits de la personne connectée ; chemins automatiques : sources ouvertes à toute l'équipe seulement
+  for (const f of ["app/api/generate/route.js", "app/api/figures/route.js", "app/api/knowledge/suggest/route.js", "app/api/generate/context/route.js"]) assert.match(src(f), /audiencesForRequest\(req\)/, f);
+  for (const f of ["lib/campaign.js", "lib/advisorRoute.js", "lib/datalakeBlock.js", "lib/datalakeEngine.js", "lib/languageStore.js"]) assert.match(src(f), /AUTOMATIC_AUDIENCES/, f);
+  // Routes de gestion des sources : on ne lit, modifie, supprime ni relit que ce à quoi on a droit
+  assert.match(src("app/api/knowledge/route.js"), /audience: \{ in: audiences \}/);
+  assert.match(src("app/api/knowledge/[id]/route.js"), /audience: \{ in: audiences \}/);
+  assert.match(src("app/api/knowledge/[id]/reanalyze/route.js"), /audience: \{ in: audiences \}/);
+  assert.match(src("app/api/knowledge/route.js"), /addedById: actor\.userId/);
+  const org = src("app/api/agency/knowledge/route.js");
+  assert.match(org, /canManageAudience\(auth\.role\)/);
+  assert.match(org, /kind: "knowledge_audience_changed"/);
+  assert.match(src("lib/auditKinds.js"), /knowledge_audience_changed/);
+  const prisma = src("prisma/schema.prisma");
+  assert.ok(prisma.includes('audience  String   @default("all")') && prisma.includes("addedById String?"));
+  const p = src("app/app/page.js");
+  for (const id of ["org-knowledge", "knowledge-table", "knowledge-audience", "knowledge-account"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+  assert.ok(p.includes('{ id: "org-knowledge", label: "Connaissance"'));
+});

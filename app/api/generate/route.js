@@ -12,6 +12,7 @@ import { normalizeLanguage, languageInstruction, systemPromptFor } from "@/lib/l
 import { normalizeMood, moodInstruction } from "@/lib/moods";
 import { styleExamplesFor } from "@/lib/styleCorpus";
 import { knowledgeFor } from "@/lib/knowledge";
+import { audiencesForRequest } from "@/lib/knowledgeAudience";
 import { usedSources } from "@/lib/knowledgeText";
 import { numberBase } from "@/lib/figureCheck";
 import { cleanSource, sourceBlock } from "@/lib/generationSource";
@@ -258,7 +259,7 @@ export async function POST(req) {
   const remarks = userId ? await getRemarks(userId) : [];
   // Base de connaissances : sources les plus proches du sujet (jamais bloquant)
   const topic = [theme, source?.title, params.inspiration?.title, params.refine?.text?.slice(0, 400)].filter(Boolean).join(" ");
-  const knowledge = await knowledgeFor(userId, topic, ctx?.id ?? null, { sourceIds: Array.isArray(params.sourceIds) ? params.sourceIds : null, momentId: moment?.id ?? null });
+  const knowledge = await knowledgeFor(userId, topic, ctx?.id ?? null, { sourceIds: Array.isArray(params.sourceIds) ? params.sourceIds : null, momentId: moment?.id ?? null, audiences: await audiencesForRequest(req) });
   knowledge.block += momentBlock(moment);
   // Éléments de langage validés pour cette entreprise : transmis avec les connaissances, dans le même bloc de prompt
   knowledge.block += languageBlock(await elementsFor(userId, ctx?.id ?? null));

@@ -6,7 +6,7 @@ const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const page = src("app/app/page.js");
 // L'écran « Résultats » seul : le panneau du coach (juste après) a son propre réglage de partage, qui écrit.
 const screenStart = page.indexOf("function OrgResults()");
-const screen = page.slice(screenStart, Math.min(...["function OrgCoachPanel()", "// Journal d'audit de l'organisation"].map((m) => page.indexOf(m, screenStart)).filter((i) => i > 0)));
+const screen = page.slice(screenStart, Math.min(...["function OrgKnowledgePanel()", "function OrgCoachPanel()", "// Journal d'audit de l'organisation"].map((m) => page.indexOf(m, screenStart)).filter((i) => i > 0)));
 
 test("écran « Résultats » : branché sur la route, réservé par le droit, et déclaré comme vue de l'agence", () => {
   assert.match(screen, /\/api\/agency\/dashboard-org\?/);
@@ -15,8 +15,8 @@ test("écran « Résultats » : branché sur la route, réservé par le droit, e
   assert.match(page, /user\.agencyResults \? \[\{ id: "results", label: "Résultats"/);
   assert.match(src("app/api/auth/me/route.js"), /agencyResults: Boolean\(membership && can\(membership\.role, "dashboard\.read"\)\)/);
   // la vue est autorisée dans le menu de l'agence et refusée en vue client
-  assert.match(page, /"followup", "results", "team", "org-coach", "org-roles", "org-security", "org-audit", "billing"/);
-  assert.match(page, /\["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"\]/);
+  assert.match(page, /"followup", "results", "team", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit", "billing"/);
+  assert.match(page, /\["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"\]/);
 });
 
 test("écran : pas de tendance sans 8 posts mesurés, pas de zéro à la place d'une absence de mesure", () => {
@@ -38,5 +38,5 @@ test("écran : aucune écriture, aucune donnée personnelle hors de la route", (
 });
 
 test("la vue « results » est rendue par l'espace de l'agence", () => {
-  assert.match(page, /\["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"\]\.includes\(view\) \? \(/);
+  assert.match(page, /\["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"\]\.includes\(view\) \? \(/);
 });

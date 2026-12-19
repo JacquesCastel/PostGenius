@@ -7,6 +7,7 @@ import { cleanText, sourceView } from "@/lib/knowledgeText";
 import { knowledgeLimit, planOf, upgradeTarget } from "@/lib/plans";
 import { resolveSourceTargets } from "@/lib/contexts";
 import { resolveMomentScope } from "@/lib/moments";
+import { audiencesForRequest, actorForRequest } from "@/lib/knowledgeAudience";
 
 // Base de connaissances du client : liste (GET) et ajout d'une note ou d'un lien (POST).
 // Chaque ajout est analysé par l'IA (titre, résumé, faits vérifiés dans la source).
@@ -16,9 +17,10 @@ const MIN_NOTE = 80;
 export async function GET(req) {
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Non connecté." }, { status: 401 });
+  const audiences = await audiencesForRequest(req); // organisation : seules les sources auxquelles la personne a droit
   const [sources, user] = await Promise.all([
     prisma.knowledgeSource.findMany({
-      where: { userId },
+      where: { userId, ...(audiences ? { audience: { in: audiences } } : {}) },
       orderBy: { createdAt: "desc" },
       select: { id: true, kind: true, title: true, origin: true, summary: true, facts: true, insights: true, pinned: true, charCount: true, createdAt: true, contextId: true, shared: true, momentId: true, links: { select: { contextKey: true } } },
     }),
@@ -48,7 +50,11 @@ export async function POST(req) {
     } else {
       return NextResponse.json({ error: "Type de source inconnu." }, { status: 400 });
     }
-    return NextResponse.json(await createKnowledgeSource(userId, { kind, origin, title, text, ...scope }, quota));
+    const created = await createKnowledgeSource(userId, { kind, origin, title, text, ...scope }, quota);
+    // Trace de la personne qui l'a ajoutée (colonne « Ajoutée par » de l'écran Connaissance de l'organisation)
+    const actor = await actorForRequest(req);
+    if (actor?.role && created?.source?.id) await prisma.knowledgeSource.update({ where: { id: created.source.id }, data: { addedById: actor.userId } }).catch(() => {});
+    return NextResponse.json(created);
   } catch (e) {
     const status = e instanceof KnowledgeError ? e.status : 400;
     return NextResponse.json({ error: e.message, ...(e.code ? { code: e.code } : {}), ...(e.extra ?? {}) }, { status });

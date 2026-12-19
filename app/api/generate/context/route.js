@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getEffectiveUserId as getUserId } from "@/lib/session";
 import { generationContext } from "@/lib/generationContext";
 import { getMomentFor } from "@/lib/moments";
+import { audiencesForRequest } from "@/lib/knowledgeAudience";
 
 // Contexte que le copilote utilisera pour le sujet saisi (lecture seule, aucun appel IA).
 export async function POST(req) {
@@ -12,7 +13,7 @@ export async function POST(req) {
   try {
     // Un temps fort impose sa thématique et ajoute ses sources
     const moment = typeof body.momentId === "string" ? await getMomentFor(userId, body.momentId) : null;
-    return NextResponse.json(await generationContext(userId, topic, moment ? moment.contextId : typeof body.contextId === "string" ? body.contextId : null, moment?.id ?? null));
+    return NextResponse.json(await generationContext(userId, topic, moment ? moment.contextId : typeof body.contextId === "string" ? body.contextId : null, moment?.id ?? null, await audiencesForRequest(req)));
   } catch (e) {
     console.error("[contexte] lecture impossible :", e.message);
     return NextResponse.json({ error: "Contexte indisponible." }, { status: 500 });

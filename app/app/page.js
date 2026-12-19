@@ -15895,7 +15895,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -16450,6 +16450,68 @@ function OrgResults() {
 }
 
 // « Ce qui marche chez vous » (maquette 12) : le coach de l'organisation, sur toutes les pages, sur une page ou sur une voix.
+// Connaissance de l'organisation : les sources de toutes les pages et voix, qui les a ajoutées, et qui a le droit de les utiliser pour rédiger.
+function OrgKnowledgePanel() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [account, setAccount] = useState("");
+  const [busy, setBusy] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/agency/knowledge").then(async (r) => ({ ok: r.ok, d: await readJson(r) })).then(({ ok, d: x }) => { if (!live) return; if (!ok) setErr(x.error || "Erreur"); else setD(x); }).catch(() => live && setErr("Impossible de charger les sources."));
+    return () => { live = false; };
+  }, []);
+  const setAudience = async (id, audience) => {
+    setBusy(id);
+    try {
+      const r = await fetch("/api/agency/knowledge", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, audience }) });
+      const x = await readJson(r);
+      if (!r.ok) throw new Error(x.error || "Erreur");
+      setD((cur) => ({ ...cur, sources: cur.sources.map((s2) => (s2.id === id ? { ...s2, audience } : s2)) }));
+    } catch (e) { setErr(e.message); } finally { setBusy(null); }
+  };
+  if (err) return <p className="text-sm text-red-600" data-testid="org-knowledge-error">{err}</p>;
+  if (!d) return <p className="text-sm text-gray-400">Chargement…</p>;
+  const label = (id) => d.accounts.find((a) => a.id === id)?.label ?? "—";
+  const kindOf = (id) => (d.accounts.find((a) => a.id === id)?.kind === "voice" ? "Voix" : "Page");
+  const rows = d.sources.filter((s2) => !account || s2.account === account);
+  return (
+    <div className="space-y-4" data-testid="org-knowledge">
+      <div className="flex items-center gap-2 flex-wrap text-sm">
+        <label className="flex items-center gap-1.5 text-gray-600">Afficher
+          <select value={account} onChange={(e) => setAccount(e.target.value)} data-testid="knowledge-account" className="border border-gray-200 rounded-lg px-2 py-1">
+            <option value="">Toutes les pages et voix</option>
+            {d.accounts.map((a) => <option key={a.id} value={a.id}>{a.kind === "voice" ? "Voix" : "Page"} · {a.label}</option>)}
+          </select>
+        </label>
+        <span className="text-xs text-gray-400">{rows.length} source{rows.length > 1 ? "s" : ""}</span>
+      </div>
+      {rows.length === 0 ? <p className="text-sm text-gray-500">Aucune source pour le moment. Elles s&apos;ajoutent depuis « Mes connaissances », page par page.</p> : (
+        <div className="overflow-x-auto bg-white border border-gray-100 rounded-2xl shadow-sm">
+          <table className="w-full text-sm" data-testid="knowledge-table">
+            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-100"><th className="p-3 font-medium">Source</th><th className="p-3 font-medium">Page ou voix</th><th className="p-3 font-medium">Ajoutée par</th><th className="p-3 font-medium">Qui peut l&apos;utiliser</th></tr></thead>
+            <tbody>
+              {rows.map((s2) => (
+                <tr key={s2.id} className="border-b border-gray-50 last:border-0" data-testid="knowledge-row">
+                  <td className="p-3 min-w-0"><p className="font-medium text-gray-800 truncate max-w-xs">{s2.title}</p><p className="text-xs text-gray-400">{s2.kind === "link" ? "Lien" : "Note"} · {new Date(s2.createdAt).toLocaleDateString("fr-FR")}{s2.shared ? " · partagée entre thématiques" : ""}</p></td>
+                  <td className="p-3 text-gray-600">{kindOf(s2.account)} · {label(s2.account)}</td>
+                  <td className="p-3 text-gray-600">{s2.addedBy ?? "—"}</td>
+                  <td className="p-3">
+                    <select value={s2.audience} disabled={busy === s2.id} onChange={(e) => setAudience(s2.id, e.target.value)} aria-label={`Qui peut utiliser « ${s2.title} »`} data-testid="knowledge-audience" className="border border-gray-200 rounded-lg px-2 py-1 text-xs">
+                      {Object.entries(d.audiences).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-gray-400">Une source réservée n&apos;est ni affichée, ni utilisée, ni citée pour une personne qui n&apos;y a pas droit. Les rédactions automatiques (campagnes, propositions d&apos;éléments de langage) n&apos;utilisent que les sources ouvertes à toute l&apos;équipe.</p>
+    </div>
+  );
+}
+
 function OrgCoachPanel() {
   const [scope, setScope] = useState("pages");
   const [mode, setMode] = useState("pages"); // pages | page | voice
@@ -17232,6 +17294,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : section === "followup" ? V("Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.", "Toutes vos pages d'un coup d'œil : celles qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.")
                 : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
                 : section === "planning" ? V("Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type.", "Tous les posts de vos pages sur un calendrier : filtrez par page, équipier, statut ou type.")
+                : section === "org-knowledge" ? "Les sources que lit l'IA pour rédiger, et qui a le droit de les utiliser. Une source réservée n'est jamais proposée à une personne sans droit."
                 : section === "org-coach" ? "Le coach lit les résultats mesurés de vos posts et compare chaque groupe à votre propre médiane."
                 : section === "org-roles" ? "Quels rôles existent dans l'organisation, et ce que chacun peut faire."
                 : section === "org-security" ? "Ces réglages s'appliquent à toutes les personnes de l'organisation."
@@ -17254,6 +17317,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "results" && <OrgResults />}
         {section === "team" && <TeamPanel showToast={showToast} part={ORG_PAGES_VOCAB ? "members" : "all"} />}
         {section === "org-coach" && <OrgCoachPanel />}
+        {section === "org-knowledge" && <OrgKnowledgePanel />}
         {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
@@ -17267,7 +17331,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "org-coach" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
+        {section === "team" || section === "org-coach" || section === "org-knowledge" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -21644,9 +21708,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-coach", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -23735,6 +23799,7 @@ export default function Home() {
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
         ...(user.agencyResults ? [{ id: "results", label: "Résultats", icon: BarChart3 }] : []),
+        ...(user.agencyResults && user.plan === "entreprise" ? [{ id: "org-knowledge", label: "Connaissance", icon: Database }] : []),
         ...((user.agencyResults || user.agencyCoachShared) && user.plan === "entreprise" ? [{ id: "org-coach", label: "Ce qui marche", icon: Compass }] : []),
         ...(user.plan === "entreprise"
           ? [
@@ -23853,6 +23918,7 @@ export default function Home() {
     results: "Résultats de l'organisation",
     team: user?.plan === "entreprise" ? "Membres et rôles" : "Équipe de l'agence",
     "org-coach": "Ce qui marche",
+    "org-knowledge": "Connaissance",
     "org-roles": "Types d'utilisateurs",
     "org-security": "Sécurité",
     "org-audit": "Journal d'audit",
@@ -26468,7 +26534,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-roles", "org-security", "org-audit"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           canBypass={Boolean(user.agencyResults)}
