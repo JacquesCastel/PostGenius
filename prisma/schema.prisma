@@ -221,6 +221,9 @@ model Agency {
   // Règle « aucun post ne part sans validation » : si vrai, un post des clients ou des membres de cette organisation ne peut être programmé ni publié
   // sans la validation d'une personne habilitée (lib/internalReview.js). Désactivée par défaut : les agences existantes ne changent pas.
   requireInternalReview Boolean @default(false)
+  // Circuit de validation configurable : { steps: [{ id, name, role, userIds, mode, condition, remindAfterHours?, escalateAfterHours? }] } (lib/reviewWorkflowCore.js).
+  // Nul = validation simple en une étape. Ne s'applique que si requireInternalReview est vrai.
+  reviewWorkflow Json?
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,
@@ -638,6 +641,8 @@ model Draft {
   reviewedAt       DateTime?
   reviewNote       String?
   reviewedTextHash String?
+  // Avancement dans le circuit : { approvals: [{ step, by, at, hash }], waitingSince, reminded, escalated }. Les approbations ne valent que pour le texte courant.
+  reviewFlow       Json?
 
   // Sondage LinkedIn joint au post : JSON { question, options, duration } (voir lib/postExtras.js). Remplace toute image ou vidéo.
   poll String?

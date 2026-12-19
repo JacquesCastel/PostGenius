@@ -12,7 +12,7 @@ export async function POST(req, { params }) {
   const { id } = await params;
   const { network } = await req.json().catch(() => ({}));
   if (!NETWORK_IDS.includes(network)) return NextResponse.json({ error: "Réseau inconnu." }, { status: 400 });
-  const draft = await prisma.draft.findFirst({ where: { id, userId }, select: { id: true, userId: true, text: true, imageUrl: true, reviewState: true, reviewedTextHash: true, clientApprovedAt: true } });
+  const draft = await prisma.draft.findFirst({ where: { id, userId }, select: { id: true, userId: true, text: true, imageUrl: true, mentions: true, reviewState: true, reviewedTextHash: true, reviewFlow: true, clientApprovedAt: true } });
   const np = draft && (await prisma.networkPost.findFirst({ where: { draftId: id, userId, network } }));
   if (!np) return NextResponse.json({ error: "Aucune version prévue pour ce réseau." }, { status: 404 });
   const blocked = await publicationBlocked(draft);

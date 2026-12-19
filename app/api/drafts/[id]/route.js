@@ -10,8 +10,8 @@ import { cleanPoll, cleanSlides } from "@/lib/postExtras";
 import { recordRecoDraftDeletion } from "@/lib/editorial/recoTrace";
 import { userOwnsTarget } from "@/lib/targetOwnership";
 import { publishNetworkPostsForDraft } from "@/lib/networkPublish";
-import { reviewRequiredFor, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
-import { isValidated, resetFields } from "@/lib/internalReviewCore";
+import { reviewRuleFor, resetFieldsDb, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
+import { isValidated } from "@/lib/internalReviewCore";
 
 // PATCH : modifier texte/statut — DELETE : supprimer
 // La clause where inclut toujours userId : un client ne touche que SES brouillons.
@@ -54,15 +54,16 @@ export async function PATCH(req, { params }) {
 
   // Validation interne : avec la règle active, un post non validé ne peut pas être programmé ; modifier un post validé annule sa validation
   let reviewData = {};
-  if ((status === "programmé" || text !== undefined) && (await reviewRequiredFor(userId))) {
-    const current = await prisma.draft.findFirst({ where: { id, userId }, select: { text: true, status: true, reviewState: true, reviewedTextHash: true, clientApprovedAt: true } });
+  const rule = status === "programmé" || text !== undefined ? await reviewRuleFor(userId) : null;
+  if (rule?.required) {
+    const current = await prisma.draft.findFirst({ where: { id, userId }, select: { text: true, status: true, mentions: true, reviewState: true, reviewedTextHash: true, reviewFlow: true, clientApprovedAt: true } });
     if (current) {
       const newText = text !== undefined ? text : current.text;
-      if (status === "programmé" && !isValidated({ ...current, text: newText })) {
+      if (status === "programmé" && !isValidated({ ...current, text: newText }, rule.workflow)) {
         return NextResponse.json({ error: REVIEW_REQUIRED_MESSAGE, code: "review_required" }, { status: 403 });
       }
       if (text !== undefined && text !== current.text) {
-        reviewData = { ...resetFields(), ...(current.status === "programmé" && status === undefined ? { status: "à valider" } : {}) };
+        reviewData = { ...resetFieldsDb(), ...(current.status === "programmé" && status === undefined ? { status: "à valider" } : {}) };
       }
     }
   }

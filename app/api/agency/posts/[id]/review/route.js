@@ -5,11 +5,12 @@ import { can } from "@/lib/orgRoles";
 import { recordAudit } from "@/lib/audit";
 import { notifyAgency, clientLabel } from "@/lib/agencyNotify";
 import { approvalFields, changesFields, REVIEW_NOTE_MAX } from "@/lib/internalReviewCore";
-import { reviewRequiredFor } from "@/lib/internalReview";
+import { reviewRuleFor, clearFlowDb } from "@/lib/internalReview";
+import { evaluate, canApproveStep, addApproval, validApprovals } from "@/lib/reviewWorkflowCore";
 
-// POST { decision: "approve" | "changes", comment? } : une personne habilitée valide un post « à valider » ou demande une modification.
-// Qui peut : propriétaire, administrateur, validateur. Tant que la règle « aucun post sans validation » est désactivée, un éditeur peut aussi valider
-// (comportement historique des agences). Une demande de modification exige un commentaire.
+// POST { decision: "approve" | "changes", comment? } : une personne habilitée valide un post « à valider » (ou l'étape en cours de son circuit)
+// ou demande une modification. Qui peut : propriétaire, administrateur, validateur, selon l'étape. Tant que la règle « aucun post sans validation »
+// est désactivée, un éditeur peut aussi valider (comportement historique des agences). Une demande de modification exige un commentaire.
 export async function POST(req, { params }) {
   const auth = await requireAgency(req);
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -23,27 +24,66 @@ export async function POST(req, { params }) {
 
   const draft = await prisma.draft.findFirst({
     where: { id, user: clientScope(auth) },
-    select: { id: true, status: true, postId: true, text: true, userId: true, user: { select: { id: true, name: true, companyName: true } } },
+    select: { id: true, status: true, postId: true, text: true, mentions: true, userId: true, reviewFlow: true, user: { select: { id: true, name: true, companyName: true } } },
   });
   if (!draft) return NextResponse.json({ error: "Post introuvable" }, { status: 404 });
   if (draft.status === "publié" || draft.postId) return NextResponse.json({ error: "Ce post est déjà publié" }, { status: 409 });
   if (draft.status !== "à valider") return NextResponse.json({ error: "Ce post n'est pas en attente de validation." }, { status: 409 });
 
-  const required = await reviewRequiredFor(draft.userId);
-  const allowed = can(auth.role, "posts.review") || (!required && can(auth.role, "posts.write"));
-  if (!allowed) return NextResponse.json({ error: "Votre rôle ne permet pas de valider un post.", code: "review_forbidden" }, { status: 403 });
-
+  const rule = await reviewRuleFor(draft.userId);
+  const actor = { userId: auth.userId, role: auth.role };
+  const label = clientLabel(draft.user);
   const now = new Date();
-  const data = decision === "approve"
-    ? { ...approvalFields(draft, auth.userId, now), status: "programmé", publishError: null, clientFeedback: null, clientFeedbackAt: null }
-    : { ...changesFields(comment, auth.userId, now) };
-  const updated = await prisma.draft.update({ where: { id }, data, select: { id: true, status: true, reviewState: true, reviewedAt: true } });
+  const circuit = rule.required && rule.workflow; // circuit à étapes, sinon validation simple
 
-  void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: decision === "approve" ? "post_validated" : "post_changes_requested", targetType: "post", targetId: id, meta: { client: draft.user.id, ...(comment ? { comment: comment.slice(0, 300) } : {}) } });
-  void notifyAgency({
-    agencyId: auth.agencyId, clientId: draft.user.id, kind: decision === "approve" ? "review_approved" : "review_changes", view: "queue",
-    title: decision === "approve" ? `Post validé pour ${clientLabel(draft.user)}` : `Modification demandée pour ${clientLabel(draft.user)}`,
-    body: comment ? comment.slice(0, 200) : null,
-  });
-  return NextResponse.json({ draft: updated });
+  // --- Demande de modification : possible pour qui peut valider l'étape en cours ; elle annule les approbations déjà données
+  if (decision === "changes") {
+    const ev = circuit ? evaluate(rule.workflow, draft) : null;
+    const allowed = circuit
+      ? ev.current && canApproveStep(ev.current.step, actor, [])
+      : can(auth.role, "posts.review") || (!rule.required && can(auth.role, "posts.write"));
+    if (!allowed) return NextResponse.json({ error: "Votre rôle ne permet pas de demander une modification sur ce post.", code: "review_forbidden" }, { status: 403 });
+    const updated = await prisma.draft.update({ where: { id }, data: { ...changesFields(comment, auth.userId, now), reviewFlow: clearFlowDb() }, select: { id: true, status: true, reviewState: true } });
+    void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "post_changes_requested", targetType: "post", targetId: id, meta: { client: draft.user.id, comment: comment.slice(0, 300), ...(ev?.current ? { step: ev.current.step.name } : {}) } });
+    void notifyAgency({ agencyId: auth.agencyId, clientId: draft.user.id, kind: "review_changes", view: "queue", title: `Modification demandée pour ${label}`, body: comment.slice(0, 200) });
+    return NextResponse.json({ draft: updated });
+  }
+
+  // --- Validation
+  if (!circuit) {
+    const allowed = can(auth.role, "posts.review") || (!rule.required && can(auth.role, "posts.write"));
+    if (!allowed) return NextResponse.json({ error: "Votre rôle ne permet pas de valider un post.", code: "review_forbidden" }, { status: 403 });
+    const updated = await prisma.draft.update({ where: { id }, data: { ...approvalFields(draft, auth.userId, now), status: "programmé", publishError: null, clientFeedback: null, clientFeedbackAt: null }, select: { id: true, status: true, reviewState: true, reviewedAt: true } });
+    void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "post_validated", targetType: "post", targetId: id, meta: { client: draft.user.id } });
+    void notifyAgency({ agencyId: auth.agencyId, clientId: draft.user.id, kind: "review_approved", view: "queue", title: `Post validé pour ${label}`, body: null });
+    return NextResponse.json({ draft: updated });
+  }
+
+  const ev = evaluate(rule.workflow, draft);
+  if (ev.complete) return NextResponse.json({ error: "Toutes les étapes sont déjà validées." }, { status: 409 });
+  const step = ev.current.step;
+  if (!canApproveStep(step, actor, validApprovals(draft))) {
+    return NextResponse.json({ error: `Vous ne pouvez pas valider l'étape « ${step.name} »${validApprovals(draft).some((a) => a.step === step.id && a.by === auth.userId) ? " : vous l'avez déjà validée" : ""}.`, code: "review_forbidden" }, { status: 403 });
+  }
+  const flow = addApproval(draft, step, auth.userId, now);
+  const after = evaluate(rule.workflow, { ...draft, reviewFlow: flow });
+  const data = after.complete
+    ? { reviewFlow: flow, ...approvalFields(draft, auth.userId, now), status: "programmé", publishError: null, clientFeedback: null, clientFeedbackAt: null }
+    : { reviewFlow: flow, reviewState: null, reviewNote: null }; // étape suivante : le post reste « à valider »
+  const updated = await prisma.draft.update({ where: { id }, data, select: { id: true, status: true, reviewState: true, reviewedAt: true } });
+  void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "post_validated", targetType: "post", targetId: id, meta: { client: draft.user.id, step: step.name, complete: after.complete } });
+  if (after.complete) {
+    void notifyAgency({ agencyId: auth.agencyId, clientId: draft.user.id, kind: "review_approved", view: "queue", title: `Post validé pour ${label}`, body: `Toutes les étapes sont validées (${after.total}).` });
+  } else {
+    const next = after.current.step;
+    const to = next.userIds.length ? next.userIds : await reviewersOfStep(auth.agencyId, next);
+    void notifyAgency({ agencyId: auth.agencyId, clientId: draft.user.id, kind: "review_step", view: "queue", userIds: to, title: `Étape « ${next.name} » à valider pour ${label}`, body: `Étape ${after.index} sur ${after.total}.` });
+  }
+  return NextResponse.json({ draft: updated, progress: { index: after.index, total: after.total, complete: after.complete, current: after.current?.step.name ?? null } });
+}
+
+// Personnes qui peuvent valider une étape sans désignation : membres dont le rôle suffit
+async function reviewersOfStep(agencyId, step) {
+  const members = await prisma.agencyMember.findMany({ where: { agencyId }, select: { userId: true, role: true } });
+  return members.filter((m) => canApproveStep({ ...step, userIds: [] }, { userId: m.userId, role: m.role }, [])).map((m) => m.userId);
 }
