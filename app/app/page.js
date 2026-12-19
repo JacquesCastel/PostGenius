@@ -26,6 +26,8 @@ import { validateWritingProfile, voiceSummary } from "@/lib/writingProfile/index
 import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
+import { renewalAmount } from "@/lib/entrepriseRenewal";
+import { INCLUDED_SEATS, SEAT_PRICES } from "@/lib/entrepriseSeats";
 import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, ALL_PLAN_IDS, isAgencyPlan, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
@@ -9946,6 +9948,41 @@ function UsageCard() {
   );
 }
 
+// Facturation de l'organisation (offre Entreprise, maquette 07) : places utilisées, lecteurs et validateurs, montant du prochain renouvellement.
+function OrgBillingSummary({ user }) {
+  const [team, setTeam] = useState(null);
+  useEffect(() => { fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setTeam(d))).catch(() => {}); }, []);
+  if (!team) return null;
+  const interval = user?.subscriptionInterval === "year" ? "year" : "month";
+  const roles = team.members.map((m) => m.role);
+  const r = renewalAmount({ basePrice: PLANS.entreprise.price, roles, interval });
+  const readersValidators = team.members.filter((m) => m.role === "reader" || m.role === "validator").length;
+  const live = ["active", "trialing", "past_due"].includes(user?.subscriptionStatus || "");
+  const eur = (n) => `${n.toLocaleString("fr-FR")} € HT`;
+  return (
+    <section className="space-y-3" data-testid="org-billing">
+      <p className="text-sm text-gray-600">Abonnement Entreprise · facturation {interval === "year" ? "annuelle" : "mensuelle"}{live && user?.currentPeriodEnd ? ` · prochaine échéance le ${new Date(user.currentPeriodEnd).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}</p>
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5" data-testid="org-billing-seats">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Places</p>
+          <p className="text-3xl font-bold mt-1">{team.members.length + team.invites.length} / {team.max}</p>
+          <p className="text-xs text-gray-500 mt-1">{INCLUDED_SEATS} places incluses dans le forfait. {r.extra.author + r.extra.validator > 0 ? `En plus : ${r.extra.author} auteur${r.extra.author > 1 ? "s" : ""}, ${r.extra.validator} validateur${r.extra.validator > 1 ? "s" : ""} ou lecteur${r.extra.validator > 1 ? "s" : ""}.` : "Aucune place en plus pour l’instant."}</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5" data-testid="org-billing-readers">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Lecteurs et validateurs</p>
+          <p className="text-3xl font-bold mt-1">{readersValidators}</p>
+          <p className="text-xs text-gray-500 mt-1">Les {INCLUDED_SEATS} places incluses couvrent d’abord les auteurs. Au-delà : {SEAT_PRICES.validator} € HT par mois et par validateur ou lecteur, {SEAT_PRICES.author} € HT pour un auteur.</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5" data-testid="org-billing-renewal">
+          <p className="text-sm font-semibold text-[#1b2a4a]">Montant du prochain renouvellement</p>
+          <p className="text-3xl font-bold mt-1">{eur(r.amount)}</p>
+          <p className="text-xs text-gray-500 mt-1">{interval === "year" ? `Par an (9 mois sur 12), soit ${eur(r.monthly)} par mois de forfait et de places.` : "Par mois."} Estimation d’après les membres actuels ; la facture fait foi.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function BillingView({ user, showToast, focus = null }) {
   const [billingInterval, setBillingInterval] = useState(user?.subscriptionInterval === "year" ? "year" : "month");
   const [busy, setBusy] = useState(null); // id de l'action en cours
@@ -10068,6 +10105,8 @@ function BillingView({ user, showToast, focus = null }) {
           <a href="#billing-plans" className="font-semibold underline hover:no-underline shrink-0">Choisir mon offre</a>
         </div>
       )}
+
+      {currentPlan === "entreprise" && <OrgBillingSummary user={user} />}
 
       <UsageCard />
 
@@ -23420,7 +23459,7 @@ export default function Home() {
     events: "Événements",
     stats: v2Shell ? "Mes résultats" : "Statistiques",
     ...(v2Shell ? { copilot: "Mon copilote", leads: "Mes leads" } : { leads: "Mes leads" }),
-    billing: "Abonnement",
+    billing: user?.plan === "entreprise" ? "Facturation" : "Abonnement",
     profile: "Mon profil",
     themes: "Mes thématiques",
     "connections": "Connexions",
