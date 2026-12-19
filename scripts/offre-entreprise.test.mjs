@@ -298,3 +298,12 @@ test("accueil, bloc « Pour qui » : l'univers Entreprise suit l'ouverture de l'
   assert.match(a, /Quatre offres, Essentiel, Pro, Agence et Entreprise/);
   assert.match(a, /Trois offres, Essentiel, Pro et Agence, détaillées/, "texte d'avant conservé quand l'achat est fermé");
 });
+
+test("menu Organisation : l'offre Entreprise sépare membres, sécurité, journal et facturation", () => {
+  const p = src("app/app/page.js");
+  assert.match(p, /group: "Organisation"/);
+  for (const id of ["org-security", "org-audit"]) assert.ok(p.includes(`"${id}"`), id);
+  assert.match(p, /part=\{ORG_PAGES_VOCAB \? "members" : "all"\}/, "l'agence garde sa page unique");
+  assert.match(p, /<TeamPanel showToast=\{showToast\} part="security" \/>/);
+  assert.match(p, /label: "Facturation", icon: CreditCard, group: "Organisation"/);
+});

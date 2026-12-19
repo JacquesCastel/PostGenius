@@ -15781,7 +15781,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -16228,8 +16228,8 @@ function OrgResults() {
 
 // Journal d'audit de l'organisation : qui a fait quoi et quand. Filtres (type, auteur, post, période) et export CSV. Propriétaire et administrateurs.
 const AUDIT_FILTER_KINDS = [["", "Tous les événements"], ["post_created", "Post créé"], ["post_edited", "Texte modifié"], ["review_requested", "Validation demandée"], ["post_published", "Post publié"], ["post_validated", "Post validé"], ["post_changes_requested", "Modification demandée"], ["post_scheduled", "Post programmé"], ["post_deleted", "Post supprimé"], ["login", "Connexion"], ["member_added", "Membre ajouté"], ["member_removed", "Membre retiré"], ["role_changed", "Rôle modifié"], ["linkedin_connected", "LinkedIn connecté"], ["linkedin_disconnected", "LinkedIn déconnecté"], ["data_exported", "Export de données"]];
-function AuditPanel() {
-  const [open, setOpen] = useState(false);
+function AuditPanel({ defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [f, setF] = useState({ kind: "", actor: "", target: "", from: "", to: "" });
   const [events, setEvents] = useState(null);
   const [people, setPeople] = useState(null); // { columns, rows } : vue « par personne »
@@ -16302,9 +16302,10 @@ function AuditPanel() {
 }
 
 // Équipe de l'agence : les utilisateurs (1 à 5), les invitations en attente. Le propriétaire et les administrateurs invitent, retirent et changent les rôles.
-function TeamPanel({ showToast }) {
+// part : "all" (agence : tout sur une page), "members" (Organisation > Membres et rôles) ou "security" (Organisation > Sécurité).
+function TeamPanel({ showToast, part = "all" }) {
   const [data, setData] = useState(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(part !== "all");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sec, setSec] = useState(null); // politique de sécurité : { requireTwoFactor, canConfigure, twoFactorCount, memberCount }
@@ -16343,12 +16344,12 @@ function TeamPanel({ showToast }) {
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6" data-testid="agency-team">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
-        <span className="flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /><span className="font-semibold text-sm text-[#1b2a4a]">{data.plan === "entreprise" ? "Équipe de l’organisation" : "Équipe de l’agence"}</span><span className="text-xs text-gray-400" data-testid="team-count">{data.members.length} utilisateur{data.members.length > 1 ? "s" : ""} sur {data.max}</span></span>
+        <span className="flex items-center gap-2"><Users size={15} className="text-[#ff5a5f]" /><span className="font-semibold text-sm text-[#1b2a4a]">{part === "security" ? "Sécurité de l’organisation" : part === "members" ? "Membres et rôles" : data.plan === "entreprise" ? "Équipe de l’organisation" : "Équipe de l’agence"}</span><span className="text-xs text-gray-400" data-testid="team-count">{data.members.length} utilisateur{data.members.length > 1 ? "s" : ""} sur {data.max}</span></span>
         <ChevronRight size={15} className={`text-gray-400 transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-100 pt-3">
-          <ul className="divide-y divide-gray-100">
+          {part !== "security" && <ul className="divide-y divide-gray-100">
             {data.members.map((m) => (
               <li key={m.userId} className="py-2 flex items-center gap-3 text-sm" data-testid="team-member">
                 <div className="min-w-0 flex-1"><p className="font-medium text-[#1b2a4a] truncate">{m.name || m.email}{m.userId === data.me.userId && <span className="text-gray-400 font-normal"> (vous)</span>}</p><p className="text-xs text-gray-400 truncate">{m.email}</p></div>
@@ -16380,8 +16381,8 @@ function TeamPanel({ showToast }) {
                 )}
               </li>
             ))}
-          </ul>
-          {owner ? (
+          </ul>}
+          {part !== "security" && (owner ? (
             full ? (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="team-full">{data.plan === "entreprise" ? "Votre organisation" : "Votre agence"} compte {data.max} utilisateurs (invitations comprises). Pour en ajouter, <a href={`mailto:${data.contactEmail || "contact@vercea.app"}?subject=${encodeURIComponent(`Agence ${data.agency || ""} : plus de ${data.max} utilisateurs`)}&body=${encodeURIComponent(`Bonjour,\n\nL'agence ${data.agency || ""} souhaite ajouter des utilisateurs au-delà de ${data.max}.\n\nNombre d'utilisateurs souhaité :\n`)}`} className="font-semibold underline" data-testid="team-contact">contactez-nous</a>.</p>
             ) : (
@@ -16392,8 +16393,8 @@ function TeamPanel({ showToast }) {
             )
           ) : (
             <p className="text-xs text-gray-400">Seuls le propriétaire et les administrateurs de l&apos;agence invitent ou retirent des collaborateurs.</p>
-          )}
-          {sec && (
+          ))}
+          {sec && part !== "members" && (
             <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="security-rule">
               <input type="checkbox" className="mt-0.5" checked={sec.requireTwoFactor} disabled={!sec.canConfigure || busy} onChange={async (e) => {
                 const d = await call("/api/agency/security", "PATCH", { requireTwoFactor: e.target.checked }, (r) => (r.requireTwoFactor ? `Double authentification imposée${r.sessionsClosed ? ` : ${r.sessionsClosed} session${r.sessionsClosed > 1 ? "s" : ""} fermée${r.sessionsClosed > 1 ? "s" : ""}` : ""}` : "Double authentification non imposée"));
@@ -16402,7 +16403,7 @@ function TeamPanel({ showToast }) {
               <span><strong className="text-gray-800">Imposer la double authentification à toute l&apos;équipe.</strong> Un membre qui ne l&apos;a pas activée ne peut rien faire avant de l&apos;activer. {sec.twoFactorCount != null ? `Aujourd'hui : ${sec.twoFactorCount} membre${sec.twoFactorCount > 1 ? "s" : ""} sur ${sec.memberCount}.` : ""} {sec.canConfigure ? "Activez d'abord la vôtre (Connexions et compte)." : "Réglage réservé au propriétaire et aux administrateurs."}</span>
             </label>
           )}
-          {review && (
+          {review && part !== "security" && (
             <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="review-rule">
               <input type="checkbox" className="mt-0.5" checked={review.required} disabled={!review.canConfigure || busy} onChange={async (e) => {
                 const d = await call("/api/agency/review-settings", "PATCH", { required: e.target.checked }, e.target.checked ? "Règle activée : aucun post ne part sans validation" : "Règle désactivée");
@@ -16411,8 +16412,8 @@ function TeamPanel({ showToast }) {
               <span><strong className="text-gray-800">Aucun post ne part sans validation.</strong> Un post des clients ne peut être programmé ni publié qu&apos;après la validation du propriétaire, d&apos;un administrateur ou d&apos;un validateur. Modifier un post validé annule sa validation. {review.canConfigure ? "" : "Réglage réservé au propriétaire et aux administrateurs."}</span>
             </label>
           )}
-          {review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
-          <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>
+          {part !== "security" && review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
+          {part !== "security" && <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>}
         </div>
       )}
     </section>
@@ -16761,6 +16762,8 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : section === "followup" ? V("Tous vos clients d'un coup d'œil : ceux qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.", "Toutes vos pages d'un coup d'œil : celles qui demandent votre attention en premier, puis ce qui a été publié, validé et reste à traiter.")
                 : section === "results" ? "Ce que publient vos pages et vos voix, et ce que ça donne : chaque chiffre est donné avec son nombre de posts mesurés."
                 : section === "planning" ? V("Tous les posts de vos clients sur un calendrier : filtrez par client, équipier, statut ou type.", "Tous les posts de vos pages sur un calendrier : filtrez par page, équipier, statut ou type.")
+                : section === "org-security" ? "Ces réglages s'appliquent à toutes les personnes de l'organisation."
+                : section === "org-audit" ? "Qui a fait quoi, et quand. Visible des administrateurs."
                 : V("Les collaborateurs de l'agence et les clients qu'ils gèrent.", "Les utilisateurs de l'organisation et les pages qu'ils gèrent.")}
             </p>
           </div>
@@ -16777,8 +16780,9 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
 
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "results" && <OrgResults />}
-        {section === "team" && <TeamPanel showToast={showToast} />}
-        {section === "team" && <AuditPanel />}
+        {section === "team" && <TeamPanel showToast={showToast} part={ORG_PAGES_VOCAB ? "members" : "all"} />}
+        {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
+        {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
         {section === "team" && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
@@ -16789,7 +16793,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
+        {section === "team" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -21166,9 +21170,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -23257,11 +23261,18 @@ export default function Home() {
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
         ...(user.agencyResults ? [{ id: "results", label: "Résultats", icon: BarChart3 }] : []),
-        { id: "team", label: "Équipe", icon: UserRound },
+        ...(user.plan === "entreprise"
+          ? [
+              { id: "team", label: "Membres et rôles", icon: UserRound, group: "Organisation" },
+              { id: "org-security", label: "Sécurité", icon: ShieldCheck, group: "Organisation" },
+              { id: "org-audit", label: "Journal d'audit", icon: History, group: "Organisation" },
+              ...(agencyCollab ? [] : [{ id: "billing", label: "Facturation", icon: CreditCard, group: "Organisation" }]),
+            ]
+          : [{ id: "team", label: "Équipe", icon: UserRound }]),
         ...(agencyCollab
           ? []
           : [
-              { id: "billing", label: "Abonnement", icon: CreditCard, group: "Compte" },
+              ...(user.plan === "entreprise" ? [] : [{ id: "billing", label: "Abonnement", icon: CreditCard, group: "Compte" }]),
               { id: "brand-kit", label: "Charte de l'agence", icon: ImageIcon, group: "Compte" },
             ]),
         ...(user.isAdmin
@@ -23364,7 +23375,9 @@ export default function Home() {
     planning: "Planning de l'agence",
     followup: "Suivi et rapports",
     results: "Résultats de l'organisation",
-    team: "Équipe de l'agence",
+    team: user?.plan === "entreprise" ? "Membres et rôles" : "Équipe de l'agence",
+    "org-security": "Sécurité",
+    "org-audit": "Journal d'audit",
     admin: "Administration",
     content: "Contenu du site",
     tech: "Technique",
@@ -25977,7 +25990,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "results", "team", "planning"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-security", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           section={view}
