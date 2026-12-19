@@ -19,6 +19,8 @@ const ASSET_ROUTES = /^\/api\/(images|logos|backgrounds|media)\//;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const SUPPORT_EXIT = /^\/api\/(agency\/impersonate|auth\/logout)$/;
 
+const READONLY_ALLOWED = /^\/api\/(agency\/impersonate|auth\/logout)$/;
+
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
   // Page d'accueil du site : elle reste accessible à une personne connectée (qui retrouve son tableau de bord par le bouton de l'en-tête).
@@ -29,6 +31,16 @@ export async function middleware(req) {
     if (session?.unverified) {
       return NextResponse.json(
         { error: "Confirmez votre adresse e-mail pour continuer : un lien vous a été envoyé.", code: "email_unverified" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+  // Rôle lecteur ou validateur dans une organisation : lecture seule. Restent permis : se déconnecter, ouvrir ou quitter un client (lecture).
+  if (!SAFE_METHODS.has(req.method) && !READONLY_ALLOWED.test(pathname)) {
+    const session = await getSessionData(req);
+    if (session?.readOnly) {
+      return NextResponse.json(
+        { error: "Votre rôle dans l'organisation est en lecture seule : vous ne pouvez pas modifier.", code: "role_read_only" },
         { status: 403, headers: { "Cache-Control": "no-store" } }
       );
     }

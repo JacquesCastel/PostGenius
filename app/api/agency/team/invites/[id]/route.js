@@ -4,11 +4,12 @@ import { requireAgency } from "@/lib/agency";
 import { teamLinkExpiry, teamInviteView, sendTeamInviteEmail } from "@/lib/agencyTeam";
 import { inviteStatus } from "@/lib/invites";
 import { recordAudit } from "@/lib/audit";
+import { can } from "@/lib/orgRoles";
 
 async function own(req, params) {
   const auth = await requireAgency(req);
   if (auth.error) return { res: NextResponse.json({ error: auth.error }, { status: auth.status }) };
-  if (auth.role !== "owner") return { res: NextResponse.json({ error: "Réservé au propriétaire de l'agence." }, { status: 403 }) };
+  if (!can(auth.role, "members.manage")) return { res: NextResponse.json({ error: "Réservé au propriétaire et aux administrateurs de l'agence." }, { status: 403 }) };
   const { id } = await params;
   const invite = await prisma.agencyInvite.findFirst({ where: { id, agencyId: auth.agencyId } });
   if (!invite) return { res: NextResponse.json({ error: "Invitation introuvable." }, { status: 404 }) };

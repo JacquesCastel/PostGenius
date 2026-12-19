@@ -48,8 +48,8 @@ test("audit : le schéma est additif et les routes écrivent sans jamais bloquer
   }
 });
 
-test("audit : la lecture est réservée au propriétaire", () => {
+test("audit : la lecture est réservée aux droits « audit.read » (propriétaire, administrateur)", () => {
   const r = lire("app/api/agency/audit/route.js");
   assert.match(r, /requireAgency/);
-  assert.match(r, /auth\.role !== "owner"[\s\S]*403/);
+  assert.match(r, /!can\(auth\.role, "audit\.read"\)[\s\S]*403/);
 });
