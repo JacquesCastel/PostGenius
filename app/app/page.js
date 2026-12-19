@@ -16568,6 +16568,8 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
 function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pagesInfo, setPagesInfo] = useState(null); // « 3 pages sur 5 » (offre avec plafond de pages LinkedIn)
+  useEffect(() => { fetch("/api/agency/clients").then((r) => r.json()).then((d) => setPagesInfo(d.pages ?? null)).catch(() => {}); }, []);
   const [panelClient, setPanelClient] = useState(null); // client pour le panel brouillons
   const [reportClient, setReportClient] = useState(null); // client pour le rapport mensuel
   const [approvalClient, setApprovalClient] = useState(null); // client pour le lien de validation
@@ -16740,6 +16742,9 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : "Les collaborateurs de l'agence et les clients qu'ils gèrent."}
             </p>
           </div>
+          {section === "clients" && pagesInfo && (
+            <p className="text-xs text-gray-500" data-testid="pages-usage">{pagesInfo.used} page{pagesInfo.used > 1 ? "s" : ""} LinkedIn sur {pagesInfo.limit}</p>
+          )}
           {section === "clients" && canCreate && (
             <button onClick={openCreate}
               className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a] transition-colors">
@@ -21802,6 +21807,7 @@ export default function Home() {
       member_error: liMsg ? `Erreur (mentions de personnes) : ${liMsg}` : "Erreur LinkedIn (mentions de personnes) — consultez le terminal du serveur",
       stats_connected: "Statistiques du profil connectées ✓",
       refused: liMsg || "Vous avez refusé l'autorisation LinkedIn",
+      org_limit: liMsg || "Limite de pages LinkedIn atteinte pour votre offre.",
       org_refused: liMsg ? `Page entreprise refusée : ${liMsg}` : "Autorisation refusée pour la page entreprise",
       stats_refused: liMsg ? `Statistiques refusées : ${liMsg}` : "Autorisation refusée pour les statistiques du profil",
       stats_pending: "LinkedIn n'a pas encore autorisé l'accès aux statistiques du profil personnel — réessayez dans quelques instants.",
@@ -21816,7 +21822,7 @@ export default function Home() {
       setView("connections"); // au retour de LinkedIn, on voit tout de suite l'état des connexions
       showToast(LI_MESSAGES[li] ?? "Connexion LinkedIn échouée");
       // Recharger le statut LinkedIn si connexion réussie (perso, org ou stats)
-      if (li === "connected" || li === "org_connected" || li === "stats_connected" || li === "member_connected") {
+      if (li === "connected" || li === "org_connected" || li === "org_limit" || li === "stats_connected" || li === "member_connected") {
         fetch("/api/linkedin/me").then((r) => r.json()).then((d) => {
           setLinkedin(d);
           fetch("/api/linkedin/organizations").then((r) => r.json()).then((o) => setOrgs(o.organizations ?? [])).catch(() => {});
