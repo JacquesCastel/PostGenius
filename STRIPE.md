@@ -90,3 +90,22 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 
 - Il n'y a pas d'offre gratuite : le compte est en lecture/abonnement requis après l'essai.
 - TVA : les montants sont en HT. Activer **Stripe Tax** si besoin de gérer la TVA automatiquement.
+
+## Offre Entreprise (non publique)
+
+L'offre Entreprise n'est pas vendue en ligne : l'administration l'attribue (menu « Pilote Entreprise… »), puis le client la souscrit depuis « Abonnement ».
+
+**Prix à créer dans Stripe** (abonnements récurrents, en euros), puis à renseigner dans `.env` sur le serveur :
+
+| Prix | Variable |
+|---|---|
+| Forfait, 149 € par mois | `STRIPE_PRICE_ENTREPRISE_MONTH` |
+| Forfait, 1 341 € par an (9 mois sur 12) | `STRIPE_PRICE_ENTREPRISE_YEAR` |
+| Auteur en plus, 49 € par mois | `STRIPE_PRICE_ENTREPRISE_AUTEUR_MONTH` |
+| Auteur en plus, 441 € par an | `STRIPE_PRICE_ENTREPRISE_AUTEUR_YEAR` |
+| Validateur ou lecteur en plus, 15 € par mois | `STRIPE_PRICE_ENTREPRISE_VALIDATEUR_MONTH` |
+| Validateur ou lecteur en plus, 135 € par an | `STRIPE_PRICE_ENTREPRISE_VALIDATEUR_YEAR` |
+
+Les quatre prix d'extension sont obligatoires : tant qu'un seul manque, l'organisation reste limitée à 3 utilisateurs.
+
+**Fonctionnement.** L'abonnement a une ligne pour le forfait et, au besoin, une ligne par type de place en plus. Les 3 places incluses couvrent d'abord les auteurs (propriétaire, administrateur, éditeur). Quand quelqu'un est ajouté, retiré ou change de rôle, les quantités sont recalculées et Stripe facture ou crédite au prorata. Une erreur Stripe ne bloque jamais l'action : elle est journalisée et rejouée toutes les heures. Au-delà de 25 utilisateurs, ou pour changer d'offre ou d'intervalle, le client doit nous écrire.

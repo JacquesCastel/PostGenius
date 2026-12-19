@@ -10196,6 +10196,15 @@ function BillingView({ user, showToast, focus = null }) {
         </div>
       </div>
 
+      {/* Offre Entreprise attribuée par l'administration (pilote) : paiement du forfait, places en plus facturées au prorata */}
+      {currentPlan === "entreprise" && !hasLive && (
+        <div className="rounded-2xl border border-[#ff5a5f]/30 bg-[#fff8f8] p-5 mb-4" data-testid="entreprise-subscribe">
+          <p className="font-semibold text-[#1b2a4a]">Offre Entreprise : {billingInterval === "year" ? `${yearlyPrice(PLANS.entreprise.price)} € par an` : `${PLANS.entreprise.price} € par mois`}</p>
+          <p className="text-sm text-gray-600 mt-1">3 utilisateurs et 5 pages LinkedIn inclus. Auteur en plus : 49 € par mois ; validateur ou lecteur en plus : 15 € par mois, facturés au prorata quand vous ajoutez quelqu&apos;un.</p>
+          <button onClick={() => subscribe("entreprise")} disabled={busy != null} className="mt-3 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a] disabled:opacity-50">Souscrire l&apos;offre Entreprise</button>
+        </div>
+      )}
+
       {/* Cartes d'offres */}
       <div id="billing-plans" className="grid md:grid-cols-3 gap-4 items-start">
         {PLAN_IDS.map((id) => {

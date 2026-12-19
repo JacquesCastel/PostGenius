@@ -1,3 +1,4 @@
+import { syncSeats } from "@/lib/seatsSync";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency } from "@/lib/agency";
@@ -20,6 +21,7 @@ export async function DELETE(req, { params }) {
     // Plus d'accès offert par l'agence : essai terminé, offre ramenée au Pro (abonnement à souscrire)
     prisma.user.update({ where: { id }, data: { plan: "pro", trialEndsAt: new Date(), planUpdatedAt: new Date() } }),
   ]);
+  void syncSeats(auth.agencyId); // places facturées (Entreprise) : prorata, jamais bloquant
   void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "member_removed", targetType: "member", targetId: id, meta: { email: member.user?.email ?? null, role: member.role } });
   return NextResponse.json({ ok: true });
 }
@@ -43,6 +45,7 @@ export async function PATCH(req, { params }) {
     prisma.user.update({ where: { id }, data: { sessionVersion: { increment: 1 } } }),
   ]);
   clearSessionVersionCache(id);
+  void syncSeats(auth.agencyId); // auteur ↔ validateur : le prix de la place change
   void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "role_changed", targetType: "member", targetId: id, meta: { email: member.user?.email ?? null, from: member.role, to: role } });
   return NextResponse.json({ ok: true, role, roleLabel: roleLabel(role) });
 }
