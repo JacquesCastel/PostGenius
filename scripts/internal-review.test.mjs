@@ -54,7 +54,7 @@ test("audit : les événements de validation sont connus", () => {
 
 test("garde côté serveur : le planificateur et chaque voie de publication vérifient la règle", () => {
   const sch = lire("lib/scheduler.js");
-  assert.match(sch, /requiredCache\.get\(draft\.userId\) && !isValidated\(draft\)/);
+  assert.match(sch, /requiredCache\.get\(draft\.userId\)\.required && !isValidated\(draft, requiredCache\.get\(draft\.userId\)\.workflow\)/);
   assert.match(sch, /status: "à valider", publishError: "Validation interne requise/);
   assert.match(sch, /règle de validation illisible[\s\S]*continue/);
   assert.match(lire("app/api/linkedin/publish/route.js"), /reviewRequiredFor\(userId\)[\s\S]*review_required/);
@@ -63,20 +63,20 @@ test("garde côté serveur : le planificateur et chaque voie de publication vér
   assert.match(lire("app/api/drafts/[id]/networks/publish/route.js"), /publicationBlocked\(draft\)/);
   const dr = lire("app/api/drafts/[id]/route.js");
   assert.match(dr, /status === "programmé" && !isValidated/);
-  assert.match(dr, /\.\.\.resetFields\(\)/);
+  assert.match(dr, /\.\.\.resetFieldsDb\(\)/);
 });
 
 test("route de validation : droits, commentaire, statut, audit, notification", () => {
   const r = lire("app/api/agency/posts/[id]/review/route.js");
-  assert.match(r, /can\(auth\.role, "posts\.review"\) \|\| \(!required && can\(auth\.role, "posts\.write"\)\)/);
+  assert.match(r, /can\(auth\.role, "posts\.review"\) \|\| \(!rule\.required && can\(auth\.role, "posts\.write"\)\)/);
   assert.match(r, /Dites ce qu'il faut modifier/);
   assert.match(r, /draft\.status !== "à valider"/);
   assert.match(r, /post_validated/);
   assert.match(r, /post_changes_requested/);
   assert.match(r, /notifyAgency/);
   const ag = lire("app/api/agency/posts/[id]/route.js");
-  assert.match(ag, /reviewRequiredFor\(draft\.userId\)[\s\S]*posts\.review[\s\S]*review_forbidden/);
-  assert.match(ag, /resetFields\(\)/);
+  assert.match(ag, /rule\.required[\s\S]*posts\.review[\s\S]*review_forbidden/);
+  assert.match(ag, /resetFieldsDb\(\)/);
 });
 
 test("lecture seule : un validateur peut valider (route dédiée) et rien d'autre", () => {

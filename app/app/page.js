@@ -2741,6 +2741,7 @@ function ReviewPostsModal({ posts, linkedinConnected, onValidate, onRequestChang
                 <span>{(editing ? text : post.text).length} caractères</span>
               </div>
               {err && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5" data-testid="review-error">{err}</p>}
+              {post.progress && <p className="text-xs text-purple-800 bg-purple-50 border border-purple-100 rounded-lg p-2.5" data-testid="review-progress">Circuit de validation : étape {post.progress.index} sur {post.progress.total}{post.progress.current ? ` · ${post.progress.current}` : ""}</p>}
               {post.reviewState === "changes" && post.reviewNote && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-note"><strong>Modification demandée :</strong> « {post.reviewNote} »</p>}
               {post.clientFeedback && <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-testid="review-client-feedback"><strong>Demande du client :</strong> « {post.clientFeedback} »<span className="block text-amber-700 mt-0.5">Modifier le texte renvoie le post au client pour validation.</span></p>}
               {post.imageUrl && <img src={post.imageUrl} alt="" className="rounded-xl w-full max-h-56 object-cover" />}
@@ -15981,6 +15982,85 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
   );
 }
 
+// Circuit de validation configurable (propriétaire, administrateur) : une validation simple, ou 1 à 4 étapes (qui valide, combien, quand, délais).
+function ReviewWorkflowEditor({ review, showToast, onSaved }) {
+  const o = review.options ?? { roles: {}, modes: {}, conditions: {}, maxSteps: 4 };
+  const [custom, setCustom] = useState(Boolean(review.workflow));
+  const [steps, setSteps] = useState(() => review.workflow?.steps ?? [{ ...review.defaultStep }]);
+  const [busy, setBusy] = useState(false);
+  const setStep = (i, patch) => setSteps((st) => st.map((s2, j) => (j === i ? { ...s2, ...patch } : s2)));
+  const move = (i, d) => setSteps((st) => { const a = [...st]; const j = i + d; if (j < 0 || j >= a.length) return st; [a[i], a[j]] = [a[j], a[i]]; if (a[0]) a[0] = { ...a[0], condition: "always" }; return a; });
+  const save = async () => {
+    setBusy(true);
+    try {
+      const body = { workflow: custom ? { steps: steps.map((s2) => ({ ...s2, remindAfterHours: s2.remindAfterHours || null, escalateAfterHours: s2.escalateAfterHours || null })) } : null };
+      const res = await fetch("/api/agency/review-settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      showToast("Circuit de validation enregistré");
+      onSaved(d.workflow ?? null);
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="border border-gray-100 rounded-lg p-3 space-y-3 text-xs text-gray-600" data-testid="review-workflow">
+      <p className="font-semibold text-gray-800">Circuit de validation</p>
+      <div className="flex gap-4 flex-wrap">
+        <label className="flex items-center gap-1.5"><input type="radio" name="wf" checked={!custom} onChange={() => setCustom(false)} /> Validation simple (une étape)</label>
+        <label className="flex items-center gap-1.5"><input type="radio" name="wf" checked={custom} onChange={() => setCustom(true)} data-testid="wf-custom" /> Circuit personnalisé</label>
+      </div>
+      {custom && (
+        <ol className="space-y-3">
+          {steps.map((st, i) => (
+            <li key={st.id} className="border border-gray-200 rounded-lg p-3 space-y-2" data-testid="wf-step">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-gray-800">Étape {i + 1}</span>
+                <input value={st.name} maxLength={60} onChange={(e) => setStep(i, { name: e.target.value })} aria-label={`Nom de l'étape ${i + 1}`} className="flex-1 min-w-[10rem] border border-gray-200 rounded-lg px-2 py-1" />
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1.5 disabled:opacity-30" aria-label="Monter">↑</button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === steps.length - 1} className="px-1.5 disabled:opacity-30" aria-label="Descendre">↓</button>
+                {steps.length > 1 && <button type="button" onClick={() => setSteps((a) => { const b = a.filter((_, j) => j !== i); if (b[0]) b[0] = { ...b[0], condition: "always" }; return b; })} className="text-gray-400 hover:text-red-600">Supprimer</button>}
+              </div>
+              <div className="flex gap-3 flex-wrap items-center">
+                <label className="flex items-center gap-1.5">Qui valide
+                  <select value={st.role} onChange={(e) => setStep(i, { role: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">{Object.entries(o.roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                </label>
+                <label className="flex items-center gap-1.5">Quand
+                  <select value={st.condition} disabled={i === 0} onChange={(e) => setStep(i, { condition: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1 disabled:bg-gray-50">{Object.entries(o.conditions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                </label>
+              </div>
+              <div className="space-y-1">
+                <p>Personnes désignées <span className="text-gray-400">(aucune cochée : toute personne ayant le rôle)</span></p>
+                <div className="flex gap-3 flex-wrap">
+                  {(review.reviewers ?? []).map((r) => (
+                    <label key={r.userId} className="flex items-center gap-1"><input type="checkbox" checked={st.userIds.includes(r.userId)} onChange={(e) => setStep(i, { userIds: e.target.checked ? [...st.userIds, r.userId] : st.userIds.filter((u) => u !== r.userId), ...(e.target.checked ? {} : {}) })} />{r.name}</label>
+                  ))}
+                </div>
+                {st.userIds.length > 0 && (
+                  <label className="flex items-center gap-1.5">Combien
+                    <select value={st.mode} onChange={(e) => setStep(i, { mode: e.target.value })} className="border border-gray-200 rounded-lg px-1.5 py-1">{Object.entries(o.modes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  </label>
+                )}
+              </div>
+              <div className="flex gap-3 flex-wrap items-center">
+                <label className="flex items-center gap-1.5">Relancer après <input type="number" min="1" max="720" value={st.remindAfterHours ?? ""} onChange={(e) => setStep(i, { remindAfterHours: e.target.value ? Number(e.target.value) : null })} className="w-16 border border-gray-200 rounded-lg px-1.5 py-1" /> h</label>
+                <label className="flex items-center gap-1.5">Alerter les administrateurs après <input type="number" min="1" max="1440" value={st.escalateAfterHours ?? ""} onChange={(e) => setStep(i, { escalateAfterHours: e.target.value ? Number(e.target.value) : null })} className="w-16 border border-gray-200 rounded-lg px-1.5 py-1" /> h</label>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="flex gap-2 items-center flex-wrap">
+        {custom && steps.length < o.maxSteps && <button type="button" onClick={() => setSteps((a) => [...a, { id: `etape-${Date.now().toString(36)}`, name: `Étape ${a.length + 1}`, role: "validator", userIds: [], mode: "any", condition: "always" }])} className="border border-gray-300 rounded-lg px-3 py-1.5 hover:border-[#ff5a5f]">+ Ajouter une étape</button>}
+        <button type="button" onClick={save} disabled={busy} data-testid="wf-save" className="bg-gray-900 hover:bg-gray-700 disabled:bg-gray-300 text-white font-medium px-4 py-1.5 rounded-lg">Enregistrer le circuit</button>
+        <span className="text-gray-400">Le post n&apos;est publiable qu&apos;une fois toutes les étapes qui le concernent validées. Modifier le texte annule les validations.</span>
+      </div>
+    </div>
+  );
+}
+
 const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
 
 // Équipe de l'agence : les utilisateurs (1 à 5), les invitations en attente. Le propriétaire et les administrateurs invitent, retirent et changent les rôles.
@@ -16079,6 +16159,7 @@ function TeamPanel({ showToast }) {
               <span><strong className="text-gray-800">Aucun post ne part sans validation.</strong> Un post des clients ne peut être programmé ni publié qu&apos;après la validation du propriétaire, d&apos;un administrateur ou d&apos;un validateur. Modifier un post validé annule sa validation. {review.canConfigure ? "" : "Réglage réservé au propriétaire et aux administrateurs."}</span>
             </label>
           )}
+          {review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
           <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre Agence couvre jusqu&apos;à {data.max} utilisateurs.</p>
         </div>
       )}
@@ -16310,7 +16391,12 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
     setQueue((q) => q.map((x) => (x.id === p.id ? { ...x, reviewState: "changes", reviewNote: comment } : x)));
   };
   const validateQueuePost = async (p) => {
-    await reviewQueuePost(p.id, "approve");
+    const r = await reviewQueuePost(p.id, "approve");
+    // Circuit à plusieurs étapes : une étape validée, d'autres restent : le post reste dans la file, à l'étape suivante
+    if (r.progress && !r.progress.complete) {
+      setQueue((q) => q.map((x) => (x.id === p.id ? { ...x, progress: r.progress } : x)));
+      return;
+    }
     setQueue((q) => q.filter((x) => x.id !== p.id));
     setClients((cs) => cs.map((c) => c.id === p.client.id
       ? { ...c, toValidateCount: Math.max(0, (c.toValidateCount ?? 0) - 1), scheduledCount: (c.scheduledCount ?? 0) + 1 } : c));

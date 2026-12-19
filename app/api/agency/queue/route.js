@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope } from "@/lib/agency";
+import { reviewRuleOfAgency } from "@/lib/internalReview";
+import { evaluate } from "@/lib/reviewWorkflowCore";
 
 
 // GET /api/agency/queue — posts à traiter (à valider, en erreur) de tous les clients
@@ -15,18 +17,21 @@ export async function GET(req) {
       },
       select: {
         id: true, status: true, text: true, type: true, imageUrl: true,
-        scheduledAt: true, publishError: true, createdAt: true, clientFeedback: true, clientFeedbackAt: true, reviewState: true, reviewNote: true, reviewedAt: true,
+        scheduledAt: true, publishError: true, createdAt: true, clientFeedback: true, clientFeedbackAt: true, reviewState: true, reviewNote: true, reviewedAt: true, mentions: true, reviewFlow: true,
         campaign: { select: { name: true } },
         user: { select: { id: true, name: true, companyName: true, linkedin: { select: { personName: true } } } },
       },
       orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }],
       take: 300,
     });
+    const rule = await reviewRuleOfAgency(auth.agencyId);
     const items = drafts.map((d) => ({
       id: d.id, status: d.status, text: d.text, type: d.type, imageUrl: d.imageUrl,
       scheduledAt: d.scheduledAt, publishError: d.publishError, createdAt: d.createdAt,
       clientFeedback: d.clientFeedback, clientFeedbackAt: d.clientFeedbackAt,
       reviewState: d.reviewState, reviewNote: d.reviewNote, reviewedAt: d.reviewedAt,
+      // Circuit à plusieurs étapes : où en est ce post (étape en cours, sur combien)
+      progress: rule.required && rule.workflow && d.status === "à valider" ? (() => { const ev = evaluate(rule.workflow, d); return { index: ev.index, total: ev.total, current: ev.current?.step.name ?? null, complete: ev.complete }; })() : null,
       campaign: d.campaign,
       client: {
         id: d.user.id, name: d.user.name, companyName: d.user.companyName,
