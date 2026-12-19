@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { oauthTarget, oauthTargetMatches, clearOauthTarget, READ_ONLY_MESSAGE } from "@/lib/oauthTarget";
 import { encryptToken } from "@/lib/crypto";
+import { recordAuditForAccount, sessionActorId } from "@/lib/audit";
 
 // Callback OAuth LinkedIn — flux personnel uniquement.
 // Les pages entreprise utilisent /api/linkedin/callback-org (app dédiée 786qkg73bkqdvj).
@@ -75,6 +76,7 @@ export async function GET(req) {
       create: { userId, ...data },
     });
 
+    void (async () => recordAuditForAccount(userId, { actorId: await sessionActorId(req), kind: "linkedin_connected", targetType: "account", targetId: userId }))();
     const res = NextResponse.redirect(`${appUrl}/app?linkedin=connected`);
     res.cookies.delete("li_oauth_state");
     clearOauthTarget(res);

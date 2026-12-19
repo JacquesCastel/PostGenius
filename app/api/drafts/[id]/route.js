@@ -12,6 +12,8 @@ import { userOwnsTarget } from "@/lib/targetOwnership";
 import { publishNetworkPostsForDraft } from "@/lib/networkPublish";
 import { reviewRuleFor, resetFieldsDb, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
 import { isValidated } from "@/lib/internalReviewCore";
+import { recordAuditForAccount, sessionActorId } from "@/lib/audit";
+import { recordPublicationAudit } from "@/lib/auditPost";
 
 // PATCH : modifier texte/statut — DELETE : supprimer
 // La clause where inclut toujours userId : un client ne touche que SES brouillons.
@@ -93,6 +95,15 @@ export async function PATCH(req, { params }) {
   });
   if (count === 0) return NextResponse.json({ error: "Brouillon introuvable." }, { status: 404 });
   if (status === "publié") void publishNetworkPostsForDraft(id); // publication manuelle sur LinkedIn : les autres réseaux choisis suivent
+  // Journal d'audit de l'organisation (ne gêne jamais l'action) : programmation et publication manuelle, par la personne réellement connectée
+  if (status === "publié" || status === "programmé") {
+    void (async () => {
+      const actorId = await sessionActorId(req);
+      if (status === "programmé") return recordAuditForAccount(userId, { actorId, kind: "post_scheduled", targetType: "post", targetId: id, meta: { pour: scheduledAt ?? null, compte: userId } });
+      const d = await prisma.draft.findUnique({ where: { id } });
+      if (d) await recordPublicationAudit(d, "manuel", actorId);
+    })();
+  }
   // Post issu du plan éditorial d'une campagne : déplacé dans le calendrier, la ligne du plan suit
   if (scheduledAt) {
     const d = await prisma.draft.findFirst({ where: { id, userId }, select: { campaignPostId: true } });
@@ -108,7 +119,9 @@ export async function DELETE(req, { params }) {
   const { id } = await params;
   // Brouillon relié à une proposition : on garde la trace de la suppression (journal d'exploitation) avant que le lien ne passe à « null »
   await recordRecoDraftDeletion(userId, id);
+  const gone = await prisma.draft.findFirst({ where: { id, userId }, select: { status: true } });
   const { count } = await prisma.draft.deleteMany({ where: { id, userId } });
   if (count === 0) return NextResponse.json({ error: "Brouillon introuvable." }, { status: 404 });
+  void (async () => recordAuditForAccount(userId, { actorId: await sessionActorId(req), kind: "post_deleted", targetType: "post", targetId: id, meta: { statut: gone?.status ?? null, compte: userId } }))();
   return NextResponse.json({ ok: true });
 }

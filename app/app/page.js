@@ -16068,6 +16068,55 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
 
 const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
 
+// Journal d'audit de l'organisation : qui a fait quoi et quand. Filtres (type, auteur, post, période) et export CSV. Propriétaire et administrateurs.
+const AUDIT_FILTER_KINDS = [["", "Tous les événements"], ["post_published", "Post publié"], ["post_validated", "Post validé"], ["post_changes_requested", "Modification demandée"], ["post_scheduled", "Post programmé"], ["post_deleted", "Post supprimé"], ["login", "Connexion"], ["member_added", "Membre ajouté"], ["member_removed", "Membre retiré"], ["role_changed", "Rôle modifié"], ["linkedin_connected", "LinkedIn connecté"], ["linkedin_disconnected", "LinkedIn déconnecté"], ["data_exported", "Export de données"]];
+function AuditPanel() {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ kind: "", actor: "", target: "", from: "", to: "" });
+  const [events, setEvents] = useState(null);
+  const [denied, setDenied] = useState(false);
+  const qs = (extra = {}) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ ...f, ...extra })) if (v) p.set(k, v); return p.toString(); };
+  const load = (ff = f) => fetch(`/api/agency/audit?${new URLSearchParams(Object.entries(ff).filter(([, v]) => v))}`).then(readJson).then((d) => { if (d.error) setDenied(true); else setEvents(d.events); }).catch(() => {});
+  useEffect(() => { if (open && events === null && !denied) load(); }, [open]);
+  if (denied) return null;
+  const input = "text-xs rounded-lg border border-gray-200 px-2 py-1";
+  return (
+    <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6" data-testid="audit-panel">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
+        <span className="font-semibold text-sm text-[#1b2a4a]">Journal d&apos;audit</span>
+        <span className="text-xs text-gray-400">{open ? "Masquer" : "Qui a fait quoi, et quand"}</span>
+      </button>
+      {open && (
+        <div className="px-4 pb-4 border-t border-gray-100">
+          <form onSubmit={(ev) => { ev.preventDefault(); load(); }} className="flex flex-wrap items-end gap-2 py-3">
+            <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type d'événement" className={input}>{AUDIT_FILTER_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <input value={f.actor} onChange={(e) => setF({ ...f, actor: e.target.value })} placeholder="Auteur (e-mail)" aria-label="Auteur" className={input} />
+            <input value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Identifiant du post" aria-label="Identifiant du post" className={input} />
+            <label className="text-xs text-gray-500">Du <input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className={input} /></label>
+            <label className="text-xs text-gray-500">au <input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className={input} /></label>
+            <button type="submit" className="text-xs rounded-full bg-[#1b2a4a] text-white px-3 py-1.5">Filtrer</button>
+            <a href={`/api/agency/audit?${qs({ format: "csv" })}`} data-testid="audit-csv" className="text-xs rounded-full border border-gray-200 text-gray-600 px-3 py-1.5 hover:bg-gray-50">Exporter en CSV</a>
+          </form>
+          {events === null ? <p className="text-sm text-gray-400">Chargement…</p> : events.length === 0 ? <p className="text-sm text-gray-400">Aucun événement pour ces critères.</p> : (
+            <ul className="divide-y divide-gray-100" data-testid="audit-list">
+              {events.map((e) => (
+                <li key={e.id} className="py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className="text-xs text-gray-400 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</span>
+                  <span className="font-medium text-[#1b2a4a]">{e.label}</span>
+                  <span className="text-xs text-gray-500">{e.actor ?? (e.meta?.par === "planificateur" ? "automatique" : "—")}</span>
+                  {e.meta?.validateurs?.length > 0 && <span className="text-xs text-green-700">validé par {e.meta.validateurs.join(", ")}</span>}
+                  {e.target?.type === "post" && <button type="button" onClick={() => { const nf = { ...f, target: e.target.id }; setF(nf); load(nf); }} className="text-[11px] text-gray-400 hover:text-[#ff5a5f] underline">historique de ce post</button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-[11px] text-gray-400 mt-3">Conservation : 12 mois minimum, sans purge automatique. L&apos;export CSV porte sur les mêmes filtres (5 000 lignes au plus).</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 // Équipe de l'agence : les utilisateurs (1 à 5), les invitations en attente. Le propriétaire et les administrateurs invitent, retirent et changent les rôles.
 function TeamPanel({ showToast }) {
   const [data, setData] = useState(null);
@@ -16533,6 +16582,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
 
         {section === "planning" && <AgencyPlanning showToast={showToast} onManage={onManage} />}
         {section === "team" && <TeamPanel showToast={showToast} />}
+        {section === "team" && <AuditPanel />}
         {section === "team" && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
