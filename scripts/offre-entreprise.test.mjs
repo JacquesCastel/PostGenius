@@ -314,3 +314,14 @@ test("Membres et rôles (Entreprise) : tableau, recherche, filtre de rôle et r�
   assert.match(p, /Voix et pages autorisées/);
   assert.match(p, /const shown = part === "members"/);
 });
+
+test("Sécurité (Entreprise) : comptage 2FA, liste, relance par e-mail, SSO sur demande", () => {
+  const p = src("app/app/page.js");
+  for (const id of ["security-2fa-count", "security-2fa-missing-toggle", "security-2fa-remind", "security-sso"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+  const r = src("app/api/agency/security/remind/route.js");
+  assert.match(r, /can\(auth\.role, "security\.manage"\)/, "réservé aux administrateurs");
+  assert.match(r, /COOLDOWN_MS/, "une relance par heure");
+  assert.match(r, /userId: \{ not: auth\.userId \}/, "pas d'e-mail à soi-même");
+  assert.match(src("lib/emailKinds.js"), /equipe-relance-2fa/, "type d'e-mail déclaré");
+  assert.match(src("lib/auditKinds.js"), /two_factor_reminder_sent/);
+});
