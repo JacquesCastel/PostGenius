@@ -5,6 +5,7 @@ import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { isAdminUser } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
+import { recordAuditForUser } from "@/lib/audit";
 import { sessionClaims, needsEmailVerification } from "@/lib/accountSecurity";
 
 export async function POST(req) {
@@ -23,6 +24,7 @@ export async function POST(req) {
   }
 
   void logActivity(user.id, "login");
+  void recordAuditForUser(user.id, { kind: "login" });
   const res = NextResponse.json({
     user: {
       id: user.id,

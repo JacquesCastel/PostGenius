@@ -217,6 +217,7 @@ model Agency {
   writingMaster   Json?
   accesses        ClientAccess[]
   notifications   AgencyNotification[]
+  auditEvents     AuditEvent[]
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,
@@ -346,6 +347,25 @@ model AgencyMember {
   createdAt DateTime @default(now())
 
   @@index([agencyId])
+}
+
+// Journal d'audit d'une organisation (agence ou, plus tard, offre Entreprise) : qui a fait quoi, quand. Visible par le propriétaire, conservé
+// au moins 12 mois (aucune purge automatique). Distinct de ActivityEvent (exploitation, 13 mois) et de AdminAction (administration Vercéa).
+// actorId n'est pas une relation : la trace survit à la suppression du compte ; actorEmail garde de quoi la lire après coup.
+model AuditEvent {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  actorId     String?
+  actorEmail  String?
+  kind        String // voir lib/auditKinds.js
+  targetType  String? // member | invite | post | account…
+  targetId    String?
+  meta        Json?
+
+  @@index([agencyId, createdAt])
+  @@index([agencyId, kind, createdAt])
 }
 
 // Charte graphique : couleurs, logo, police, style de fond

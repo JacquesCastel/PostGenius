@@ -11,6 +11,7 @@ import { cleanAttribution } from "@/lib/attribution";
 import { getFlags } from "@/lib/opsFlags";
 import { needsEmailVerification, sessionClaims } from "@/lib/accountSecurity";
 import { sendVerificationEmail } from "@/lib/emailVerification";
+import { recordAudit } from "@/lib/audit";
 import { INVITE_PLAN, INVITE_ACCESS_DAYS, inviteStatus, normalizeEmail } from "@/lib/invites";
 
 export async function POST(req) {
@@ -61,6 +62,7 @@ export async function POST(req) {
       if (e.message === "invitation-used") return NextResponse.json({ error: "Cette invitation a déjà été utilisée ou n'est plus valide." }, { status: 400 });
       throw e;
     }
+    void recordAudit({ agencyId: ti.agencyId, actorId: member.id, actorEmail: member.email, kind: "member_added", targetType: "member", targetId: member.id, meta: { role: "member", inviteId: ti.id } });
     // Le propriétaire est prévenu (cloche) : il lui reste à affecter des clients au nouveau membre
     const ownerRow = await prisma.agencyMember.findFirst({ where: { agencyId: ti.agencyId, role: "owner" }, select: { userId: true } });
     if (ownerRow) await notifyAgency({ agencyId: ti.agencyId, userIds: [ownerRow.userId], kind: "member_joined", view: "team", title: `${member.name || member.email} a rejoint l'équipe`, body: "Affectez-lui des clients pour qu'il puisse commencer.", email: memberJoinedMail(member.name || member.email) });
