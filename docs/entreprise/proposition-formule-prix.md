@@ -17,6 +17,7 @@ Rôles, validation interne et circuit configurable, double authentification (ave
 | Poste « auteur » (propriétaire, administrateur, éditeur) | **59 € par mois et par poste** | Pro est à 49 € : l'Entreprise ajoute la gouvernance, soit environ 20 % de plus |
 | Poste « validateur / lecteur » | **gratuit jusqu'à autant que de postes auteurs**, puis 15 € par mois | Ils ne génèrent presque aucun coût IA et poussent les directions à adopter l'outil ; un plafond évite l'abus |
 | Minimum | **2 postes auteurs** (118 € par mois) | Une seule personne n'a pas besoin de l'offre Entreprise : Pro suffit |
+| Pages LinkedIn | **5 pages incluses** dans l'offre de base (décision du gérant) ; au-delà, à fixer | Une page ne coûte presque rien à Vercéa : le coût vient des auteurs et de l'IA |
 | Engagement annuel | **9 mois payés sur 12**, comme aujourd'hui | Déjà en place pour les autres offres |
 | Remise par palier | **aucune au départ** | Avec 2 à 6 postes, un palier n'a pas de sens ; à revoir si une organisation dépasse 8 postes |
 
@@ -38,6 +39,8 @@ Proposition : **mutualiser dans l'organisation** (un total, pas un total par per
 5. Page de présentation honnête : « programme pilote » tant que le cahier des charges (E1, E2, E3, E6) et deux organisations pilotes ne sont pas réunis.
 6. Contrat type et accord de sous-traitance (hors code, voir E6).
 
+Le plafond de 5 pages n'est pas appliqué par le code aujourd'hui : il faudra le lire dans l'offre au moment de la connexion des pages.
+
 Ordre conseillé : pilotes gratuits ou à prix réduit d'abord, facturation par quantité ensuite, page publique en dernier.
 
 ## 6. Décisions à prendre
@@ -45,4 +48,5 @@ Ordre conseillé : pilotes gratuits ou à prix réduit d'abord, facturation par 
 2. Validateurs et lecteurs : gratuits à parité avec les auteurs, comme proposé, ou payants dès le premier ?
 3. Minimum de 2 postes : oui ou non ?
 4. Quotas : mutualisés, comme proposé, ou par poste ?
-5. Pilotes : combien d'organisations, à quel prix (gratuit, ou remise), pendant combien de temps ?
+5. Pages au-delà de 5 : refusées, sur contact, ou payantes (prix par page supplémentaire) ?
+6. Pilotes : combien d'organisations, à quel prix (gratuit, ou remise), pendant combien de temps ?
