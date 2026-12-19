@@ -325,3 +325,17 @@ test("Sécurité (Entreprise) : comptage 2FA, liste, relance par e-mail, SSO sur
   assert.match(src("lib/emailKinds.js"), /equipe-relance-2fa/, "type d'e-mail déclaré");
   assert.match(src("lib/auditKinds.js"), /two_factor_reminder_sent/);
 });
+
+test("Facturation (Entreprise) : montant du renouvellement = forfait + places en plus", async () => {
+  const { renewalAmount } = await import("../lib/entrepriseRenewal.js");
+  // 3 auteurs : forfait seul
+  assert.equal(renewalAmount({ basePrice: 149, roles: ["owner", "editor", "editor"] }).amount, 149);
+  // 4 auteurs + 1 lecteur : 149 + 49 + 15
+  assert.equal(renewalAmount({ basePrice: 149, roles: ["owner", "admin", "editor", "editor", "reader"] }).monthly, 149 + 49 + 15);
+  // les validateurs ne consomment pas les places incluses avant les auteurs : 2 auteurs + 2 lecteurs => 1 place libre, 1 lecteur en plus
+  assert.equal(renewalAmount({ basePrice: 149, roles: ["owner", "editor", "reader", "reader"] }).monthly, 149 + 15);
+  // annuel : 9 mois sur 12
+  assert.equal(renewalAmount({ basePrice: 149, roles: ["owner"], interval: "year" }).amount, 1341);
+  assert.equal(renewalAmount({ basePrice: 149, roles: ["owner", "admin", "editor", "editor"], interval: "year" }).amount, (149 + 49) * 9);
+  assert.match(src("app/app/page.js"), /data-testid="org-billing-renewal"/);
+});
