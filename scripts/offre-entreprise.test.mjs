@@ -261,3 +261,10 @@ test("vocabulaire : les écrans secondaires (rapport, validation, quotas, affect
     '"Fixez une limite pour que cette page ne consomme pas toute la réserve commune."',
   ]) assert.ok(page.includes(t), t);
 });
+
+test("Abonnement : la carte Entreprise apparaît dans l'application quand l'achat en ligne est ouvert", () => {
+  const page = src("app/app/page.js");
+  assert.match(page, /const CARD_IDS = user\?\.entrepriseOnSale \|\| currentPlan === "entreprise" \? ALL_PLAN_IDS : PLAN_IDS/);
+  assert.match(page, /\{CARD_IDS\.map\(\(id\) => \{/);
+  assert.match(src("app/api/auth/me/route.js"), /entrepriseOnSale: entrepriseEnVente\(\)/);
+});

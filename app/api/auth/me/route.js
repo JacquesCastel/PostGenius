@@ -1,4 +1,5 @@
 import { can } from "@/lib/orgRoles";
+import { entrepriseEnVente } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { sessionClaimsFor } from "@/lib/sessionRevocation";
 import { prisma } from "@/lib/db";
@@ -54,6 +55,7 @@ export async function GET(req) {
           limits: await effectiveLimits(client.id, { pooled: false }),
           hasBilling: false, // pas d'accès au portail de facturation en vue support
           billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
+      entrepriseOnSale: entrepriseEnVente(), // achat en ligne de l'offre Entreprise ouvert (ENTREPRISE_EN_VENTE) : sa carte apparaît dans Abonnement
         },
         impersonating: { id: client.id, name: client.name, companyName: client.companyName, email: client.email, support: true },
       });

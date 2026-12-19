@@ -9950,6 +9950,8 @@ function BillingView({ user, showToast, focus = null }) {
   const [billingInterval, setBillingInterval] = useState(user?.subscriptionInterval === "year" ? "year" : "month");
   const [busy, setBusy] = useState(null); // id de l'action en cours
   const currentPlan = planOf(user).id;
+  // Cartes d'offres : les trois offres publiques, plus l'Entreprise quand son achat en ligne est ouvert (ou si le compte l'a déjà)
+  const CARD_IDS = user?.entrepriseOnSale || currentPlan === "entreprise" ? ALL_PLAN_IDS : PLAN_IDS;
   const status = user?.subscriptionStatus;
   const active = ["active", "trialing", "past_due"].includes(status || "");
   const trial = trialDaysLeft(user);
@@ -10206,8 +10208,8 @@ function BillingView({ user, showToast, focus = null }) {
       )}
 
       {/* Cartes d'offres */}
-      <div id="billing-plans" className="grid md:grid-cols-3 gap-4 items-start">
-        {PLAN_IDS.map((id) => {
+      <div id="billing-plans" className={`grid ${CARD_IDS.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"} gap-4 items-start`}>
+        {CARD_IDS.map((id) => {
           const p = PLANS[id];
           const monthly = p.price;
           const yearly = yearlyPrice(p.price);
@@ -10266,6 +10268,12 @@ function BillingView({ user, showToast, focus = null }) {
               )}
               {(() => {
                 // Ce que l'offre apporte : par rapport à l'offre actuelle pour un abonné, sinon par rapport à l'offre du dessous
+                if (id === "entreprise") return (
+                  <div className="mt-4 text-xs" data-testid="plan-gains">
+                    <p className="font-semibold text-gray-500 mb-1.5">Pour une équipe qui valide avant de publier</p>
+                    <ul className="space-y-1">{[`${PLANS.entreprise.users} utilisateurs avec rôles`, `${PLANS.entreprise.clients} pages LinkedIn`, "Circuit de validation interne", "Double authentification et journal d'activité", "Tableau de bord de pilotage", "Quotas partagés entre les pages"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
+                  </div>
+                );
                 const base = active || (trial != null && trial > 0) ? currentPlan : PLAN_IDS[PLAN_IDS.indexOf(id) - 1] ?? null;
                 const gains = id === currentPlan ? [] : base && PLAN_IDS.indexOf(id) > PLAN_IDS.indexOf(base) ? gainedFeatures(base, id) : [];
                 const lost = base && PLAN_IDS.indexOf(id) < PLAN_IDS.indexOf(base) ? lostFeatures(base, id) : [];
