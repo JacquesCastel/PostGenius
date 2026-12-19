@@ -16069,7 +16069,7 @@ function ReviewWorkflowEditor({ review, showToast, onSaved }) {
 const ROLE_LABELS = { owner: "Propriétaire", admin: "Administrateur", editor: "Éditeur", validator: "Validateur", reader: "Lecteur" };
 
 // Journal d'audit de l'organisation : qui a fait quoi et quand. Filtres (type, auteur, post, période) et export CSV. Propriétaire et administrateurs.
-const AUDIT_FILTER_KINDS = [["", "Tous les événements"], ["post_published", "Post publié"], ["post_validated", "Post validé"], ["post_changes_requested", "Modification demandée"], ["post_scheduled", "Post programmé"], ["post_deleted", "Post supprimé"], ["login", "Connexion"], ["member_added", "Membre ajouté"], ["member_removed", "Membre retiré"], ["role_changed", "Rôle modifié"], ["linkedin_connected", "LinkedIn connecté"], ["linkedin_disconnected", "LinkedIn déconnecté"], ["data_exported", "Export de données"]];
+const AUDIT_FILTER_KINDS = [["", "Tous les événements"], ["post_created", "Post créé"], ["post_edited", "Texte modifié"], ["review_requested", "Validation demandée"], ["post_published", "Post publié"], ["post_validated", "Post validé"], ["post_changes_requested", "Modification demandée"], ["post_scheduled", "Post programmé"], ["post_deleted", "Post supprimé"], ["login", "Connexion"], ["member_added", "Membre ajouté"], ["member_removed", "Membre retiré"], ["role_changed", "Rôle modifié"], ["linkedin_connected", "LinkedIn connecté"], ["linkedin_disconnected", "LinkedIn déconnecté"], ["data_exported", "Export de données"]];
 function AuditPanel() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ kind: "", actor: "", target: "", from: "", to: "" });
@@ -16103,7 +16103,8 @@ function AuditPanel() {
                 <li key={e.id} className="py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                   <span className="text-xs text-gray-400 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</span>
                   <span className="font-medium text-[#1b2a4a]">{e.label}</span>
-                  <span className="text-xs text-gray-500">{e.actor ?? (e.meta?.par === "planificateur" ? "automatique" : "—")}</span>
+                  <span className="text-xs text-gray-500">{e.actor ?? (e.meta?.par === "planificateur" || (e.meta?.origine && e.meta.origine !== "manuel") ? "automatique" : "—")}</span>
+                  {e.meta?.origine && e.meta.origine !== "manuel" && <span className="text-[11px] text-gray-400">({e.meta.origine})</span>}
                   {(e.meta?.pageNom || e.meta?.cible === "profil" || e.meta?.cible === "instagram") && <span className="text-xs text-gray-500">{e.meta.cible === "profil" ? "profil" : e.meta.cible === "instagram" ? "Instagram" : `page ${e.meta.pageNom}`}</span>}
                   {e.meta?.validateurs?.length > 0 && <span className="text-xs text-green-700">validé par {e.meta.validateurs.join(", ")}</span>}
                   {e.target?.type === "post" && <button type="button" onClick={() => { const nf = { ...f, target: e.target.id }; setF(nf); load(nf); }} className="text-[11px] text-gray-400 hover:text-[#ff5a5f] underline">historique de ce post</button>}

@@ -1,3 +1,5 @@
+import { recordPostCreated } from "@/lib/auditPost";
+import { sessionActorId } from "@/lib/audit";
 import { cleanImageRef } from "@/lib/imageRef";
 import { NextResponse } from "next/server";
 import { normalizeMood } from "@/lib/moods";
@@ -155,6 +157,8 @@ export async function POST(req) {
       mentions: (() => { const m = sanitizeMentions(typeof mentions === "string" ? parseMentions(mentions) : mentions); return m.length ? JSON.stringify(m) : null; })(),
     },
   });
+
+  void (async () => recordPostCreated(userId, draft, { origine: "manuel", actorId: await sessionActorId(req) }))();
 
   // Lien proposition → brouillon : jamais bloquant pour la création du post (voir lib/editorial/recoTrace.js)
   if (assoc.recoId) await linkRecoToDraft(userId, assoc.recoId, draft.id).catch((e) => console.error("[reco-trace] lien non écrit :", e?.message));

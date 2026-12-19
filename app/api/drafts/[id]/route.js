@@ -13,7 +13,7 @@ import { publishNetworkPostsForDraft } from "@/lib/networkPublish";
 import { reviewRuleFor, resetFieldsDb, REVIEW_REQUIRED_MESSAGE } from "@/lib/internalReview";
 import { isValidated } from "@/lib/internalReviewCore";
 import { recordAuditForAccount, sessionActorId } from "@/lib/audit";
-import { recordPublicationAudit, pageOfTarget } from "@/lib/auditPost";
+import { recordPublicationAudit, pageOfTarget, recordPostEdited, recordReviewRequested } from "@/lib/auditPost";
 
 // PATCH : modifier texte/statut — DELETE : supprimer
 // La clause where inclut toujours userId : un client ne touche que SES brouillons.
@@ -56,6 +56,8 @@ export async function PATCH(req, { params }) {
 
   // Validation interne : avec la règle active, un post non validé ne peut pas être programmé ; modifier un post validé annule sa validation
   let reviewData = {};
+  // Texte avant modification : sert à ne tracer « texte modifié » que si le texte a réellement changé
+  const textBefore = typeof text === "string" ? (await prisma.draft.findFirst({ where: { id, userId }, select: { text: true, status: true } })) : null;
   const rule = status === "programmé" || text !== undefined ? await reviewRuleFor(userId) : null;
   if (rule?.required) {
     const current = await prisma.draft.findFirst({ where: { id, userId }, select: { text: true, status: true, mentions: true, reviewState: true, reviewedTextHash: true, reviewFlow: true, clientApprovedAt: true } });
@@ -95,6 +97,9 @@ export async function PATCH(req, { params }) {
   });
   if (count === 0) return NextResponse.json({ error: "Brouillon introuvable." }, { status: 404 });
   if (status === "publié") void publishNetworkPostsForDraft(id); // publication manuelle sur LinkedIn : les autres réseaux choisis suivent
+  // Qui fait quoi : texte modifié, validation demandée (une personne a passé le post « à valider », ou le texte a changé alors qu'il était programmé sous règle de validation)
+  if (typeof text === "string" && textBefore && textBefore.text !== text) void (async () => recordPostEdited(userId, id, { actorId: await sessionActorId(req) }))();
+  if (status === "à valider" || (reviewData && reviewData.status === "à valider")) void (async () => recordReviewRequested(userId, id, { actorId: await sessionActorId(req), cause: status === "à valider" ? undefined : "texte modifié" }))();
   // Journal d'audit de l'organisation (ne gêne jamais l'action) : programmation et publication manuelle, par la personne réellement connectée
   if (status === "publié" || status === "programmé") {
     void (async () => {
