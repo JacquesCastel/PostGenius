@@ -51,7 +51,7 @@ export async function GET(req) {
           subscriptionStatus: client.subscriptionStatus,
           subscriptionInterval: client.subscriptionInterval,
           currentPeriodEnd: client.currentPeriodEnd,
-          limits: await effectiveLimits(client.id),
+          limits: await effectiveLimits(client.id, { pooled: false }),
           hasBilling: false, // pas d'accès au portail de facturation en vue support
           billingEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
         },
@@ -71,7 +71,7 @@ export async function GET(req) {
   }
 
   // Limites du compte dont on voit les données : le client ouvert (mode agence), sinon le compte lui-même
-  const limits = await effectiveLimits(impersonating?.id ?? user.id);
+  const limits = await effectiveLimits(impersonating?.id ?? user.id, { pooled: false }); // affichage : la part de la page
 
   const membership = await prisma.agencyMember.findUnique({ where: { userId: user.id }, select: { role: true } });
   const collaborator = Boolean(membership && membership.role !== "owner");

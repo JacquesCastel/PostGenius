@@ -210,3 +210,27 @@ test("achat en ligne de l'Entreprise : éteint par défaut, ouvert par ENTREPRIS
   assert.match(t, /PLANS\.entreprise\.price/);
   assert.doesNotMatch(t.slice(t.indexOf("tarifs-entreprise"), t.indexOf("Comparatif détaillé", t.indexOf("tarifs-entreprise"))), /\b\d+ ?€/, "aucun prix écrit en dur");
 });
+
+test("quotas mutualisés : réserve commune, plafond à 3 parts, refus quand elle est épuisée", async () => {
+  const { pooledLimit } = await import("../lib/orgQuotaCore.js");
+  const base = { share: 50, pages: 5 };
+  // personne n'a rien consommé : la limite est « consommé + reste autorisé » = plafond d'une page (150)
+  assert.equal(pooledLimit({ ...base, usedByUser: 0, usedByOrg: 0 }), 150);
+  // une page a déjà pris 120 : il lui reste 30 avant son plafond de 150
+  assert.equal(pooledLimit({ ...base, usedByUser: 120, usedByOrg: 120 }), 150);
+  // réserve presque vide (240 sur 250) : 10 restent pour tout le monde
+  assert.equal(pooledLimit({ ...base, usedByUser: 40, usedByOrg: 240 }), 50);
+  // réserve épuisée : limite = consommé, donc « consommé ≥ limite » refuse
+  assert.equal(pooledLimit({ ...base, usedByUser: 10, usedByOrg: 250 }), 10);
+  // une page qui dépasse déjà son plafond ne peut plus rien ajouter
+  assert.equal(pooledLimit({ ...base, usedByUser: 160, usedByOrg: 160 }), 160);
+  // illimité, non inclus, organisation sans page : pas de mutualisation
+  assert.equal(pooledLimit({ share: null, pages: 5 }), null);
+  assert.equal(pooledLimit({ share: 0, pages: 5 }), 0);
+  assert.equal(pooledLimit({ share: 50, pages: 0 }), 50);
+  // câblage : lib/gating.js (gelé) n'est pas touché, la mutualisation passe par effectiveLimits
+  const q = src("lib/quotas.js");
+  assert.match(q, /pooled && u\?\.agencyId && u\.plan === "entreprise"/);
+  assert.match(q, /effectiveLimits\(userId, \{ pooled: false \}\)/);
+  assert.match(q, /imagesPerMonth === undefined/);
+});
