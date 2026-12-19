@@ -9,7 +9,7 @@ export default function robots() {
   // Prévisualisation de la refonte : rien ne doit être indexé
   if (previewActif()) return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/app", "/api/", "/valider/", "/rapport/", "/reset-password"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/app", "/api/", "/valider/", "/relecture/", "/rapport/", "/reset-password"] }],
     sitemap: `${SITE}/sitemap.xml`,
     host: SITE,
   };
