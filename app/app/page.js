@@ -16312,6 +16312,7 @@ function TeamPanel({ showToast, part = "all" }) {
   const [review, setReview] = useState(null); // règle « aucun post ne part sans validation » : { required, canConfigure }
   const [q, setQ] = useState(""); // écran « Membres et rôles » : recherche et filtre de rôle
   const [roleFilter, setRoleFilter] = useState("");
+  const [showMissing, setShowMissing] = useState(false); // écran Sécurité : liste des membres sans double authentification
   const [access, setAccess] = useState(null); // pages affectées à chaque membre (propriétaire seulement) : { restrict, access: { [pageId]: [userId] } }
   const load = () => fetch("/api/agency/team").then(readJson).then((d) => (d.error ? null : setData(d))).catch(() => {});
   useEffect(() => { load(); fetch("/api/agency/review-settings").then(readJson).then((d) => (d.error ? null : setReview(d))).catch(() => {}); if (part === "members") fetch("/api/agency/access").then((r) => (r.ok ? r.json() : null)).then((d) => d && setAccess(d)).catch(() => {}); fetch("/api/agency/security").then(readJson).then((d) => (d.error ? null : setSec(d))).catch(() => {}); }, []);
@@ -16431,6 +16432,31 @@ function TeamPanel({ showToast, part = "all" }) {
               }} />
               <span><strong className="text-gray-800">Imposer la double authentification à toute l&apos;équipe.</strong> Un membre qui ne l&apos;a pas activée ne peut rien faire avant de l&apos;activer. {sec.twoFactorCount != null ? `Aujourd'hui : ${sec.twoFactorCount} membre${sec.twoFactorCount > 1 ? "s" : ""} sur ${sec.memberCount}.` : ""} {sec.canConfigure ? "Activez d'abord la vôtre (Connexions et compte)." : "Réglage réservé au propriétaire et aux administrateurs."}</span>
             </label>
+          )}
+          {part === "security" && sec && sec.twoFactorCount != null && (() => {
+            const missing = data.members.filter((m) => m.twoFactor === false);
+            return (
+              <div className="space-y-2" data-testid="security-2fa-status">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-gray-700" data-testid="security-2fa-count">{sec.twoFactorCount} membre{sec.twoFactorCount > 1 ? "s" : ""} sur {sec.memberCount} l’{sec.twoFactorCount > 1 ? "ont" : "a"} activée</span>
+                  {sec.canConfigure && missing.length > 0 && (
+                    <>
+                      <button type="button" onClick={() => setShowMissing((v) => !v)} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-semibold text-gray-700" data-testid="security-2fa-missing-toggle">{showMissing ? "Masquer la liste" : "Voir qui ne l’a pas activée"}</button>
+                      <button type="button" disabled={busy} onClick={() => call("/api/agency/security/remind", "POST", null, (r) => (r.sent ? `Relance envoyée à ${r.sent} personne${r.sent > 1 ? "s" : ""}` : "Personne à relancer"))} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-semibold text-gray-700" data-testid="security-2fa-remind">Relancer par e-mail</button>
+                    </>
+                  )}
+                </div>
+                {showMissing && missing.length > 0 && (
+                  <ul className="text-xs text-gray-600 list-disc pl-5" data-testid="security-2fa-missing">{missing.map((m) => <li key={m.userId}>{m.name || m.email} · {m.roleLabel ?? ROLE_LABELS[m.role] ?? m.role}</li>)}</ul>
+                )}
+              </div>
+            );
+          })()}
+          {part === "security" && (
+            <div className="border border-gray-100 rounded-xl p-3 space-y-1" data-testid="security-sso">
+              <p className="text-sm font-semibold text-[#1b2a4a]">Connexion unique (SSO) <span className="ml-1 text-[11px] font-normal rounded-full border border-gray-300 px-2 py-0.5 text-gray-600">Sur demande</span></p>
+              <p className="text-xs text-gray-600">Connectez votre annuaire pour que vos équipes se connectent avec leur compte professionnel. Statut : non configuré. Pour l’activer, écrivez-nous : nous le mettons en place avec vous.</p>
+            </div>
           )}
           {review && part !== "security" && (
             <label className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-2.5" data-testid="review-rule">
