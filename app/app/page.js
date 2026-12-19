@@ -16202,7 +16202,8 @@ function OrgResults() {
         <div className={tile}><p className="text-xs text-gray-400">Impressions</p><p className="text-2xl font-bold text-[#1b2a4a]">{results.measured ? fmtN(results.impressions) : "Pas de mesure"}</p><p className="text-[11px] text-gray-400">{results.measured} post{results.measured > 1 ? "s" : ""} mesuré{results.measured > 1 ? "s" : ""}</p></div>
         <div className={tile}><p className="text-xs text-gray-400">En erreur</p><p className={`text-2xl font-bold ${totals.error ? "text-red-600" : "text-[#1b2a4a]"}`}>{fmtN(totals.error)}</p><p className="text-[11px] text-gray-400">à ce jour</p></div>
       </div>
-      <section className={tile}>
+      <div className="grid lg:grid-cols-3 gap-5 items-start" data-testid="org-charts-row">
+      <section className={`${tile} lg:col-span-2 min-w-0`}>
         <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Publications par semaine</p>
         <div className="flex items-end gap-1.5 h-28" role="img" aria-label="Publications par semaine">
           {weeks.map((w) => (
@@ -16224,7 +16225,7 @@ function OrgResults() {
           <p className="text-xs text-gray-400 mt-4" data-testid="org-not-enough">Pas assez de posts mesurés pour montrer une tendance : {results.measured} sur {results.measured + results.needed} nécessaires.</p>
         )}
       </section>
-      <section className={tile} data-testid="org-circuit">
+      <section className={`${tile} min-w-0`} data-testid="org-circuit">
         <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Circuit de validation</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           {[["Rédigés", stages.drafted, "à ce jour"], ["En validation", stages.inReview, "à ce jour"], ["Validés", stages.validated, "en attente de publication"], ["Publiés", stages.published, "sur la période"]].map(([l, n, sub]) => (
@@ -16237,6 +16238,7 @@ function OrgResults() {
           </ul>
         )}
       </section>
+      </div>
       <section className={`${tile} overflow-x-auto`}>
         <p className="text-sm font-semibold text-[#1b2a4a] mb-3">Par page et par voix</p>
         {rows.length === 0 ? <p className="text-sm text-gray-400">Aucun post publié, en attente ou en erreur sur cette période.</p> : (
@@ -16281,12 +16283,12 @@ function AuditPanel({ defaultOpen = false }) {
   const input = "text-xs rounded-lg border border-gray-200 px-2 py-1";
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm mb-6" data-testid="audit-panel">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
+      {!defaultOpen && <button type="button" onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
         <span className="font-semibold text-sm text-[#1b2a4a]">Journal d&apos;audit</span>
         <span className="text-xs text-gray-400">{open ? "Masquer" : "Qui a fait quoi, et quand"}</span>
-      </button>
+      </button>}
       {open && (
-        <div className="px-4 pb-4 border-t border-gray-100">
+        <div className={`px-4 pb-4 ${defaultOpen ? "pt-2" : "border-t border-gray-100"}`}>
           <form onSubmit={(ev) => { ev.preventDefault(); load(f, tab); }} className="flex flex-wrap items-end gap-2 py-3">
             <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Type d'événement" className={input}>{AUDIT_FILTER_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             <input value={f.actor} onChange={(e) => setF({ ...f, actor: e.target.value })} placeholder="Auteur (e-mail)" aria-label="Auteur" className={input} />
@@ -16319,19 +16321,26 @@ function AuditPanel({ defaultOpen = false }) {
               </div>
             )
           ) : events === null ? <p className="text-sm text-gray-400">Chargement…</p> : events.length === 0 ? <p className="text-sm text-gray-400">Aucun événement pour ces critères.</p> : (
-            <ul className="divide-y divide-gray-100" data-testid="audit-list">
-              {events.map((e) => (
-                <li key={e.id} className="py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  <span className="text-xs text-gray-400 tabular-nums">{new Date(e.at).toLocaleString("fr-FR")}</span>
-                  <span className="font-medium text-[#1b2a4a]">{e.label}</span>
-                  <span className="text-xs text-gray-500">{e.actor ?? (e.meta?.par === "planificateur" || (e.meta?.origine && e.meta.origine !== "manuel") ? "automatique" : "—")}</span>
-                  {e.meta?.origine && e.meta.origine !== "manuel" && <span className="text-[11px] text-gray-400">({e.meta.origine})</span>}
-                  {(e.meta?.pageNom || e.meta?.cible === "profil" || e.meta?.cible === "instagram") && <span className="text-xs text-gray-500">{e.meta.cible === "profil" ? "profil" : e.meta.cible === "instagram" ? "Instagram" : `page ${e.meta.pageNom}`}</span>}
-                  {e.meta?.validateurs?.length > 0 && <span className="text-xs text-green-700">validé par {e.meta.validateurs.join(", ")}</span>}
-                  {e.target?.type === "post" && <button type="button" onClick={() => { const nf = { ...f, target: e.target.id }; setF(nf); load(nf); }} className="text-[11px] text-gray-400 hover:text-[#ff5a5f] underline">historique de ce post</button>}
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto border border-gray-100 rounded-xl">
+              <table className="w-full text-sm" data-testid="audit-list">
+                <thead><tr className="text-left text-xs font-semibold text-gray-500 bg-gray-50"><th className="py-2 px-3 whitespace-nowrap">Date et heure</th><th className="py-2 px-3">Personne</th><th className="py-2 px-3">Événement</th><th className="py-2 px-3">Détail</th></tr></thead>
+                <tbody>
+                  {events.map((e) => (
+                    <tr key={e.id} className="border-t border-gray-100 align-top">
+                      <td className="py-2 px-3 text-xs text-gray-500 tabular-nums whitespace-nowrap">{new Date(e.at).toLocaleString("fr-FR")}</td>
+                      <td className="py-2 px-3 text-xs text-gray-700">{e.actor ?? (e.meta?.par === "planificateur" || (e.meta?.origine && e.meta.origine !== "manuel") ? "automatique" : "—")}</td>
+                      <td className="py-2 px-3"><span className="inline-block rounded-full border border-gray-300 px-2 py-0.5 text-[11px] text-gray-700">{e.label}</span></td>
+                      <td className="py-2 px-3 text-xs text-gray-500 space-x-2">
+                        {e.meta?.origine && e.meta.origine !== "manuel" && <span className="text-[11px] text-gray-400">({e.meta.origine})</span>}
+                        {(e.meta?.pageNom || e.meta?.cible === "profil" || e.meta?.cible === "instagram") && <span>{e.meta.cible === "profil" ? "profil" : e.meta.cible === "instagram" ? "Instagram" : `page ${e.meta.pageNom}`}</span>}
+                        {e.meta?.validateurs?.length > 0 && <span className="text-green-700">validé par {e.meta.validateurs.join(", ")}</span>}
+                        {e.target?.type === "post" && <button type="button" onClick={() => { const nf = { ...f, target: e.target.id }; setF(nf); load(nf); }} className="text-[11px] text-gray-400 hover:text-[#ff5a5f] underline">historique de ce post</button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <p className="text-[11px] text-gray-400 mt-3">Conservation : 12 mois minimum, sans purge automatique. L&apos;export CSV porte sur les mêmes filtres (5 000 lignes au plus).</p>
         </div>

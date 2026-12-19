@@ -339,3 +339,11 @@ test("Facturation (Entreprise) : montant du renouvellement = forfait + places en
   assert.equal(renewalAmount({ basePrice: 149, roles: ["owner", "admin", "editor", "editor"], interval: "year" }).amount, (149 + 49) * 9);
   assert.match(src("app/app/page.js"), /data-testid="org-billing-renewal"/);
 });
+
+test("Journal d'audit et résultats de l'organisation : mise en page des maquettes 05 et 08", () => {
+  const p = src("app/app/page.js");
+  assert.match(p, /<th className="py-2 px-3 whitespace-nowrap">Date et heure<\/th>/);
+  assert.match(p, /data-testid="audit-list"/);
+  assert.match(p, /data-testid="org-charts-row"/, "graphique et circuit côte à côte");
+  assert.match(p, /\{!defaultOpen && <button type="button" onClick=\{\(\) => setOpen/, "écran dédié : pas de bouton replier");
+});
