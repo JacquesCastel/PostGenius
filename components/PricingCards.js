@@ -52,7 +52,7 @@ export default function PricingCards({ plans, variant = "v1", masquerBadge = fal
       </div>
 
       {/* Cartes */}
-      <div className="grid md:grid-cols-3 gap-6 mt-10 items-start">
+      <div className={`grid ${plans.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"} gap-6 mt-10 items-start`}>
         {plans.map((card) => {
           const monthly = Number(card.price);
           const yearly = yearlyPrice(monthly);
