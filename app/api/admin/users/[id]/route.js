@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { anonymizeAiCalls } from "@/lib/aiLedger";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { isPlanId } from "@/lib/plans";
+import { isPlanId, isAgencyPlan } from "@/lib/plans";
 
 // Gestion d'un compte client : suspendre/réactiver, changer le plan/rôle, prolonger l'accès, supprimer
 
@@ -46,7 +46,7 @@ export async function PATCH(req, { params }) {
     // Un compte d'agence ne passe jamais par l'assistant de configuration (l'écran d'accueil de l'agence le remplace) : sans cette marque,
     // le passage à une autre offre l'ouvrirait comme s'il s'agissait d'un nouveau compte.
     const before = await prisma.user.findUnique({ where: { id }, select: { plan: true, onboardedAt: true } });
-    if (before?.plan === "agence" && body.plan !== "agence" && !before.onboardedAt) data.onboardedAt = new Date();
+    if (isAgencyPlan(before?.plan) && !isAgencyPlan(body.plan) && !before.onboardedAt) data.onboardedAt = new Date();
   }
 
   // Prolongation de l'accès offert ou de l'essai : N jours de plus, à partir de la fin actuelle (ou d'aujourd'hui si elle est passée)

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
-import { isPlanId, DEFAULT_PLAN, TRIAL_DAYS } from "@/lib/plans";
+import { isPublicPlanId, DEFAULT_PLAN, TRIAL_DAYS } from "@/lib/plans";
 import { sendWelcomeEmail } from "@/lib/lifecycleEmails";
 import { notifyAgency } from "@/lib/agencyNotify";
 import { memberJoinedMail } from "@/lib/teamEmails";
@@ -84,7 +84,7 @@ export async function POST(req) {
     }
   }
 
-  const chosenPlan = invitation ? INVITE_PLAN : isPlanId(plan) ? plan : DEFAULT_PLAN;
+  const chosenPlan = invitation ? INVITE_PLAN : isPublicPlanId(plan) ? plan : DEFAULT_PLAN;
   const trialEndsAt = new Date(Date.now() + (invitation ? INVITE_ACCESS_DAYS : TRIAL_DAYS) * 86400000);
   const passwordHash = await bcrypt.hash(password, 12);
 

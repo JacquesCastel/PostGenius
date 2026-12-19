@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { reconcileRemarks } from "@/lib/remarkRules";
 import { asMaster, deriveClientProfile, withWritingProfile } from "@/lib/writingProfile/index.js";
 import { prisma } from "@/lib/db";
-import { requireAgency, clientScope, MAX_AGENCY_CLIENTS } from "@/lib/agency";
+import { requireAgency, clientScope, agencyLimits } from "@/lib/agency";
 import { notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
 import { notifyAgency, clientLabel } from "@/lib/agencyNotify";
 import { assignedMail } from "@/lib/teamEmails";
@@ -41,9 +41,10 @@ export async function POST(req) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   if (auth.role !== "owner") return NextResponse.json({ error: "Seul le propriétaire de l'agence peut créer un client." }, { status: 403 });
   // Plafond de l'offre : au-delà, sur contact (les clients existants ne sont jamais touchés) ; l'équipe est prévenue une fois
-  if ((await prisma.user.count({ where: { agencyId: auth.agencyId } })) >= MAX_AGENCY_CLIENTS) {
-    await notifySeatsLimit({ agencyId: auth.agencyId, ownerId: auth.userId, kind: "clients", limit: MAX_AGENCY_CLIENTS });
-    return NextResponse.json({ error: `Votre agence gère déjà ${MAX_AGENCY_CLIENTS} clients, le maximum de l'offre. Au-delà, écrivez-nous à ${CONTACT_EMAIL}.`, code: "clients_limit" }, { status: 403 });
+  const limits = await agencyLimits(auth.agencyId);
+  if ((await prisma.user.count({ where: { agencyId: auth.agencyId } })) >= limits.clients) {
+    await notifySeatsLimit({ agencyId: auth.agencyId, ownerId: auth.userId, kind: "clients", limit: limits.clients });
+    return NextResponse.json({ error: `Votre agence gère déjà ${limits.clients} clients, le maximum de l'offre. Au-delà, écrivez-nous à ${CONTACT_EMAIL}.`, code: "clients_limit" }, { status: 403 });
   }
 
   try {
@@ -77,7 +78,7 @@ export async function POST(req) {
         tone:                tone?.trim()                 || "Professionnel",
         themes:              themes?.trim()               || null,
         styleNotes:          styleNotes?.trim()           || null, // notes libres ; le profil de rédaction se pose ensuite via /api/profile
-        plan: "agence",
+        plan: limits.planId, // les comptes gérés suivent l'offre de l'organisation (leurs quotas par client en dépendent)
         agencyId: auth.agencyId,
         // Création guidée : le profil est complété ensuite avec le parcours d'onboarding, dans l'espace du client
         // (compagnon, import de posts, premier post). Sans `guided`, le profil est considéré comme rempli.

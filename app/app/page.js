@@ -26,7 +26,7 @@ import { validateWritingProfile, voiceSummary } from "@/lib/writingProfile/index
 import AgencyWritingMaster from "@/components/app/AgencyWritingMaster";
 import SuspendedRemarks from "@/components/app/SuspendedRemarks";
 import { AvatarMenuV2, SectionTabsV2, WriteHubV2, BrandV2, NavIconV2, BottomBarV2, BackLinkV2, PageHeadV2, PostStatusTabsV2, PostsToolbarV2, PostRowV2, ProfileCompletenessV2, CreateStepsV2, CreateChoicesV2, SPACE_ITEMS, ADMIN_ITEMS } from "@/components/app/ShellV2";
-import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
+import { yearlyPrice, ANNUAL_OFFER, PLANS, PLAN_IDS, ALL_PLAN_IDS, isAgencyPlan, planLabel, planAllows, planOf, trialDaysLeft, accessState, changeKind, lostFeatures, gainedFeatures, planWith } from "@/lib/plans";
 import { COMPARE, unlockedBy } from "@/lib/planFeatures";
 import { nextSteps, snoozeUntil } from "@/lib/nextSteps";
 import { explainPublishError } from "@/lib/publishError";
@@ -9951,7 +9951,7 @@ function BillingView({ user, showToast, focus = null }) {
     }, 500);
     return () => clearTimeout(t);
   }, [focus?.plan]);
-  const nextPlanId = PLAN_IDS[PLAN_IDS.indexOf(currentPlan) + 1] ?? null;
+  const nextPlanId = PLAN_IDS[ALL_PLAN_IDS.indexOf(currentPlan) + 1] ?? null;
   const trialEnd = user?.trialEndsAt ? new Date(user.trialEndsAt) : null;
   const pastDue = status === "past_due";
 
@@ -21103,7 +21103,7 @@ export default function Home() {
   };
   // Compte Agence : l'application est organisée autour des CLIENTS. Sans client ouvert, on est dans l'agence (clients, à traiter, suivi, équipe,
   // compte) ; dans un client, on a le menu de CE client. Pas de menu « personnel » : l'agence ne publie pas pour elle-même.
-  const agencyHome = user?.plan === "agence" && !impersonating && !user?.isSuperAdmin;
+  const agencyHome = isAgencyPlan(user?.plan) && !impersonating && !user?.isSuperAdmin;
   const clientMode = Boolean(impersonating && !impersonating.support);
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
@@ -23175,7 +23175,7 @@ export default function Home() {
     { id: "history", label: "Mes posts", icon: History, pico: "doc", badge: drafts.filter((d) => d.status === "à valider").length || null, match: ["history", "engage"] },
     { id: "stats", label: "Mes résultats", icon: BarChart3, pico: "bar", match: ["stats"] },
     { id: "leads", label: "Mes leads", icon: Users, pico: "users" },
-    ...(user.plan === "agence" ? [{ id: "clients", label: "Mes clients", icon: Users, pico: "users" }] : []),
+    ...(isAgencyPlan(user.plan) ? [{ id: "clients", label: "Mes clients", icon: Users, pico: "users" }] : []),
     { id: "copilot", label: "Mon copilote", icon: Compass, pico: "spark" },
     // Mon espace : menu de la photo sur ordinateur, liste du menu burger sur téléphone
     ...SPACE_ITEMS.map((i) => ({ id: i.id, label: i.label, icon: UserRound, group: "Mon espace", mobileOnly: true })),
@@ -23248,7 +23248,7 @@ export default function Home() {
         { id: "leads", label: "Mes leads", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
-        ...(user.plan === "agence"
+        ...(isAgencyPlan(user.plan)
           ? [{ id: "clients", label: "Mes clients", icon: Users, group: "Agence" }]
           : []),
         { id: "profile", label: "Mon profil", icon: UserRound, group: "Mon compte" },
@@ -23884,7 +23884,7 @@ export default function Home() {
                   {postsReached && <p className="text-[10px] text-red-600 mt-1">Limite mensuelle atteinte.</p>}
                 </div>
               )}
-              {plan.id !== "agence" && (
+              {!isAgencyPlan(plan.id) && (
                 <a
                   href="/tarifs"
                   className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#ff5a5f] hover:bg-[#f63d44] rounded-full py-1.5 transition-colors"
