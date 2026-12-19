@@ -281,3 +281,20 @@ test("Abonnement : la carte Entreprise apparaît dans l'application quand l'acha
   assert.equal((me.match(/entrepriseOnSale: entrepriseEnVente\(\)/g) ?? []).length, 2, "dans la réponse normale ET dans la vue support");
   assert.match(me, /billingEnabled: Boolean\(process\.env\.STRIPE_SECRET_KEY\),\n\s+entrepriseOnSale/);
 });
+
+test("/tarifs : le bloc « Quelle offre pour quel univers » suit l'ouverture de l'achat de l'Entreprise", () => {
+  const t = src("app/tarifs/page.js");
+  const bloc = t.slice(t.indexOf("tarifs-univers"), t.indexOf("<PricingCards"));
+  assert.match(bloc, /entrepriseEnVente\(\) \? <>L&apos;offre \{PLANS\.entreprise\.name\}/);
+  assert.match(bloc, /Voir l&apos;offre Entreprise/);
+  assert.match(bloc, /Pas d&apos;offre tarifée à ce jour : un programme pilote\./, "texte d'avant conservé quand l'achat est fermé");
+  assert.doesNotMatch(bloc, /\b\d+ ?€/, "aucun prix écrit en dur");
+});
+
+test("accueil, bloc « Pour qui » : l'univers Entreprise suit l'ouverture de l'achat", () => {
+  const a = src("lib/cms/accueil.js");
+  assert.match(a, /const ENT = entrepriseEnVente\(\);/);
+  assert.match(a, /lien: ENT \? "Découvrir l'offre Entreprise" : "Participer au programme pilote"/);
+  assert.match(a, /Quatre offres, Essentiel, Pro, Agence et Entreprise/);
+  assert.match(a, /Trois offres, Essentiel, Pro et Agence, détaillées/, "texte d'avant conservé quand l'achat est fermé");
+});
