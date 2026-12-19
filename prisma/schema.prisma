@@ -651,6 +651,8 @@ model Draft {
   reviewedTextHash String?
   // Avancement dans le circuit : { approvals: [{ step, by, at, hash }], waitingSince, reminded, escalated }. Les approbations ne valent que pour le texte courant.
   reviewFlow       Json?
+  // Date à laquelle le post est passé « à valider » (réécrite à chaque nouvelle demande) : sert au délai de validation du tableau de bord. Nul pour les posts antérieurs.
+  reviewRequestedAt DateTime?
 
   // Sondage LinkedIn joint au post : JSON { question, options, duration } (voir lib/postExtras.js). Remplace toute image ou vidéo.
   poll String?

@@ -1,3 +1,4 @@
+import { requestedFields } from "@/lib/reviewRequested";
 import { recordPostCreated } from "@/lib/auditPost";
 import { sessionActorId } from "@/lib/audit";
 import { languageName } from "@/lib/languages";
@@ -141,6 +142,7 @@ Réponds UNIQUEMENT en JSON valide :
         maxChars,
         text: p.text.trim(),
         status,
+        ...requestedFields(status),
         scheduledAt,
         target: "person",
         auto: true,

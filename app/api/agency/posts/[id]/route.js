@@ -1,3 +1,4 @@
+import { requestedFields } from "@/lib/reviewRequested";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAgency, clientScope } from "@/lib/agency";
@@ -35,7 +36,7 @@ export async function PATCH(req, { params }) {
     // Validation interne : modifier le texte annule la validation précédente ; si la règle est active, un post déjà programmé repasse « à valider »
     if (text !== draft.text) {
       Object.assign(data, resetFieldsDb());
-      if (draft.status === "programmé" && (await reviewRuleFor(draft.userId)).required) data.status = "à valider";
+      if (draft.status === "programmé" && (await reviewRuleFor(draft.userId)).required) Object.assign(data, { status: "à valider", ...requestedFields("à valider") });
     }
   }
   if (body.status !== undefined) {
@@ -66,6 +67,7 @@ export async function PATCH(req, { params }) {
       const rule = await reviewRuleFor(draft.userId);
       const retenu = rule.required && (data.reviewState === null || !isValidated(draft, rule.workflow)); // texte modifié dans la même requête : validation annulée
       data.status = retenu ? "à valider" : "programmé";
+      Object.assign(data, requestedFields(data.status));
       data.publishError = null;
     }
   }
