@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizeDays, periodOf, weekStart, weeksOf, groupKey, summarizeDashboard } from "../lib/orgDashboardCore.js";
+import { normalizeDays, periodOf, weekStart, weeksOf, groupKey, summarizeDashboard, measureOf, pickLatestMeasure, confidenceOf, MIN_MEASURED } from "../lib/orgDashboardCore.js";
 import { can } from "../lib/orgRoles.js";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -104,4 +104,92 @@ test("route et lecture : cloisonnement par organisation et par client affecté",
 
 test("aucun changement de schéma dans cette tranche", () => {
   assert.doesNotMatch(src("lib/orgDashboard.js"), /\.(create|update|delete|upsert)\(/);
+});
+
+// ---- Tranche 2 : résultats LinkedIn et niveau de confiance ----
+
+test("mesure : réactions = j'aime + commentaires + partages ; sans impressions, pas de mesure", () => {
+  assert.deepEqual(measureOf({ impressions: 100, likes: 5, comments: 2, shares: 1 }), { impressions: 100, reactions: 8 });
+  assert.deepEqual(measureOf({ impressions: 10, likes: null }), { impressions: 10, reactions: 0 });
+  assert.equal(measureOf({ impressions: 0, likes: 3 }), null);
+  assert.equal(measureOf({ impressions: null }), null);
+  assert.equal(measureOf(undefined), null);
+});
+
+test("mesure la plus récente : J+7 prime sur J+1", () => {
+  const best = pickLatestMeasure([
+    { draftId: "a", offsetHours: 24, impressions: 50 },
+    { draftId: "a", offsetHours: 168, impressions: 120 },
+    { draftId: "b", offsetHours: 24, impressions: 30 },
+  ]);
+  assert.equal(best.a.impressions, 120);
+  assert.equal(best.b.impressions, 30);
+  assert.deepEqual(pickLatestMeasure(undefined), {});
+});
+
+test("confiance : seuil de 8 posts mesurés, comme le coach", () => {
+  assert.equal(MIN_MEASURED, 8);
+  const low = confidenceOf({ measured: 5, impressions: 500, reactions: 50 });
+  assert.equal(low.enough, false);
+  assert.equal(low.needed, 3);
+  assert.equal(low.rate, null);
+  const ok = confidenceOf({ measured: 8, impressions: 1000, reactions: 50 });
+  assert.equal(ok.enough, true);
+  assert.equal(ok.needed, 0);
+  assert.equal(ok.rate, 0.05);
+  const none = confidenceOf({ measured: 0, impressions: 0, reactions: 0 });
+  assert.equal(none.impressions, null);
+  assert.equal(none.reactions, null);
+});
+
+function many(n, target = PAGE, userId = "u1") {
+  return Array.from({ length: n }, (_, i) => ({ id: `m${target}${i}`, userId, target, status: "publié", publishedAt: "2026-12-10T10:00:00Z" }));
+}
+
+test("tableau : impressions et réactions par page, avec le nombre de posts mesurés", () => {
+  const ds = [...many(3), ...many(2, "person", "u2")];
+  const perf = {};
+  for (const d of ds) perf[d.id] = d.target === PAGE ? { impressions: 100, likes: 4, comments: 1, shares: 0 } : null;
+  perf[ds[0].id] = null; // un post de la page jamais mesuré
+  delete perf[ds[3].id];
+  const r = summarizeDashboard({ drafts: ds, accounts, pages, perf, days: 30, now: NOW });
+  const page = r.rows.find((x) => x.kind === "page");
+  assert.equal(page.published, 3);
+  assert.equal(page.measured, 2);
+  assert.equal(page.impressions, 200);
+  assert.equal(page.reactions, 10);
+  assert.equal(page.enough, false);
+  assert.equal(page.needed, 6);
+  assert.equal(page.rate, null);
+  const voix = r.rows.find((x) => x.kind === "voix");
+  assert.equal(voix.measured, 0);
+  assert.equal(voix.impressions, null); // « pas de mesure », pas un zéro
+  assert.equal(r.results.measured, 2);
+  assert.equal(r.results.enough, false);
+});
+
+test("à 8 posts mesurés, le taux de réaction apparaît ; la courbe porte aussi les impressions", () => {
+  const ds = many(8);
+  const perf = Object.fromEntries(ds.map((d) => [d.id, { impressions: 200, likes: 8, comments: 1, shares: 1 }]));
+  const r = summarizeDashboard({ drafts: ds, accounts, pages, perf, days: 30, now: NOW });
+  assert.equal(r.results.enough, true);
+  assert.equal(r.results.impressions, 1600);
+  assert.equal(r.results.rate, 0.05);
+  assert.equal(r.rows[0].rate, 0.05);
+  assert.equal(r.weeks.reduce((s, w) => s + w.impressions, 0), 1600);
+  assert.equal(r.weeks.reduce((s, w) => s + w.published, 0), 8);
+});
+
+test("une mesure d'un post hors période ou non publié n'est jamais comptée", () => {
+  const ds = [{ id: "x", userId: "u1", target: PAGE, status: "à valider", publishedAt: null }, { id: "y", userId: "u1", target: PAGE, status: "publié", publishedAt: "2026-06-01T10:00:00Z" }];
+  const perf = { x: { impressions: 999 }, y: { impressions: 999 } };
+  const r = summarizeDashboard({ drafts: ds, accounts, pages, perf, days: 30, now: NOW });
+  assert.equal(r.results.measured, 0);
+  assert.equal(r.results.impressions, null);
+});
+
+test("lecture : mesures lues par paquets, uniquement les posts publiés de l'organisation", () => {
+  const l = src("lib/orgDashboard.js");
+  assert.match(l, /prisma\.postPerformance\.findMany\(\{ where: \{ draftId: \{ in: publishedIds\.slice\(i, i \+ 1000\)/);
+  assert.match(l, /pickLatestMeasure\(measures\)/);
 });
