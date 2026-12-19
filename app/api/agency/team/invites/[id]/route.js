@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAgency } from "@/lib/agency";
 import { teamLinkExpiry, teamInviteView, sendTeamInviteEmail } from "@/lib/agencyTeam";
 import { inviteStatus } from "@/lib/invites";
+import { recordAudit } from "@/lib/audit";
 
 async function own(req, params) {
   const auth = await requireAgency(req);
@@ -18,7 +19,10 @@ async function own(req, params) {
 export async function DELETE(req, { params }) {
   const r = await own(req, params);
   if (r.res) return r.res;
-  if (!r.invite.acceptedAt) await prisma.agencyInvite.update({ where: { id: r.invite.id }, data: { revokedAt: new Date() } });
+  if (!r.invite.acceptedAt) {
+    await prisma.agencyInvite.update({ where: { id: r.invite.id }, data: { revokedAt: new Date() } });
+    void recordAudit({ agencyId: r.auth.agencyId, actorId: r.auth.userId, kind: "invite_revoked", targetType: "invite", targetId: r.invite.id, meta: { email: r.invite.email } });
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -32,6 +36,7 @@ export async function POST(req, { params }) {
     prisma.agency.findUnique({ where: { id: r.auth.agencyId }, select: { name: true } }),
     prisma.user.findUnique({ where: { id: r.auth.userId }, select: { name: true } }),
   ]);
+  void recordAudit({ agencyId: r.auth.agencyId, actorId: r.auth.userId, kind: "invite_resent", targetType: "invite", targetId: invite.id, meta: { email: invite.email } });
   const emailSent = await sendTeamInviteEmail(invite, agency?.name ?? "l'agence", me?.name);
   return NextResponse.json({ invite: teamInviteView(invite), status: inviteStatus(invite), emailSent });
 }

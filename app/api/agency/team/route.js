@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAgency, MAX_AGENCY_MEMBERS } from "@/lib/agency";
 import { seatsUsed, createTeamInvite, teamInviteView, sendTeamInviteEmail, notifySeatsLimit, CONTACT_EMAIL } from "@/lib/agencyTeam";
 import { isEmail, normalizeEmail } from "@/lib/invites";
+import { recordAudit } from "@/lib/audit";
 
 // GET : l'équipe de l'agence (tous les utilisateurs de l'agence la voient) ; POST : inviter un collaborateur (propriétaire)
 export async function GET(req) {
@@ -46,6 +47,7 @@ export async function POST(req) {
     prisma.user.findUnique({ where: { id: auth.userId }, select: { name: true } }),
   ]);
   const invite = await createTeamInvite(auth.agencyId, email, auth.userId);
+  void recordAudit({ agencyId: auth.agencyId, actorId: auth.userId, kind: "invite_sent", targetType: "invite", targetId: invite.id, meta: { email } });
   const emailSent = await sendTeamInviteEmail(invite, agency?.name ?? "l'agence", me?.name);
   return NextResponse.json({ invite: teamInviteView(invite), emailSent }, { status: 201 });
 }
