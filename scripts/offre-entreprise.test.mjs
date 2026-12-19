@@ -651,8 +651,8 @@ test("temps par étape du circuit", async () => {
 test("création d'une page Entreprise : l'assistant de configuration reste dans l'interface, avec sa charte", () => {
   const p = src("app/app/page.js");
   // L'assistant s'affiche dans le menu et l'en-tête de l'interface (plus d'écran à part) pour l'offre Entreprise
-  assert.match(p, /const embedWizard = ORG_PAGES_VOCAB && clientMode && !profile\?\.onboardedAt && !user\.isSuperAdmin;/);
-  assert.match(p, /!impersonating\?\.support && !embedWizard\) \{\s*return \(\s*<OnboardingWizard/);
+  assert.match(p, /const embedWizard = orgPageSpace && !profile\?\.onboardedAt && setupOpen;/);
+  assert.match(p, /!impersonating\?\.support && !orgPageSpace\) \{\s*return \(\s*<OnboardingWizard/);
   assert.match(p, /\{embedWizard && view === "dashboard" \? \(\s*<main[^>]*>\s*<OnboardingWizard\s+embedded/);
   assert.ok(p.includes('"page-setup"') && p.includes('data-testid="page-setup-title"'));
   // Autres offres : l'assistant plein écran reste tel quel (logo, carte centrée)
@@ -674,4 +674,16 @@ test("Assistant intégré : « Terminer » désactivé paraît désactivé et un
   const page = src("app/app/page.js");
   assert.ok(page.includes(".org-embed button:disabled{background-color:#d1d5db"));
   assert.ok(page.includes('data-testid="wizard-person-hint"'));
+});
+
+test("Création de page en un geste : carte « À configurer », assistant à la demande, copie d'une page", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes("const orgPageSpace = ORG_PAGES_VOCAB && clientMode && !user.isSuperAdmin;"));
+  assert.ok(page.includes("const embedWizard = orgPageSpace && !profile?.onboardedAt && setupOpen;"));
+  assert.ok(page.includes("&& !impersonating?.support && !orgPageSpace) {"));
+  assert.ok(page.includes('data-testid="page-setup-card"') && page.includes('data-testid="page-setup-start"'));
+  assert.ok(page.includes('data-testid="new-page-copy"') && page.includes("sources={clients}"));
+  const api = src("app/api/agency/clients/route.js");
+  assert.ok(api.includes("copyFrom") && api.includes("agencyId: auth.agencyId }"));
+  assert.ok(api.includes("base.businessDescription") && !api.includes("base.writingProfile"));
 });

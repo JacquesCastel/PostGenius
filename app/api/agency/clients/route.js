@@ -54,11 +54,23 @@ export async function POST(req) {
       name, email, companyName, website,
       headline, businessDescription, targetAudience,
       tone, themes, styleNotes,
-      guided, memberIds,
+      guided, memberIds, copyFrom,
     } = await req.json();
     // Un client est une entreprise : son nom sert aussi de nom du compte, tant qu'aucune personne n'est ajoutée
     const clientName = (companyName?.trim() || name?.trim() || "");
     if (!clientName) return NextResponse.json({ error: "Le nom de l'entreprise est requis." }, { status: 400 });
+
+    // Partir d'une page existante de la même organisation : on reprend l'activité, la cible, le ton, les thèmes et la langue.
+    // Rien d'autre (ni connexions, ni sources, ni posts) ; les champs donnés explicitement à la création priment.
+    let base = {};
+    if (copyFrom) {
+      const src = await prisma.user.findFirst({
+        where: { id: String(copyFrom), agencyId: auth.agencyId },
+        select: { headline: true, businessDescription: true, targetAudience: true, tone: true, themes: true, postLanguage: true },
+      });
+      if (!src) return NextResponse.json({ error: "Page à copier introuvable." }, { status: 404 });
+      base = src;
+    }
 
     // Email : soit fourni, soit généré (le client ne se connecte jamais)
     const clientEmail = email?.trim() ||
@@ -74,12 +86,13 @@ export async function POST(req) {
         password,
         companyName:         companyName?.trim()         || null,
         website:             website?.trim()              || null,
-        headline:            headline?.trim()             || null,
-        businessDescription: businessDescription?.trim()  || null,
-        targetAudience:      targetAudience?.trim()       || null,
-        tone:                tone?.trim()                 || "Professionnel",
-        themes:              themes?.trim()               || null,
+        headline:            headline?.trim()             || base.headline || null,
+        businessDescription: businessDescription?.trim()  || base.businessDescription || null,
+        targetAudience:      targetAudience?.trim()       || base.targetAudience || null,
+        tone:                tone?.trim()                 || base.tone || "Professionnel",
+        themes:              themes?.trim()               || base.themes || null,
         styleNotes:          styleNotes?.trim()           || null, // notes libres ; le profil de rédaction se pose ensuite via /api/profile
+        ...(base.postLanguage ? { postLanguage: base.postLanguage } : {}),
         plan: limits.planId, // les comptes gérés suivent l'offre de l'organisation (leurs quotas par client en dépendent)
         agencyId: auth.agencyId,
         // Création guidée : le profil est complété ensuite avec le parcours d'onboarding, dans l'espace du client
