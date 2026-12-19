@@ -15089,7 +15089,20 @@ function OnboardingRecap({ fields, user, linkedinConnected, pageConnected, onDon
   );
 }
 
-function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast, forClient = null, onExit }) {
+// Assistant de configuration d'une page, affiché DANS l'interface Entreprise : les teintes de l'assistant d'un utilisateur seul (rose) prennent
+// celles de l'interface de l'organisation (bleu nuit et corail), sans toucher aux étapes elles-mêmes.
+const ORG_EMBED_CSS = `
+.org-embed .bg-\\[\\#C2456F\\]{background-color:#ff5a5f}
+.org-embed .hover\\:bg-\\[\\#9E3157\\]:hover{background-color:#f63d44}
+.org-embed .text-\\[\\#C2456F\\],.org-embed .text-\\[\\#9E3157\\],.org-embed .hover\\:text-\\[\\#9E3157\\]:hover{color:#ff5a5f}
+.org-embed .border-\\[\\#C2456F\\]{border-color:#ff5a5f}
+.org-embed .focus\\:ring-\\[\\#C2456F\\]:focus{--tw-ring-color:#ff5a5f}
+.org-embed .text-\\[\\#2E1F33\\]{color:#1b2a4a}
+.org-embed .text-\\[\\#6B5A70\\]{color:#6b7280}
+.org-embed .border-\\[\\#EFE4E0\\]{border-color:#f3f4f6}
+.org-embed .bg-\\[\\#FCF8F5\\]{background-color:transparent}
+`;
+function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast, forClient = null, onExit, embedded = false }) {
   // Agence : on configure le compte d'un client. Mêmes étapes, formulées à la troisième personne.
   const me = (self, client) => (forClient ? client : self);
   // Si LinkedIn vient d'être connecté (retour OAuth d'un ancien parcours), on reprend à la dernière étape
@@ -15321,11 +15334,18 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
   if (selfFlow && recap) return <OnboardingRecap fields={fields} user={user} linkedinConnected={linkedinConnected} pageConnected={Boolean(pageUrn)} onDone={() => onDone(recap)} />;
 
   return (
-    <div className={selfFlow ? "min-h-screen flex flex-col bg-[#FCF8F5] text-[#2E1F33]" : "min-h-screen flex items-start sm:items-center justify-center p-4 sm:p-6"}>
+    <div className={embedded ? "org-embed" : selfFlow ? "min-h-screen flex flex-col bg-[#FCF8F5] text-[#2E1F33]" : "min-h-screen flex items-start sm:items-center justify-center p-4 sm:p-6"} data-testid={embedded ? "page-setup" : undefined}>
+      {embedded && <style>{ORG_EMBED_CSS}</style>}
       {selfFlow && <SiteHeader variant="v2" />}
-      <div className={selfFlow ? "w-full mx-auto flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-12 lg:items-start" : "w-full max-w-xl"}>
+      <div className={selfFlow ? "w-full mx-auto flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-12 lg:items-start" : embedded ? "w-full max-w-3xl mx-auto" : "w-full max-w-xl"}>
       <div className="min-w-0">
-        {forClient && (
+        {embedded && (
+          <div className="mb-5" data-testid="page-setup-title">
+            <h2 className="text-lg font-bold text-[#1b2a4a]">Configurer la page {forClient?.companyName || forClient?.name}</h2>
+            <p className="text-sm text-gray-500 mt-1">Quelques questions pour que l&apos;IA écrive dans la voix de la page. Vous pouvez compléter le reste plus tard, au fil de l&apos;usage.</p>
+          </div>
+        )}
+        {forClient && !embedded && (
           <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-2.5 text-sm flex items-center justify-between gap-3 flex-wrap" data-testid="wizard-client-banner">
             <span className="flex items-center gap-2"><Users size={15} /> Vous configurez le compte de <span className="font-semibold">{forClient.companyName || forClient.name}</span></span>
             <button type="button" onClick={onExit} className="text-xs font-semibold underline hover:no-underline">← Mes clients</button>
@@ -15351,10 +15371,12 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
           </div>
         ) : (
         <>
+        {!embedded && (
         <div className="flex items-center justify-center gap-2 mb-5">
           <BrandMark size={40} />
           <h1 className="font-bold text-xl">Vercéa</h1>
         </div>
+        )}
 
         {/* Progression : le nom des étapes, et ce que ça représente */}
         <div className="mb-5">
@@ -23744,7 +23766,9 @@ export default function Home() {
     );
   }
   // Vue support (admin qui regarde un client) : jamais l'assistant de configuration du client, sinon l'admin ne voit pas le compte et ne peut pas en sortir
-  if (!profile?.onboardedAt && !user.isSuperAdmin && !agencyHome && !impersonating?.support) {
+  // Offre Entreprise : la configuration d'une page se fait DANS l'interface (menu et en-tête gardés, même charte), pas sur un écran à part
+  const embedWizard = ORG_PAGES_VOCAB && clientMode && !profile?.onboardedAt && !user.isSuperAdmin;
+  if (!profile?.onboardedAt && !user.isSuperAdmin && !agencyHome && !impersonating?.support && !embedWizard) {
     return (
       <OnboardingWizard
         forClient={impersonating && !impersonating.support ? impersonating : null}
@@ -24883,7 +24907,25 @@ export default function Home() {
       {clientMode && clientTool === "approval" && <ApprovalLinkDialog client={impersonating} showToast={showToast} onClose={() => setClientTool(null)} />}
       {clientMode && clientTool === "report" && <MonthlyReportModal client={impersonating} onClose={() => setClientTool(null)} />}
 
-      {view === "write" ? (
+      {embedWizard && view === "dashboard" ? (
+        <main className="p-6 max-w-5xl mx-auto">
+          <OnboardingWizard
+            embedded
+            forClient={impersonating}
+            onExit={stopImpersonation}
+            user={user}
+            profile={profile}
+            linkedinConnected={linkedin.connected}
+            showToast={showToast}
+            onDone={(p) => {
+              setProfile(p);
+              loadContexts();
+              fetch("/api/drafts").then((r) => r.json()).then((d) => setDrafts(d.drafts ?? [])).catch(() => {});
+              setForm((f) => ({ ...f, expertise: p.expertise || f.expertise, tone: p.tone || f.tone, maxChars: p.defaultMaxChars || f.maxChars }));
+            }}
+          />
+        </main>
+      ) : view === "write" ? (
         <WriteHubV2
           resume={drafts
             .filter((d) => d.status === "brouillon")
