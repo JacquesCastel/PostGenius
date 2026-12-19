@@ -307,3 +307,10 @@ test("menu Organisation : l'offre Entreprise sépare membres, sécurité, journa
   assert.match(p, /<TeamPanel showToast=\{showToast\} part="security" \/>/);
   assert.match(p, /label: "Facturation", icon: CreditCard, group: "Organisation"/);
 });
+
+test("Membres et rôles (Entreprise) : tableau, recherche, filtre de rôle et résumé des postes", () => {
+  const p = src("app/app/page.js");
+  for (const id of ["members-summary", "members-search", "members-role-filter", "member-pages"]) assert.ok(p.includes(`data-testid="${id}"`), id);
+  assert.match(p, /Voix et pages autorisées/);
+  assert.match(p, /const shown = part === "members"/);
+});
