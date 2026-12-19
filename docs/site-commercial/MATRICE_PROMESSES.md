@@ -19,7 +19,8 @@ Chaque promesse commerciale est rattachée à sa preuve technique et à sa formu
 | Essai, résiliation, annuel | « 14 jours d'essai, sans carte bancaire, résiliable » ; annuel = « 3 mois offerts » (`ANNUAL_OFFER`) | Textes de la page Tarifs conservés | Conforme |
 | Délai de réponse du contact « 24 h ouvrées » | Aucune preuve dans le dépôt | Retiré ; « Nous vous répondons à l'adresse que vous indiquez » | **À valider** (Jacques) |
 | Disponibilité du coach | Dépend du plan et de la configuration | Non promise sur les pages commerciales | Conforme |
-| Pilote Entreprise | Programme, pas un produit | Aucune durée, aucune place, aucune condition financière ; fonctions d'organisation non disponibles listées | Conforme |
+| Pilote Entreprise | Programme d'ouverture de l'offre | Aucune durée, aucune place, aucune condition financière du pilote ; fonctions d'organisation non disponibles listées (SSO, QR code 2FA, pages au-delà de 5) | Conforme |
+| Offre Entreprise : 3 utilisateurs, 5 pages, rôles, circuit de validation, 2FA, journal CSV, tableau de bord, bilan mensuel | `lib/orgRoles.js`, `lib/auditKinds.js`, `lib/orgDashboard.js`, `lib/orgMonthlyDigest.js`, 2FA (lot 1) ; prix `lib/plans.js` et `lib/entrepriseSeats.js` | Page `/entreprises` : chaque ligne correspond à une fonction livrée ; prix tirés des sources ; « pas d'achat en ligne pour l'instant » | Conforme (Facturation Stripe non essayée) |
 | Résultats E4 | `lib/e4Page.js`, compte rendu E4 | « Moteur historique, conditions de novembre 2026 » ; ne mesure pas l'efficacité du contrôle actuel | Corrigé |
 
 ## Note datée proposée pour E4 (soumise à validation, document historique non modifié)
