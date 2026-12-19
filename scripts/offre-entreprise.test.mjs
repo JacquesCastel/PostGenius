@@ -193,3 +193,20 @@ test("Stripe Entreprise : câblage (forfait reconnu parmi plusieurs lignes, plan
   assert.match(read("../lib/scheduler.js"), /reconcileEntrepriseSeats/);
   assert.match(read("../lib/agency.js"), /entrepriseUserLimit/);
 });
+
+test("achat en ligne de l'Entreprise : éteint par défaut, ouvert par ENTREPRISE_EN_VENTE=1", async () => {
+  const { entrepriseEnVente, isPublicPlanId } = await import("../lib/plans.js");
+  assert.equal(entrepriseEnVente({}), false);
+  assert.equal(entrepriseEnVente({ ENTREPRISE_EN_VENTE: "0" }), false);
+  assert.equal(entrepriseEnVente({ ENTREPRISE_EN_VENTE: "oui" }), false);
+  assert.equal(entrepriseEnVente({ ENTREPRISE_EN_VENTE: "1" }), true);
+  assert.equal(isPublicPlanId("entreprise", {}), false);
+  assert.equal(isPublicPlanId("entreprise", { ENTREPRISE_EN_VENTE: "1" }), true);
+  assert.equal(isPublicPlanId("pro", {}), true);
+  assert.equal(isPublicPlanId("n'importe quoi", { ENTREPRISE_EN_VENTE: "1" }), false);
+  assert.equal(PLAN_IDS.includes("entreprise"), false, "les trois offres publiques et leurs textes ne changent pas");
+  const t = src("app/tarifs/page.js");
+  assert.match(t, /entrepriseEnVente\(\) && \(\s*<section[^>]*data-testid="tarifs-entreprise"/);
+  assert.match(t, /PLANS\.entreprise\.price/);
+  assert.doesNotMatch(t.slice(t.indexOf("tarifs-entreprise"), t.indexOf("Comparatif détaillé", t.indexOf("tarifs-entreprise"))), /\b\d+ ?€/, "aucun prix écrit en dur");
+});
