@@ -74,3 +74,25 @@ test("l'application affiche l'espace de l'organisation pour l'Entreprise comme p
   assert.equal((p.match(/isAgencyPlan\(user\.plan\)/g) ?? []).length, 2);
   assert.match(p, /ALL_PLAN_IDS\.indexOf\(currentPlan\)/);
 });
+
+test("pilote Entreprise : offre + durée bornée, sans Stripe", async () => {
+  const { pilotGrant, PILOT_MAX_DAYS } = await import("../lib/pilotGrant.js");
+  const now = Date.UTC(2026, 11, 19);
+  const ok = pilotGrant(60, now);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.data.plan, "entreprise");
+  assert.equal(ok.data.trialEndsAt.getTime(), now + 60 * 86400000);
+  for (const bad of [0, -1, 1.5, PILOT_MAX_DAYS + 1, "x", null]) assert.equal(pilotGrant(bad, now).ok, false, String(bad));
+});
+
+test("pilote Entreprise : branché sur l'administration, journalisé, refusé sur un compte géré", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(new URL("../app/api/admin/users/[id]/route.js", import.meta.url), "utf8");
+  assert.match(route, /pilotGrant\(body\.pilotDays\)/);
+  assert.match(route, /plan_granted_by_admin/);
+  assert.match(route, /target\.agencyId/);
+  const kinds = readFileSync(new URL("../lib/auditKinds.js", import.meta.url), "utf8");
+  assert.match(kinds, /plan_granted_by_admin:/);
+  const page = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
+  assert.match(page, /data-testid="admin-pilot"/);
+});

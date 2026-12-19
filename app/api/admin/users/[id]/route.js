@@ -3,6 +3,8 @@ import { anonymizeAiCalls } from "@/lib/aiLedger";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { isPlanId, isAgencyPlan } from "@/lib/plans";
+import { recordAudit } from "@/lib/audit";
+import { pilotGrant } from "@/lib/pilotGrant";
 
 // Gestion d'un compte client : suspendre/réactiver, changer le plan/rôle, prolonger l'accès, supprimer
 
@@ -61,11 +63,27 @@ export async function PATCH(req, { params }) {
     data.trialEndsAt = new Date(from + days * 86400000);
   }
 
+  // Pilote Entreprise : offre + accès offert pour une durée, en une seule opération (sans Stripe). L'e-mail de fin d'accès existant prévient avant la coupure.
+  let pilot = null;
+  if (body.pilotDays != null) {
+    pilot = pilotGrant(body.pilotDays);
+    if (!pilot.ok) return NextResponse.json({ error: pilot.error }, { status: 400 });
+    const target = await prisma.user.findUnique({ where: { id }, select: { id: true, agencyId: true, plan: true } });
+    if (!target) return NextResponse.json({ error: "Compte introuvable." }, { status: 404 });
+    if (target.agencyId) return NextResponse.json({ error: "Ce compte est géré par une organisation : attribuez le pilote au propriétaire de l'organisation." }, { status: 400 });
+    Object.assign(data, pilot.data);
+  }
+
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: "Aucune modification fournie." }, { status: 400 });
   }
 
   await prisma.user.update({ where: { id }, data });
+  if (pilot) {
+    // Journal de l'organisation (s'il en existe déjà une) : l'auteur est l'administration de Vercéa, pas un membre.
+    const m = await prisma.agencyMember.findUnique({ where: { userId: id }, select: { agencyId: true } }).catch(() => null);
+    if (m) void recordAudit({ agencyId: m.agencyId, actorId: admin.id, actorEmail: admin.email, kind: "plan_granted_by_admin", targetType: "plan", targetId: "entreprise", meta: { days: pilot.days, until: data.trialEndsAt.toISOString() } });
+  }
   return NextResponse.json({ ok: true });
 }
 
