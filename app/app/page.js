@@ -16120,7 +16120,37 @@ function ClientTableRow({ client, team = [], restrict = false, onManage, onViewD
 // ── Vue principale Clients ──────────────────────────────────────────
 // Nouveau client : trois champs seulement. Le reste du profil se complète ensuite dans l'espace du client, avec le
 // même parcours guidé que pour un utilisateur (compagnon, import d'anciens posts, premier post).
-function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, onClose }) {
+// Entreprise : rappel discret sur le tableau de bord d'une page pas encore configurée (rien ne bloque).
+function PageSetupCard({ profile, linkedinConnected, hasPost, onStart }) {
+  const items = [
+    { label: "Entreprise", done: Boolean(profile?.businessDescription?.trim()) },
+    { label: "Voix", done: Boolean(profile?.writingProfile || profile?.styleNotes?.trim()) },
+    { label: "Page LinkedIn", done: linkedinConnected },
+    { label: "Premier post", done: hasPost },
+  ];
+  return (
+    <div data-testid="page-setup-card" className="max-w-5xl mx-auto px-6 pt-6">
+      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 flex flex-wrap items-center gap-4 justify-between">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#1b2a4a]">Cette page n&apos;est pas encore configurée</p>
+          <p className="text-xs text-gray-500 mt-0.5">Vous pouvez déjà l&apos;utiliser. La configuration aide l&apos;IA à écrire dans la voix de la page.</p>
+          <ul className="flex flex-wrap gap-2 mt-3">
+            {items.map((it) => (
+              <li key={it.label} className={`text-xs font-semibold px-3 py-1 rounded-full border ${it.done ? "bg-green-50 text-green-700 border-green-100" : "bg-gray-50 text-gray-500 border-gray-200"}`}>
+                {it.done ? "✓ " : ""}{it.label}{it.done ? "" : " à définir"}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <button type="button" onClick={onStart} data-testid="page-setup-start" className="bg-[#ff5a5f] hover:bg-[#e5454a] text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+          Configurer la page
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function NewClientDialog({ staff = [], sources = [], value, onChange, error, busy, onSubmit, onClose }) {
   const inputCls = "w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
   const labelCls = "block text-xs font-medium text-gray-500 mb-1.5";
   return (
@@ -16142,6 +16172,15 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
           <label className={labelCls}>E-mail <span className="text-gray-300 font-normal">({V("facultatif, le client ne se connecte pas lui-même", "facultatif, la page ne se connecte pas d'elle-même")})</span></label>
           <input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} placeholder="marie@acme.fr" className={inputCls} />
         </div>
+        {ORG_PAGES_VOCAB && sources.length > 0 && (
+          <div data-testid="new-page-copy">
+            <label className={labelCls}>Partir d&apos;une page existante <span className="text-gray-300 font-normal">(facultatif : reprend l&apos;activité, la cible, le ton et la langue ; tout reste modifiable)</span></label>
+            <select value={value.copyFrom ?? ""} onChange={(e) => onChange({ ...value, copyFrom: e.target.value })} className={inputCls}>
+              <option value="">Page vierge</option>
+              {sources.map((c) => <option key={c.id} value={c.id}>{c.companyName || c.name}</option>)}
+            </select>
+          </div>
+        )}
         {staff.length > 0 && (
           <div data-testid="new-client-members">
             <label className={labelCls}>{V("Équipiers qui gèrent ce client", "Équipiers qui gèrent cette page")} <span className="text-gray-300 font-normal">(plusieurs possibles, modifiable ensuite)</span></label>
@@ -16164,7 +16203,7 @@ function NewClientDialog({ staff = [], value, onChange, error, busy, onSubmit, o
         <div className="flex items-center justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} disabled={busy} className="px-4 py-2.5 rounded-xl text-sm text-gray-500 hover:bg-gray-50">Annuler</button>
           <button type="submit" disabled={busy || !value.companyName.trim()} className="bg-[#ff5a5f] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#e5454a] disabled:opacity-50 flex items-center gap-2">
-            {busy && <RefreshCw size={14} className="animate-spin" />} Créer et compléter son profil <ChevronRight size={15} />
+            {busy && <RefreshCw size={14} className="animate-spin" />} {V("Créer et compléter son profil", "Créer la page")} <ChevronRight size={15} />
           </button>
         </div>
       </form>
@@ -17274,7 +17313,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
   }), { toValidate: 0, errors: 0, scheduled: 0, published: 0, unconfigured: 0 });
 
   const openCreate = () => {
-    setNewClient({ companyName: "", website: "", email: "", memberIds: [] });
+    setNewClient({ companyName: "", website: "", email: "", memberIds: [], copyFrom: "" });
     setFormError(null);
     setCreating(true);
   };
@@ -17294,7 +17333,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
       });
       const d = await res.json();
       if (!res.ok) { setFormError(d.error || "Erreur"); return; }
-      showToast(V("Client créé : complétons son profil ✓", "Page créée : complétons son profil ✓"));
+      showToast(V("Client créé : complétons son profil ✓", "Page créée ✓ Vous pouvez la configurer depuis son tableau de bord."));
       await onManage(d.client, "dashboard");
     } catch (err) {
       setFormError(err.message);
@@ -17321,7 +17360,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
   // ── TABLEAU DE BORD ──────────────────────────────────────────────
   return (
     <>
-      {creating && <NewClientDialog staff={isOwner ? staff : []} value={newClient} onChange={setNewClient} error={formError} busy={submitting} onSubmit={createClient} onClose={() => setCreating(false)} />}
+      {creating && <NewClientDialog staff={isOwner ? staff : []} sources={clients} value={newClient} onChange={setNewClient} error={formError} busy={submitting} onSubmit={createClient} onClose={() => setCreating(false)} />}
       <main className="max-w-6xl mx-auto p-6">
         {/* En-tête */}
         <div className="flex items-center justify-between mb-6">
@@ -22187,6 +22226,8 @@ export default function Home() {
   const [pair, setPair] = useState(null); // [{ target, result, history }] une fois générées
   const [pairTab, setPairTab] = useState(0);
   const [profile, setProfile] = useState(null);
+  const [setupOpen, setSetupOpen] = useState(false); // Entreprise : assistant de configuration d'une page, ouvert à la demande
+  useEffect(() => { setSetupOpen(false); }, [impersonating?.id]);
   // Disponibilité réelle des fonctions soumises à la passerelle de conformité (calculée côté serveur par featureEnabled) ; absent = indisponible.
   const [features, setFeatures] = useState({});
   // Plusieurs thématiques : « Mon activité » est celle du profil, les autres viennent de /api/contexts
@@ -23769,8 +23810,10 @@ export default function Home() {
   }
   // Vue support (admin qui regarde un client) : jamais l'assistant de configuration du client, sinon l'admin ne voit pas le compte et ne peut pas en sortir
   // Offre Entreprise : la configuration d'une page se fait DANS l'interface (menu et en-tête gardés, même charte), pas sur un écran à part
-  const embedWizard = ORG_PAGES_VOCAB && clientMode && !profile?.onboardedAt && !user.isSuperAdmin;
-  if (!profile?.onboardedAt && !user.isSuperAdmin && !agencyHome && !impersonating?.support && !embedWizard) {
+  // Entreprise : une page neuve s'ouvre sur son tableau de bord ; l'assistant ne se lance que si on le demande
+  const orgPageSpace = ORG_PAGES_VOCAB && clientMode && !user.isSuperAdmin;
+  const embedWizard = orgPageSpace && !profile?.onboardedAt && setupOpen;
+  if (!profile?.onboardedAt && !user.isSuperAdmin && !agencyHome && !impersonating?.support && !orgPageSpace) {
     return (
       <OnboardingWizard
         forClient={impersonating && !impersonating.support ? impersonating : null}
@@ -24908,6 +24951,15 @@ export default function Home() {
 
       {clientMode && clientTool === "approval" && <ApprovalLinkDialog client={impersonating} showToast={showToast} onClose={() => setClientTool(null)} />}
       {clientMode && clientTool === "report" && <MonthlyReportModal client={impersonating} onClose={() => setClientTool(null)} />}
+
+      {orgPageSpace && !profile?.onboardedAt && !setupOpen && view === "dashboard" && (
+        <PageSetupCard
+          profile={profile}
+          linkedinConnected={Boolean(linkedin.connected || linkedin.orgConnected)}
+          hasPost={drafts.length > 0}
+          onStart={() => setSetupOpen(true)}
+        />
+      )}
 
       {embedWizard && view === "dashboard" ? (
         <main className="p-6 max-w-5xl mx-auto">
