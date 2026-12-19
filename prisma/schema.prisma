@@ -50,6 +50,12 @@ model User {
   emailVerificationRequired Boolean   @default(false)
   emailVerifiedAt           DateTime?
   sessionVersion            Int       @default(0) // incrémentée au changement de mot de passe : les anciennes sessions cessent de valoir
+  // Double authentification (TOTP, lib/totp.js). totpSecret est chiffré (lib/crypto.js) ; sans totpEnabledAt, l'enrôlement est en attente.
+  // totpLastStep : dernier pas de 30 s accepté (un code ne sert qu'une fois) ; totpRecovery : empreintes des codes de secours restants.
+  totpSecret                String?
+  totpEnabledAt             DateTime?
+  totpLastStep              Int?
+  totpRecovery              Json?
   id        String           @id @default(cuid())
   email     String           @unique
   password  String // hash bcrypt
@@ -224,6 +230,8 @@ model Agency {
   // Circuit de validation configurable : { steps: [{ id, name, role, userIds, mode, condition, remindAfterHours?, escalateAfterHours? }] } (lib/reviewWorkflowCore.js).
   // Nul = validation simple en une étape. Ne s'applique que si requireInternalReview est vrai.
   reviewWorkflow Json?
+  // Double authentification imposée à tous les membres de l'organisation : un membre sans second facteur ne peut rien faire avant de l'activer.
+  requireTwoFactor Boolean @default(false)
 }
 
 // Notification d'équipe (cloche de l'app) : un événement utile pour un membre de l'agence (post à valider, décision du client,

@@ -43,7 +43,7 @@ test("audit : le schéma est additif et les routes écrivent sans jamais bloquer
   assert.match(schema, /model AuditEvent \{[\s\S]*@@index\(\[agencyId, createdAt\]\)/);
   assert.match(schema, /auditEvents\s+AuditEvent\[\]/);
   assert.match(lire("lib/audit.js"), /catch \(e\)[\s\S]*console\.error\("\[audit\]"/);
-  for (const [f, k] of [["app/api/auth/login/route.js", "login"], ["app/api/auth/register/route.js", "member_added"], ["app/api/agency/team/members/[id]/route.js", "member_removed"], ["app/api/agency/team/route.js", "invite_sent"], ["app/api/agency/team/invites/[id]/route.js", "invite_revoked"], ["app/api/agency/team/invites/[id]/route.js", "invite_resent"]]) {
+  for (const [f, k] of [["lib/loginSuccess.js", "login"], ["app/api/auth/register/route.js", "member_added"], ["app/api/agency/team/members/[id]/route.js", "member_removed"], ["app/api/agency/team/route.js", "invite_sent"], ["app/api/agency/team/invites/[id]/route.js", "invite_revoked"], ["app/api/agency/team/invites/[id]/route.js", "invite_resent"]]) {
     assert.match(lire(f), new RegExp(`void recordAudit(ForUser)?\\([^\\n]*kind: "${k}"`), `${f} : ${k}`);
   }
 });

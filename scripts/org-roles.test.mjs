@@ -60,7 +60,7 @@ test("lecture seule appliquée pour toutes les routes d'un coup, avec les sortie
   assert.match(lire("lib/sessionToken.js"), /payload\.ro = 1/);
   assert.match(lire("lib/sessionToken.js"), /readOnly: payload\.ro === 1/);
   // Tous les endroits qui émettent un jeton de connexion reprennent le rôle
-  for (const f of ["app/api/auth/login/route.js", "app/api/auth/me/route.js", "app/api/auth/verify-email/route.js"]) assert.match(lire(f), /sessionClaimsFor\(user\.id\)/, f);
+  for (const f of ["lib/loginSuccess.js", "app/api/auth/me/route.js", "app/api/auth/verify-email/route.js"]) assert.match(lire(f), /sessionClaimsFor\(user\.id\)/, f);
   assert.match(lire("lib/sessionRevocation.js"), /orgReadOnly: isReadOnlyRole/);
 });
 
