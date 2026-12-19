@@ -363,7 +363,8 @@ test("Types d'utilisateurs et droits (maquette 09) : tableau généré depuis la
   assert.deepEqual(m.roles.map((r) => r.id), ["owner", "admin", "editor", "validator", "reader"]);
   const row = (label) => m.rows.find((r) => r.label.startsWith(label)).cells;
   assert.deepEqual(row("Facturation"), [true, false, false, false, false], "la facturation reste au propriétaire");
-  assert.deepEqual(row("Valider"), [true, true, false, true, false]);
+  assert.deepEqual(row("Valider ou"), [true, true, false, true, false]);
+  assert.deepEqual(row("Valider en urgence"), [true, true, false, false, false]);
   assert.deepEqual(row("Rédiger"), [true, true, true, false, false]);
   assert.deepEqual(row("Voir les posts"), [true, true, true, true, true]);
   // chaque cellule reflète can() : aucun droit recodé dans le tableau
@@ -437,4 +438,50 @@ test("Coach de l'organisation (maquette 12) : pages, page ou voix dès 30 posts,
   assert.equal(coachOfDrafts(drafts.slice(0, 5), { scope: "pages", now }).insights.length, 0);
   assert.match(src("app/api/agency/org-coach/route.js"), /can\(auth\.role, "dashboard\.read"\)/);
   assert.match(src("app/app/page.js"), /data-testid="coach-limits"/);
+});
+
+test("Motifs de modification et validation d'urgence : liste fermée, journal d'audit, droit réservé", async () => {
+  const { REVIEW_REASONS, normalizeReason, countReasons } = await import("../lib/reviewReasons.js");
+  assert.deepEqual(REVIEW_REASONS.map(([c]) => c), ["figure", "tone", "format", "other"]);
+  assert.equal(normalizeReason("tone"), "tone");
+  assert.equal(normalizeReason("n'importe quoi"), null, "un motif inconnu n'est jamais enregistré");
+  assert.equal(normalizeReason(undefined), null);
+  const c = countReasons([{ kind: "post_changes_requested", reason: "figure" }, { kind: "post_changes_requested", reason: "figure" }, { kind: "post_changes_requested" }, { kind: "post_validated", reason: "tone" }]);
+  assert.deepEqual(c, { figure: 2, tone: 0, format: 0, other: 0, none: 1 });
+
+  // statistiques : motifs comptés, validations d'urgence à part, hors « premier coup »
+  const { summarizeReviewStats, REVIEW_KINDS } = await import("../lib/orgReviewStatsCore.js");
+  assert.ok(REVIEW_KINDS.includes("post_urgent_validated"));
+  const now = new Date("2026-12-19T12:00:00Z");
+  const h = (n) => new Date(now - n * 3600000).toISOString();
+  const d = (id, req, done) => ({ id, userId: "u", target: null, status: "programmé", text: id, reviewState: "approved", reviewRequestedAt: h(req), reviewedAt: h(done) });
+  const r = summarizeReviewStats({
+    drafts: [d("a", 30, 20), d("b", 10, 8), d("u", 5, 4)],
+    events: [
+      { kind: "post_changes_requested", actorId: "v", targetId: "a", at: h(25), reason: "format" },
+      { kind: "post_validated", actorId: "v", targetId: "a", at: h(20) },
+      { kind: "post_validated", actorId: "v", targetId: "b", at: h(8) },
+      { kind: "post_urgent_validated", actorId: "adm", targetId: "u", at: h(4) },
+    ],
+    days: 30, now,
+  });
+  assert.equal(r.reasons.format, 1);
+  assert.equal(r.urgent, 1);
+  assert.equal(r.firstTry.n, 2, "le post validé en urgence n'entre pas dans « premier coup »");
+  assert.ok(!r.validators.some((v) => v.key === "adm"), "l'urgence n'est pas comptée comme une validation de circuit");
+
+  // route : droit dédié, raison obligatoire, trace dans le journal
+  const route = src("app/api/agency/posts/[id]/review/route.js");
+  assert.match(route, /decision !== "urgent"/);
+  assert.match(route, /can\(auth\.role, "review\.bypass"\)/);
+  assert.match(route, /!comment\) return NextResponse\.json\(\{ error: "Dites pourquoi/);
+  assert.match(route, /kind: "post_urgent_validated"/);
+  assert.match(route, /normalizeReason\(body\.reason\)/);
+  const { can } = await import("../lib/orgRoles.js");
+  assert.deepEqual(["owner", "admin", "editor", "validator", "reader"].map((r) => can(r, "review.bypass")), [true, true, false, false, false]);
+  assert.match(src("lib/auditKinds.js"), /post_urgent_validated/);
+  const p = src("app/app/page.js");
+  assert.match(p, /data-testid="review-urgent"/);
+  assert.match(p, /data-testid="review-reason"/);
+  assert.match(p, /data-testid="rs-reasons"/);
 });
