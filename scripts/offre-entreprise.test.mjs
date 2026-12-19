@@ -662,3 +662,10 @@ test("création d'une page Entreprise : l'assistant de configuration reste dans 
   for (const c of ["C2456F", "9E3157", "2E1F33", "FCF8F5"]) assert.ok(css.includes(c), c);
   assert.ok(css.includes("#ff5a5f") && css.includes("#1b2a4a"));
 });
+
+test("Espace page Entreprise : plus de vocabulaire « client »", () => {
+  const src = readFileSync(new URL("../app/app/page.js", import.meta.url), "utf8");
+  for (const s of ['V("Mode client", "Page ouverte")', 'V("Connecter LinkedIn", "Connecter la page LinkedIn")', "Changer de page", "Revenir à mes pages"]) {
+    assert.ok(src.includes(s) || src.includes(s.replace(/"/g, "'")), s);
+  }
+});

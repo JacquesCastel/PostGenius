@@ -690,7 +690,7 @@ function ScheduleModal({ v2 = false, fromCreate = false, onAddImage = null, onId
       return;
     }
     if (clientName && tgt === "person") {
-      showToast("Dans l'espace d'un client, on publie sur sa page entreprise : choisissez-la dans la liste.");
+      showToast(V("Dans l'espace d'un client, on publie sur sa page entreprise : choisissez-la dans la liste.", "Dans l'espace d'une page, on publie sur cette page : choisissez-la dans la liste."));
       return;
     }
     setSaving(true);
@@ -3565,7 +3565,7 @@ function MentionTool({ draftId, local, text, onInsert, mentions, onMentions, get
           {list && list.team?.length > 0 && (
             <div className="space-y-1.5 border-t border-gray-100 pt-3" data-testid="mention-team">
               <p className="text-[11px] font-medium text-gray-600">Personnes connectées à Vercéa</p>
-              <p className="text-[11px] text-gray-400">L&apos;équipe et les personnes de vos clients : si LinkedIn n&apos;accepte pas la mention, le post part sans elle (avertissement).</p>
+              <p className="text-[11px] text-gray-400">{V("L&apos;équipe et les personnes de vos clients", "L&apos;équipe et les personnes de vos pages")} : si LinkedIn n&apos;accepte pas la mention, le post part sans elle (avertissement).</p>
               <div className="flex flex-wrap gap-1.5">
                 {list.team.map((m) => (<button key={m.urn} type="button" onClick={() => pick(m)} className={chip} data-testid="mention-team-pick">@{m.name}</button>))}
               </div>
@@ -11795,7 +11795,7 @@ function CopilotSettings({ profile, onProfileSaved, showToast, onGoDashboard, cl
       {clientSpace ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5" data-testid="autopublish-locked">
           <p className="text-sm font-semibold">Publication autonome</p>
-          <p className="text-xs text-gray-500 mt-1">Indisponible pour un client d&apos;agence : ses posts passent toujours par une validation avant d&apos;être publiés.</p>
+          <p className="text-xs text-gray-500 mt-1">{V("Indisponible pour un client d&apos;agence", "Indisponible pour une page de l&apos;organisation")} : ses posts passent toujours par une validation avant d&apos;être publiés.</p>
         </div>
       ) : (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -14693,7 +14693,7 @@ function OnboardingFirstPost({ fields, saving, showToast, onFinish, onBack, forC
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6" data-testid="first-post">
       <p className="text-xs font-medium text-[#C2456F] mb-1">Étape {stepNo ?? ONBOARDING_STEPS.length} sur {stepTotal ?? ONBOARDING_STEPS.length}</p>
       <h2 className="font-semibold text-lg">{forClient ? "Son premier post" : "Votre premier post"}</h2>
-      <p className="text-sm text-gray-500 mb-4">Voyons le copilote à l&apos;œuvre : choisissez un sujet, il rédige avec tout ce que vous venez de lui dire{forClient ? " sur ce client" : ""}. Rien n&apos;est publié.</p>
+      <p className="text-sm text-gray-500 mb-4">Voyons le copilote à l&apos;œuvre : choisissez un sujet, il rédige avec tout ce que vous venez de lui dire{forClient ? V(" sur ce client", " sur cette page") : ""}. Rien n&apos;est publié.</p>
 
       {!post ? (
         <div className="space-y-3">
@@ -15450,7 +15450,7 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
                   <label className="text-sm font-medium text-gray-700 block mb-1.5">Son expertise en une phrase *</label>
                   <input type="text" value={fields.expertise} onChange={(e) => set("expertise", e.target.value)} placeholder="ex : dirigeante d'un cabinet de conseil en transformation digitale" className={inputCls} />
                 </div>
-                <p className="text-[11px] text-gray-400">Sa connexion LinkedIn personnelle se fait ensuite, depuis « Connexions » de ce client.</p>
+                <p className="text-[11px] text-gray-400">Sa connexion LinkedIn personnelle se fait ensuite, depuis « Connexions » {V("de ce client", "de cette page")}.</p>
               </div>
             )}
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
@@ -16642,7 +16642,7 @@ function RolesRightsPanel() {
         </section>
         <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid="roles-external">
           <p className="text-sm font-semibold text-[#1b2a4a]">Validateur externe</p>
-          <p className="text-xs text-gray-600 mt-2">Une personne sans compte (client, avocat, conseil) peut valider un post ou demander une modification depuis un lien privé, qui ne montre que les posts qui lui sont envoyés. Le lien se crée depuis la page concernée.</p>
+          <p className="text-xs text-gray-600 mt-2">Une personne sans compte ({V("client", "avocat, conseil, direction d'une filiale")}{V(", avocat, conseil", "")}) peut valider un post ou demander une modification depuis un lien privé, qui ne montre que les posts qui lui sont envoyés. Le lien se crée depuis la page concernée.</p>
         </section>
         <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid="roles-personal">
           <p className="text-sm font-semibold text-[#1b2a4a]">Publier avec un compte personnel</p>
@@ -16971,7 +16971,7 @@ function TeamPanel({ showToast, part = "all" }) {
                 const d = await call("/api/agency/review-settings", "PATCH", { required: e.target.checked }, e.target.checked ? "Règle activée : aucun post ne part sans validation" : "Règle désactivée");
                 if (d) setReview((r) => ({ ...r, required: d.required }));
               }} />
-              <span><strong className="text-gray-800">Aucun post ne part sans validation.</strong> Un post des clients ne peut être programmé ni publié qu&apos;après la validation du propriétaire, d&apos;un administrateur ou d&apos;un validateur. Modifier un post validé annule sa validation. {review.canConfigure ? "" : "Réglage réservé au propriétaire et aux administrateurs."}</span>
+              <span><strong className="text-gray-800">Aucun post ne part sans validation.</strong> {V("Un post des clients", "Un post des pages")} ne peut être programmé ni publié qu&apos;après la validation du propriétaire, d&apos;un administrateur ou d&apos;un validateur. Modifier un post validé annule sa validation. {review.canConfigure ? "" : "Réglage réservé au propriétaire et aux administrateurs."}</span>
             </label>
           )}
           {part !== "security" && review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
@@ -19422,7 +19422,7 @@ function ProfileCompanion({ stage, progress, missing, nextStage, values, onApply
       <div className="flex items-start gap-3">
         {avatar}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#9E3157]">Votre compagnon Vercéa</p>
+          <p className="text-xs font-semibold text-[#9E3157]">{V("Votre compagnon Vercéa", "Le compagnon Vercéa")}</p>
 
           {mode === "idle" && (
             <div>
@@ -19566,13 +19566,13 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
         {clientName && (
           <div className="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-xl p-3 mt-3" data-testid="client-connections-note">
             {personalOk ? (
-              <p>Espace de <strong>{clientName}</strong> : ce client publie par sa <strong>page entreprise</strong> et/ou par le <strong>profil personnel</strong> d&apos;une personne du client. Connectez ce profil avec le compte LinkedIn de cette personne, jamais avec le vôtre.</p>
+              <p>Espace de <strong>{clientName}</strong> : {V("ce client", "cette page")} publie par sa <strong>page entreprise</strong> et/ou par le <strong>profil personnel</strong> d&apos;une personne {V("du client", "de la page")}. Connectez ce profil avec le compte LinkedIn de cette personne, jamais avec le vôtre.</p>
             ) : (
-              <p>Espace de <strong>{clientName}</strong> : seule sa page entreprise LinkedIn est utilisée pour publier. Votre profil personnel n&apos;apparaît pas ici et ne sert jamais pour ce client.</p>
+              <p>Espace de <strong>{clientName}</strong> : seule sa page entreprise LinkedIn est utilisée pour publier. Votre profil personnel n&apos;apparaît pas ici et ne sert jamais pour {V("ce client", "cette page")}.</p>
             )}
             {clientId && (
               <button type="button" onClick={togglePersonal} disabled={savingPersonal} className="mt-2 font-semibold underline underline-offset-2 disabled:opacity-50" data-testid="client-personal-toggle">
-                {personalOk ? "Ne plus gérer de profil personnel pour ce client" : "Ce client a aussi un profil personnel à gérer"}
+                {personalOk ? V("Ne plus gérer de profil personnel pour ce client", "Ne plus gérer de profil personnel pour cette page") : V("Ce client a aussi un profil personnel à gérer", "Cette page a aussi un profil personnel à gérer")}
               </button>
             )}
           </div>
@@ -19728,7 +19728,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
             <div className="p-5 flex items-center justify-between gap-3 flex-wrap" data-testid="linkedin-delete-data">
               <div className="max-w-xl">
                 <p className="text-sm font-medium">Données LinkedIn</p>
-                <p className="text-xs text-gray-400">Déconnecte LinkedIn et efface ce que Vercéa en conserve{clientName ? " pour ce client" : ""} : connexions, statistiques de posts, interactions et personnes taguées. Vos posts restent.</p>
+                <p className="text-xs text-gray-400">Déconnecte LinkedIn et efface ce que Vercéa en conserve{clientName ? V(" pour ce client", " pour cette page") : ""} : connexions, statistiques de posts, interactions et personnes taguées. Vos posts restent.</p>
               </div>
               <button
                 type="button"
@@ -19807,7 +19807,7 @@ function ConnectionsView({ linkedin, onDisconnect, instagram, onDisconnectInstag
             )}
             {instagram && (
               <div className="px-5 pb-5 flex items-center justify-between gap-3 flex-wrap" data-testid="instagram-delete-data">
-                <p className="text-xs text-gray-400 max-w-xl">Efface la connexion Instagram et ce que Vercéa en conserve{clientName ? " pour ce client" : ""} : jeton, profil, identifiants et mesures des publications. Vos textes de posts restent.</p>
+                <p className="text-xs text-gray-400 max-w-xl">Efface la connexion Instagram et ce que Vercéa en conserve{clientName ? V(" pour ce client", " pour cette page") : ""} : jeton, profil, identifiants et mesures des publications. Vos textes de posts restent.</p>
                 <button
                   type="button"
                   onClick={async () => {
@@ -21763,13 +21763,13 @@ export default function Home() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId }),
     });
-    if (!res.ok) { showToast("Erreur lors du changement de client"); return; }
+    if (!res.ok) { showToast(V("Erreur lors du changement de client", "Erreur lors du changement de page")); return; }
     window.location.href = `/app?view=${DEEP_LINK_VIEWS.includes(view) && view !== "clients" ? view : "dashboard"}`;
   };
   // Ouvre l'espace d'un client de l'agence sur un écran donné (cloche, lien d'un e-mail) ; l'espace se recharge en entier
   const openClientSpace = async (clientId, targetView = "dashboard") => {
     const res = await fetch("/api/agency/impersonate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId }) });
-    if (!res.ok) { showToast("Ce client n'est pas accessible avec votre compte (il ne vous est peut-être pas affecté)."); return false; }
+    if (!res.ok) { showToast(V("Ce client n'est pas accessible avec votre compte (il ne vous est peut-être pas affecté).", "Cette page n'est pas accessible avec votre compte (elle ne vous est peut-être pas affectée).")); return false; }
     window.location.href = `/app?view=${DEEP_LINK_VIEWS.includes(targetView) ? targetView : "dashboard"}`;
     return true;
   };
@@ -23681,7 +23681,7 @@ export default function Home() {
       return false;
     }
     if (clientSpace && !personalOk && target === "person") {
-      showToast("Dans l'espace d'un client, on publie sur sa page entreprise : choisissez-la dans « Publier en tant que » (ou connectez-la dans « Connexions »).");
+      showToast(V("Dans l'espace d'un client, on publie sur sa page entreprise : choisissez-la dans « Publier en tant que » (ou connectez-la dans « Connexions »).", "Dans l'espace d'une page, on publie sur cette page : choisissez-la dans « Publier en tant que » (ou connectez-la dans « Connexions »)."));
       return false;
     }
     setPublishingId(p.id);
@@ -23881,9 +23881,9 @@ export default function Home() {
         { id: "leads", label: "Mes leads", icon: Users, group: "Piloter" },
         { id: "stats", label: "Statistiques", icon: BarChart3, group: "Piloter" },
         { id: "copilot", label: "Copilote IA", icon: Compass, group: "Piloter" },
-        { id: "profile", label: "Profil du client", icon: UserRound, group: "Client" },
-        { id: "connections", label: "Page LinkedIn", icon: Linkedin, group: "Client" },
-        { id: "brand-kit", label: "Charte graphique", icon: ImageIcon, group: "Client" },
+        { id: "profile", label: V("Profil du client", "Profil de la page"), icon: UserRound, group: V("Client", "Page") },
+        { id: "connections", label: "Page LinkedIn", icon: Linkedin, group: V("Client", "Page") },
+        { id: "brand-kit", label: "Charte graphique", icon: ImageIcon, group: V("Client", "Page") },
       ]
     : [
         { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
@@ -24651,7 +24651,7 @@ export default function Home() {
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
           <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "compose" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
-            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${user.name || ""}` : clientMode ? `Client : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
+            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${user.name || ""}` : clientMode ? `${V("Client", "Page")} : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
           {agencyHome && !user.isSuperAdmin && <NotificationBell onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); if (cid) openClientSpace(cid, v); else setView(v); }} />}
@@ -24694,7 +24694,7 @@ export default function Home() {
               href="/api/linkedin/auth"
               className="bg-[#0a66c2] hover:bg-[#004182] text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2"
             >
-              <Linkedin size={16} /> Connecter LinkedIn
+              <Linkedin size={16} /> {V("Connecter LinkedIn", "Connecter la page LinkedIn")}
             </a>
           )}
           {v2Shell && (
@@ -24873,14 +24873,14 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  Mode client — <span className="font-semibold">{impersonating.companyName || impersonating.name}</span>
+                  {V("Mode client", "Page ouverte")} — <span className="font-semibold">{impersonating.companyName || impersonating.name}</span>
                 </>
               )}
             </span>
             <span className="flex items-center gap-3 flex-wrap">
               {!impersonating.support && agencyClients.length > 1 && (
                 <label className="flex items-center gap-1.5 text-xs">
-                  <span className="text-amber-700">Changer de client</span>
+                  <span className="text-amber-700">{V("Changer de client", "Changer de page")}</span>
                   <select value={impersonating.id} onChange={(e) => switchClient(e.target.value)} data-testid="client-switcher"
                     className="border border-amber-300 bg-white rounded-lg px-2 py-1 text-xs text-gray-700 max-w-[180px]">
                     {agencyClients.map((c) => <option key={c.id} value={c.id}>{c.companyName || c.name}</option>)}
@@ -24891,7 +24891,7 @@ export default function Home() {
               onClick={stopImpersonation}
               className="text-xs font-semibold underline hover:no-underline"
             >
-              {impersonating.support ? "← Quitter la vue support" : "← Revenir à mes clients"}
+              {impersonating.support ? "← Quitter la vue support" : V("← Revenir à mes clients", "← Revenir à mes pages")}
             </button>
             {clientMode && (
               <>
