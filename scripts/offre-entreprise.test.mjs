@@ -718,3 +718,10 @@ test("Entreprise : le lien principal ouvre un vrai tableau de bord (indicateurs,
   // l'offre Agence garde son tableau
   assert.ok(page.includes('data-testid="agency-summary"'));
 });
+
+test("Entreprise : plus de « agence » dans le menu, le titre du planning et l'écran d'accès suspendu", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes(`V("Charte de l'agence", "Charte de l'organisation")`));
+  assert.ok(page.includes(`V("Planning de l'agence", "Planning des pages")`));
+  assert.ok(page.includes(`V("L'accès de votre agence est suspendu", "L'accès de votre organisation est suspendu")`));
+});
