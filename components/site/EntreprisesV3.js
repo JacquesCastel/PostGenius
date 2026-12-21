@@ -10,7 +10,7 @@ import { SEAT_PRICES } from "@/lib/entrepriseSeats";
 // Les prix viennent de lib/plans.js et lib/entrepriseSeats.js, jamais recopiés. Les conditions du pilote (durée, places, gratuité) ne sont pas fixées ici : elles sont précisées lors de l'échange.
 export const metadataEntreprisesV3 = {
   title: `Pour les entreprises — ${BRAND_NAME}`,
-  description: `Faites parler les savoir-faire de votre organisation. ${BRAND_NAME} recrute des organisations pour un programme pilote autour du capital de connaissances et de la communication éditoriale.`,
+  description: `Faites parler les savoir-faire de votre organisation. ${BRAND_NAME} met le capital de connaissances de votre organisation au service de ses prises de parole sur LinkedIn.`,
   alternates: { canonical: "/entreprises" },
 };
 
@@ -71,7 +71,6 @@ const SECURITE = [
 
 const NON_PROPOSE = [
   "Pas de connexion unique (SSO) ni de gestion fine des droits propre aux grandes organisations.",
-  "Pas d'achat en ligne pour l'instant : l'offre s'ouvre avec vous, par le programme pilote.",
   "Pas de page LinkedIn au-delà de cinq, ni de plus de vingt-cinq utilisateurs, sans nous écrire.",
   "Double authentification par saisie de la clé de l'application : pas de QR code pour l'instant.",
 ];
@@ -82,9 +81,9 @@ export default function EntreprisesV3() {
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="entreprises-v3">
         <header className="pt-6 sm:pt-10 pb-6 text-center entete-centre" data-testid="entreprises-hero">
-          <p className={KICK}>03 · Entreprise · programme pilote</p>
+          <p className={KICK}>03 · Entreprise</p>
           <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px] mx-auto">{liaisons("Faites parler les savoir-faire de votre organisation.")}</h1>
-          <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px] mx-auto">{BRAND_NAME} recrute des organisations pour un programme pilote : éprouver, avec elles, comment un capital de connaissances devient des prises de parole singulières et pertinentes.</p>
+          <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px] mx-auto">{BRAND_NAME} met le capital de connaissances de votre organisation au service de ses prises de parole : vos sources, vos pages LinkedIn et un circuit de validation, pour des publications singulières et pertinentes.</p>
         </header>
 
         <section className="mt-16" data-testid="entreprises-probleme">
@@ -120,7 +119,7 @@ export default function EntreprisesV3() {
             </div>
             <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50] min-w-0">{OFFRE.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
           </div>
-          <p className="text-[15px] text-[#4A3A50] mt-6">L&apos;offre est ouverte aux organisations du programme pilote : écrivez-nous, nous la mettons en place avec vous.</p>
+          <p className="text-[15px] text-[#4A3A50] mt-6">Cliquez sur « Commencer » pour ouvrir votre organisation, ou écrivez-nous si vous souhaitez être accompagné dans la mise en place.</p>
         </section>
 
         <section className="mt-16 bg-[#2E1F33] text-[#FCF8F5] rounded-[32px] p-7 sm:p-12" data-testid="entreprises-cadre">
