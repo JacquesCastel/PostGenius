@@ -17452,7 +17452,6 @@ function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreat
                     <button type="button" onClick={() => onManage(c, "dashboard")} className="flex-1 min-w-[110px] bg-[#ff5a5f] text-white px-3 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">{c.onboarded === false ? "Configurer" : "Ouvrir"}</button>
                     {c.onboarded !== false && <button type="button" onClick={() => onManage(c, "generate")} className="border border-gray-200 text-gray-700 px-3 py-2 rounded-xl text-sm font-semibold hover:bg-gray-50 flex items-center gap-1"><Sparkles size={13} /> Écrire</button>}
                     <button type="button" onClick={() => onViewDrafts(c)} title="Brouillons" aria-label="Brouillons" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><FileText size={14} />{(c.pendingCount ?? 0) > 0 && <span className="sr-only">{c.pendingCount}</span>}</button>
-                    <button type="button" onClick={() => onApproval(c)} title="Lien de validation" aria-label="Lien de validation" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><Link2 size={14} /></button>
                     <button type="button" onClick={() => onReport(c)} title="Rapport mensuel" aria-label="Rapport mensuel" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><BarChart3 size={14} /></button>
                     {onQuota && <button type="button" onClick={() => onQuota(c)} title="Quotas de la page" aria-label="Quotas de la page" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><Gauge size={14} /></button>}
                     <button type="button" onClick={() => onDelete(c.id)} disabled={deleting === c.id} title="Supprimer la page" aria-label="Supprimer la page" className="p-2 rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
@@ -25253,7 +25252,7 @@ export default function Home() {
               <span className="font-semibold truncate" aria-current="page">{impersonating.companyName || impersonating.name}</span>
             </nav>
             <span className="flex items-center gap-2">
-              <button type="button" onClick={() => setClientTool("approval")} data-testid="banner-approval" className="text-xs font-semibold border border-gray-200 bg-white hover:border-[#ff5a5f] rounded-lg px-2.5 py-1">Lien de validation</button>
+
               <button type="button" onClick={() => setClientTool("report")} data-testid="banner-report" className="text-xs font-semibold border border-gray-200 bg-white hover:border-[#ff5a5f] rounded-lg px-2.5 py-1">Rapport</button>
             </span>
           </div>
