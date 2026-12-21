@@ -80,7 +80,7 @@ test("interface : verrous par section (maître), champs imposés désactivés (c
   assert.match(panel, /mode === "master"/); assert.match(panel, /<fieldset disabled/);
   for (const path of ["tone", "persona", "emoji", "typography", "closing", "sourcing", "orthography", "hashtags", "bannedPhrases", "length"]) assert.ok(panel.includes(`G("${path}"`), path);
   const page = fs.readFileSync("app/app/page.js", "utf8");
-  assert.match(page, /section === "team" && <AgencyWritingMaster/);
+  assert.match(page, /section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster/);
   const m = fs.readFileSync("components/app/AgencyWritingMaster.js", "utf8");
   assert.match(m, /dryRun/); assert.match(m, /Voir l'impact avant d'appliquer/);
 });
