@@ -10576,10 +10576,10 @@ function PaywallScreen({ user, showToast, onLogout }) {
           <div className="w-14 h-14 rounded-2xl bg-[#fff1f1] text-[#ff5a5f] flex items-center justify-center mx-auto mb-4">
             <Lock size={26} />
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold">{user.agencyCollaborator ? "L'accès de votre agence est suspendu" : "Votre essai gratuit est terminé"}</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold">{user.agencyCollaborator ? V("L'accès de votre agence est suspendu", "L'accès de votre organisation est suspendu") : "Votre essai gratuit est terminé"}</h1>
           <p className="text-[#5a6b85] mt-2 max-w-xl mx-auto" data-testid="paywall-text">
             {user.agencyCollaborator
-              ? "L'essai gratuit ou l'abonnement de votre agence est terminé. Prévenez le propriétaire de l'agence : tout reprend, avec vos clients et vos posts, dès que l'abonnement est activé."
+              ? V("L'essai gratuit ou l'abonnement de votre agence est terminé. Prévenez le propriétaire de l'agence : tout reprend, avec vos clients et vos posts, dès que l'abonnement est activé.", "L'essai gratuit ou l'abonnement de votre organisation est terminé. Prévenez le propriétaire de l'organisation : tout reprend, avec vos pages et vos posts, dès que l'abonnement est activé.")
               : "Abonnez-vous pour continuer à utiliser Vercéa. Vos posts, campagnes et réglages sont conservés — tout reprend dès l'abonnement activé."}
           </p>
         </div>
@@ -24094,7 +24094,7 @@ export default function Home() {
           ? []
           : [
               ...(user.plan === "entreprise" ? [] : [{ id: "billing", label: "Abonnement", icon: CreditCard, group: "Compte" }]),
-              { id: "brand-kit", label: "Charte de l'agence", icon: ImageIcon, group: "Compte" },
+              { id: "brand-kit", label: V("Charte de l'agence", "Charte de l'organisation"), icon: ImageIcon, group: "Compte" },
             ]),
         ...(user.isAdmin
           ? [
@@ -24193,7 +24193,7 @@ export default function Home() {
     "brand-kit": "Charte graphique",
     clients: agencyCollab ? "Mes clients" : V("Clients", "Tableau de bord"),
     queue: "À traiter",
-    planning: "Planning de l'agence",
+    planning: V("Planning de l'agence", "Planning des pages"),
     followup: "Suivi et rapports",
     results: "Résultats de l'organisation",
     team: user?.plan === "entreprise" ? "Membres et rôles" : "Équipe de l'agence",
