@@ -87,10 +87,10 @@ test("accueil : l'ancienne accueil reste servie sans interrupteur ; la nouvelle 
   assert.match(h, /Vous avez beaucoup plus à transmettre que vous ne l'imaginez\./);
   assert.match(h, /Et si nous commencions par ce que vous savez \?/);
   for (const t of ["est le métier.", "est l'outil.", "est la matière première.", "est la valeur recherchée."]) assert.ok(h.includes(t), t);
-  // Expert, Agence, Entreprise dans cet ordre ; Entreprise présenté comme pilote
+  // Expert, Agence, Entreprise dans cet ordre ; Entreprise présenté comme offre (plus de programme pilote)
   const i = ["Expert", "Agence", "Entreprise"].map((n) => h.indexOf(`nom: "${n}"`));
   assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2]);
-  assert.match(h, /Programme pilote/);
+  assert.doesNotMatch(h, /Programme pilote|programme pilote/);
   assert.doesNotMatch(h, /\bSSO\b|gouvernance|viral|gain de temps|10 ?x|productivité/i);
 });
 
@@ -233,7 +233,7 @@ test("V2 : démonstrations, preuves, tarifs, contact, à propos portent les text
   assert.match(ta, /Donnez une expression régulière à votre expertise\./); assert.match(ta, /masquerBadge=\{siteV2Actif\(\)\}/);
   assert.match(lire("components/PricingCards.js"), /masquerBadge = false/); // défaut inchangé
   const ct = lire("app/contact/page.js");
-  assert.match(ct, /Parlons de votre/); assert.match(ct, /Programme pilote Entreprise/); assert.doesNotMatch(ct.split("const POINTS_V2")[1].split("const POINTS =")[0], /24 h/);
+  assert.match(ct, /Parlons de votre/); assert.match(ct, /Offre Entreprise/); assert.doesNotMatch(ct, /[Pp]rogramme pilote/); assert.doesNotMatch(ct.split("const POINTS_V2")[1].split("const POINTS =")[0], /24 h/);
   assert.doesNotMatch(ct, /force-dynamic/);
   assert.match(lire("components/site/EntreprisesV3.js"), /Expérimentons de nouvelles façons de valoriser/);
   assert.match(lire("app/a-propos/page.js"), /Nous sommes convaincus que la valeur d'une prise de parole/);
