@@ -781,5 +781,9 @@ test("Entreprise : sélecteur d'espace dans le menu et fil d'Ariane neutre à la
   assert.ok(page.includes('data-testid="crumb-org"'));
   // les deux outils du bandeau restent accessibles dans le fil d'Ariane
   const crumb = page.slice(page.indexOf('data-testid="page-breadcrumb"'), page.indexOf("Bandeau mode client (impersonation agence)"));
-  assert.ok(crumb.includes('data-testid="banner-approval"') && crumb.includes('data-testid="banner-report"'));
+  assert.ok(crumb.includes('data-testid="banner-report"'));
+  // Entreprise : pas de « lien de validation » de client final (la validation passe par le circuit interne et les relecteurs externes)
+  assert.ok(!crumb.includes('data-testid="banner-approval"'));
+  const dash = page.slice(page.indexOf("function OrgPagesDashboard("), page.indexOf("function ClientsView("));
+  assert.ok(!dash.includes("Lien de validation"));
 });
