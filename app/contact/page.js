@@ -17,7 +17,7 @@ const metadataAvant = {
 
 const metadataV2 = {
   title: `Contact — ${BRAND_NAME}`,
-  description: `Une question sur ${BRAND_NAME}, une démonstration, l'offre Agence ou le programme pilote Entreprise ? Parlons de votre communication éditoriale.`,
+  description: `Une question sur ${BRAND_NAME}, une démonstration, l'offre Agence ou l'offre Entreprise ? Parlons de votre communication éditoriale.`,
   alternates: { canonical: "/contact" },
 };
 async function metadataCode() {
@@ -29,7 +29,7 @@ const MOTIFS = [
   ["decouvrir", "Découvrir Vercéa", "Découvrir Vercéa"],
   ["demonstration", "Demander une démonstration", "Demande de démonstration"],
   ["agence", "Offre Agence", "Offre Agence"],
-  ["pilote", "Programme pilote Entreprise", "Programme pilote Entreprise"],
+  ["pilote", "Offre Entreprise", "Offre Entreprise"], // clé « pilote » conservée : d'anciens liens /contact?sujet=pilote existent
   ["pages", "Plus de pages", "Demande de pages supplémentaires (offre Entreprise)"],
   ["support", "Support", "Support"],
   ["autre", "Autre demande", ""],
@@ -63,7 +63,7 @@ export default async function ContactPage({ searchParams } = {}) {
             {titre[0]}<em className="text-[#C2456F]">{titre[1]}</em>
           </h1>
           <p className="text-lg text-[#4A3A50] mt-5 leading-relaxed">
-            {v2 ? "Une question sur Vercéa, une démonstration, l'offre Agence, le programme pilote Entreprise ou une difficulté technique ?" : "Une question sur les offres, une demande de démo, un besoin particulier ou un souci technique ?"}
+            {v2 ? "Une question sur Vercéa, une démonstration, l'offre Agence, l'offre Entreprise ou une difficulté technique ?" : "Une question sur les offres, une demande de démo, un besoin particulier ou un souci technique ?"}
             {v2 ? "Écrivez-nous : notre équipe est à votre disposition." : "Écrivez-nous : une vraie personne vous lit et vous répond."}
           </p>
           <p className="text-base text-[#4A3A50] mt-4 leading-relaxed">
@@ -88,8 +88,8 @@ export default async function ContactPage({ searchParams } = {}) {
 
           {siteV2Actif() && (
             <p className="mt-8 rounded-2xl bg-[#FCF8F5] border border-[#E8DCD8] px-5 py-4 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="contact-pilote">
-              <strong className="block text-[#2E1F33]">Programme pilote Entreprise</strong>
-              Pour participer, choisissez le motif « Programme pilote Entreprise » dans le formulaire, et décrivez la connaissance que votre organisation voudrait faire parler.
+              <strong className="block text-[#2E1F33]">Offre Entreprise</strong>
+              Pour une question sur l'offre Entreprise, choisissez le motif « Offre Entreprise » dans le formulaire, et décrivez la connaissance que votre organisation voudrait faire parler.
             </p>
           )}
 

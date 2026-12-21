@@ -288,14 +288,16 @@ test("/tarifs : le bloc « Quelle offre pour quel univers » suit l'ouverture de
   const bloc = t.slice(t.indexOf("tarifs-univers"), t.indexOf("<PricingCards"));
   assert.match(bloc, /entrepriseEnVente\(\) \? <>L&apos;offre \{PLANS\.entreprise\.name\}/);
   assert.match(bloc, /Voir l&apos;offre Entreprise/);
-  assert.match(bloc, /Pas d&apos;offre tarifée à ce jour : un programme pilote\./, "texte d'avant conservé quand l'achat est fermé");
+  assert.match(bloc, /Pour les organisations : plusieurs pages, une équipe et un circuit de validation\./, "texte sans prix quand l'achat est fermé, sans programme pilote");
+  assert.doesNotMatch(bloc, /pilote/i);
   assert.doesNotMatch(bloc, /\b\d+ ?€/, "aucun prix écrit en dur");
 });
 
 test("accueil, bloc « Pour qui » : l'univers Entreprise suit l'ouverture de l'achat", () => {
   const a = src("lib/cms/accueil.js");
   assert.match(a, /const ENT = entrepriseEnVente\(\);/);
-  assert.match(a, /lien: ENT \? "Découvrir l'offre Entreprise" : "Participer au programme pilote"/);
+  assert.match(a, /lien: "Découvrir l'offre Entreprise",/);
+  assert.doesNotMatch(a, /programme pilote/i);
   assert.match(a, /Quatre offres, Essentiel, Pro, Agence et Entreprise/);
   assert.match(a, /Trois offres, Essentiel, Pro et Agence, détaillées/, "texte d'avant conservé quand l'achat est fermé");
 });
