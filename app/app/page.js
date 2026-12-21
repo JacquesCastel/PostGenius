@@ -17185,6 +17185,24 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
 let ORG_PAGES_VOCAB = false;
 const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
 
+// Entreprise : choix de l'espace en haut du menu. « Vue d'ensemble » = l'organisation ; chaque page ouvre son espace, avec la même interface.
+function OrgScopeSwitcher({ orgName, pages, currentId, onOrg, onPage }) {
+  return (
+    <div className="px-3 pb-2" data-testid="org-scope-switcher">
+      <label htmlFor="org-scope" className="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 px-2 mb-1">Espace</label>
+      <select id="org-scope" value={currentId ?? ""} onChange={(e) => (e.target.value ? onPage(e.target.value) : onOrg())}
+        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold text-[#1b2a4a] bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]">
+        <option value="">{orgName || "Organisation"} · vue d&apos;ensemble</option>
+        {pages.length > 0 && (
+          <optgroup label="Pages">
+            {pages.map((c) => <option key={c.id} value={c.id}>{c.companyName || c.name}</option>)}
+          </optgroup>
+        )}
+      </select>
+    </div>
+  );
+}
+
 // Entreprise : paramètres de l'organisation (nom, raison sociale, coordonnées de facturation). Informatifs : rien n'est transmis à Stripe.
 function OrgSettingsPanel({ showToast, onLogo }) {
   const [data, setData] = useState(null);
@@ -22099,9 +22117,10 @@ export default function Home() {
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
   useEffect(() => {
-    if (!impersonating || impersonating.support) return;
+    // Entreprise : la liste des pages sert aussi au sélecteur de l'espace de l'organisation
+    if (!(impersonating && !impersonating.support) && !(agencyHome && ORG_PAGES_VOCAB)) return;
     fetch("/api/agency/clients").then((r) => r.json()).then((d) => setAgencyClients(d.clients ?? [])).catch(() => {});
-  }, [impersonating?.id]);
+  }, [impersonating?.id, agencyHome]);
   const switchClient = async (clientId) => {
     if (!clientId || clientId === impersonating?.id) return;
     const res = await fetch("/api/agency/impersonate", {
@@ -24859,6 +24878,11 @@ export default function Home() {
           </div>
           </>)}
         </button>
+        {ORG_PAGES_VOCAB && !user.isSuperAdmin && (agencyHome || clientMode) && (
+          <OrgScopeSwitcher orgName={user.agencyName} pages={agencyClients} currentId={clientMode ? impersonating.id : null}
+            onOrg={() => (clientMode ? stopImpersonation() : setView("clients"))}
+            onPage={(id) => (clientMode ? switchClient(id) : openClientSpace(id, "dashboard"))} />
+        )}
         <nav className="flex-1 px-3 space-y-0.5 mt-1 overflow-y-auto">{desktopEntries().map((e) => (e.header ? navHeader(e.header) : navBtn(e)))}</nav>
         <div className="px-3 mt-2">
           {user.isSuperAdmin ? (
@@ -25219,8 +25243,25 @@ export default function Home() {
         return null;
       })()}
 
+      {/* Entreprise : fil d'Ariane neutre dans l'espace d'une page (à la place du bandeau « mode client ») */}
+      {ORG_PAGES_VOCAB && clientMode && (
+        <div className="max-w-5xl mx-auto px-6 mt-3" data-testid="page-breadcrumb">
+          <div className="bg-white border border-gray-100 rounded-xl px-4 py-2.5 text-sm flex items-center justify-between gap-3 flex-wrap shadow-sm">
+            <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 min-w-0 text-[#1b2a4a]">
+              <button type="button" onClick={stopImpersonation} data-testid="crumb-org" className="text-gray-500 hover:text-[#ff5a5f] hover:underline truncate max-w-[200px]">{user.agencyName || "Organisation"}</button>
+              <ChevronRight size={14} className="text-gray-300 shrink-0" />
+              <span className="font-semibold truncate" aria-current="page">{impersonating.companyName || impersonating.name}</span>
+            </nav>
+            <span className="flex items-center gap-2">
+              <button type="button" onClick={() => setClientTool("approval")} data-testid="banner-approval" className="text-xs font-semibold border border-gray-200 bg-white hover:border-[#ff5a5f] rounded-lg px-2.5 py-1">Lien de validation</button>
+              <button type="button" onClick={() => setClientTool("report")} data-testid="banner-report" className="text-xs font-semibold border border-gray-200 bg-white hover:border-[#ff5a5f] rounded-lg px-2.5 py-1">Rapport</button>
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Bandeau mode client (impersonation agence) */}
-      {impersonating && (
+      {impersonating && !(ORG_PAGES_VOCAB && clientMode) && (
         <div className="max-w-5xl mx-auto px-6 mt-3">
           <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-2.5 text-sm flex items-center justify-between gap-3 flex-wrap">
             <span className="flex items-center gap-2 font-medium">
