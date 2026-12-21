@@ -24094,7 +24094,8 @@ export default function Home() {
           ? []
           : [
               ...(user.plan === "entreprise" ? [] : [{ id: "billing", label: "Abonnement", icon: CreditCard, group: "Compte" }]),
-              { id: "brand-kit", label: V("Charte de l'agence", "Charte de l'organisation"), icon: ImageIcon, group: "Compte" },
+              // Entreprise : la charte graphique est celle de chaque page, dans son espace (pas de charte d'organisation dans le menu)
+              ...(user.plan === "entreprise" ? [] : [{ id: "brand-kit", label: "Charte de l'agence", icon: ImageIcon, group: "Compte" }]),
             ]),
         ...(user.isAdmin
           ? [
