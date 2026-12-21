@@ -17329,8 +17329,7 @@ function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreat
     <div data-testid="org-pages-dashboard" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-[#1b2a4a]">Tableau de bord</h2>
-          <p className="text-sm text-gray-500 mt-0.5">{clients.length} page{clients.length > 1 ? "s" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
+          <p className="text-sm text-gray-500">{clients.length} page{clients.length > 1 ? "s" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
         </div>
         {canCreate && (
           <button type="button" onClick={onCreate} data-testid="org-new-page" className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">
@@ -25002,13 +25001,18 @@ export default function Home() {
         )}
 
         {/* Barre supérieure */}
-        <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
+        <header className={`px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 ${agencyHome ? "max-w-6xl" : "max-w-5xl"} mx-auto`}>
           <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "compose" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
-            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${(user?.plan === "entreprise" && user.agencyName) || user.name || ""}` : clientMode ? `${V("Client", "Page")} : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
+            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${user.name || ""}` : clientMode ? `${V("Client", "Page")} : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
-          {user.plan === "entreprise" && user.agencyLogoUrl && !user.isSuperAdmin && <img src={user.agencyLogoUrl} alt={user.agencyName || "Logo de l'organisation"} data-testid="org-logo-header" className="order-last h-9 max-w-[150px] object-contain ml-2" />}
+          {user.plan === "entreprise" && (user.agencyLogoUrl || user.agencyName) && !user.isSuperAdmin && (
+            <div className="order-last flex items-center gap-2.5 ml-2 min-w-0" data-testid="org-identity">
+              {user.agencyName && <span className="text-sm font-bold text-[#1b2a4a] max-w-[200px] truncate" data-testid="org-name-header">{user.agencyName}</span>}
+              {user.agencyLogoUrl && <img src={user.agencyLogoUrl} alt={user.agencyName ? "" : "Logo de l'organisation"} data-testid="org-logo-header" className="h-9 max-w-[150px] object-contain" />}
+            </div>
+          )}
           {agencyHome && !user.isSuperAdmin && <NotificationBell onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); if (cid) openClientSpace(cid, v); else setView(v); }} />}
           {!agencyHome && !clientMode && !user.isSuperAdmin && <NotificationBell endpoint="/api/notifications" onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); setView(v); }} />}
           {contexts.length > 0 && !user.isSuperAdmin && ["dashboard", "create", "campaigns", "brand-kit", "datalake"].includes(view) && (
