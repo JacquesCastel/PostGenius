@@ -10063,7 +10063,8 @@ function BillingView({ user, showToast, focus = null }) {
   const [busy, setBusy] = useState(null); // id de l'action en cours
   const currentPlan = planOf(user).id;
   // Cartes d'offres : les trois offres publiques, plus l'Entreprise quand son achat en ligne est ouvert (ou si le compte l'a déjà)
-  const CARD_IDS = user?.entrepriseOnSale || currentPlan === "entreprise" ? ALL_PLAN_IDS : PLAN_IDS;
+  // Une organisation Entreprise ne se compare pas aux offres individuelles : une seule offre (les autres restent dans le comparatif)
+  const CARD_IDS = currentPlan === "entreprise" ? ["entreprise"] : user?.entrepriseOnSale ? ALL_PLAN_IDS : PLAN_IDS;
   const status = user?.subscriptionStatus;
   const active = ["active", "trialing", "past_due"].includes(status || "");
   const trial = trialDaysLeft(user);
@@ -10312,17 +10313,8 @@ function BillingView({ user, showToast, focus = null }) {
         </div>
       </div>
 
-      {/* Offre Entreprise attribuée par l'administration (pilote) : paiement du forfait, places en plus facturées au prorata */}
-      {currentPlan === "entreprise" && !hasLive && (
-        <div className="rounded-2xl border border-[#ff5a5f]/30 bg-[#fff8f8] p-5 mb-4" data-testid="entreprise-subscribe">
-          <p className="font-semibold text-[#1b2a4a]">Offre Entreprise : {billingInterval === "year" ? `${yearlyPrice(PLANS.entreprise.price)} € par an` : `${PLANS.entreprise.price} € par mois`}</p>
-          <p className="text-sm text-gray-600 mt-1">3 utilisateurs et 5 pages LinkedIn inclus. Auteur en plus : 49 € par mois ; validateur ou lecteur en plus : 15 € par mois, facturés au prorata quand vous ajoutez quelqu&apos;un.</p>
-          <button onClick={() => subscribe("entreprise")} disabled={busy != null} className="mt-3 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a] disabled:opacity-50">Souscrire l&apos;offre Entreprise</button>
-        </div>
-      )}
-
       {/* Cartes d'offres */}
-      <div id="billing-plans" className={`grid ${CARD_IDS.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"} gap-4 items-start`}>
+      <div id="billing-plans" className={`grid ${CARD_IDS.length === 1 ? "max-w-md mx-auto w-full" : CARD_IDS.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"} gap-4 items-start`}>
         {CARD_IDS.map((id) => {
           const p = PLANS[id];
           const monthly = p.price;
@@ -10385,7 +10377,8 @@ function BillingView({ user, showToast, focus = null }) {
                 if (id === "entreprise") return (
                   <div className="mt-4 text-xs" data-testid="plan-gains">
                     <p className="font-semibold text-gray-500 mb-1.5">Pour une équipe qui valide avant de publier</p>
-                    <ul className="space-y-1">{[`${PLANS.entreprise.users} utilisateurs avec rôles`, `${PLANS.entreprise.clients} pages LinkedIn`, "Circuit de validation interne", "Double authentification et journal d'activité", "Tableau de bord de pilotage", "Quotas partagés entre les pages"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
+                    <p className="mb-2 text-gray-600" data-testid="entreprise-places">Auteur en plus : 49 € par mois ; validateur ou lecteur en plus : 15 € par mois, facturés au prorata quand vous ajoutez quelqu&apos;un.</p>
+                    <ul className="space-y-1">{[`${PLANS.entreprise.users} utilisateurs avec rôles`, `${PLANS.entreprise.clients} pages LinkedIn`, "Circuit de validation interne", "Double authentification et journal d'activité", "Tableau de bord de pilotage", "Quotas partagés entre les pages", `${PLANS.entreprise.imagesPerMonth} images IA par mois et par page`, `${PLANS.entreprise.knowledgeSources} sources de connaissances par page`, "Support prioritaire"].map((g) => (<li key={g} className="flex items-start gap-1.5 text-gray-700"><Check size={13} className="text-[#ff5a5f] mt-0.5 shrink-0" />{g}</li>))}</ul>
                   </div>
                 );
                 const base = active || (trial != null && trial > 0) ? currentPlan : PLAN_IDS[PLAN_IDS.indexOf(id) - 1] ?? null;

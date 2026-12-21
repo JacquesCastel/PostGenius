@@ -21,8 +21,9 @@ test("décisions du gérant : 149 €, 3 utilisateurs, 5 pages, fonctions de Pro
   assert.equal(e.clients, 5);
   assert.equal(e.postsPerMonth, null);
   for (const k of ["campaigns", "veille", "scoring", "orgPublish", "orgStats", "events"]) assert.equal(e[k], true, k);
-  // quotas par page : ceux de Pro
-  for (const k of ["imagesPerMonth", "knowledgeSources", "voiceMinutesPerMonth", "mediaMinutesPerMonth"]) assert.equal(e[k], PLANS.pro[k], k);
+  // quotas par page : images et sources comme l'Agence, dictée et média comme Pro
+  for (const k of ["imagesPerMonth", "knowledgeSources"]) assert.equal(e[k], PLANS.agence[k], k);
+  for (const k of ["voiceMinutesPerMonth", "mediaMinutesPerMonth"]) assert.equal(e[k], PLANS.pro[k], k);
 });
 
 test("offres d'organisation : agence et entreprise", () => {
@@ -275,7 +276,7 @@ test("vocabulaire : les écrans secondaires (rapport, validation, quotas, affect
 
 test("Abonnement : la carte Entreprise apparaît dans l'application quand l'achat en ligne est ouvert", () => {
   const page = src("app/app/page.js");
-  assert.match(page, /const CARD_IDS = user\?\.entrepriseOnSale \|\| currentPlan === "entreprise" \? ALL_PLAN_IDS : PLAN_IDS/);
+  assert.match(page, /const CARD_IDS = currentPlan === "entreprise" \? \["entreprise"\] : user\?\.entrepriseOnSale \? ALL_PLAN_IDS : PLAN_IDS/);
   assert.match(page, /\{CARD_IDS\.map\(\(id\) => \{/);
   const me = src("app/api/auth/me/route.js");
   assert.equal((me.match(/entrepriseOnSale: entrepriseEnVente\(\)/g) ?? []).length, 2, "dans la réponse normale ET dans la vue support");
@@ -696,4 +697,13 @@ test("Entreprise : le profil de rédaction n'est plus dans Membres et rôles ; c
   assert.ok(page.includes('"ne voit que les pages qui lui sont affectées'));
   const api = src("app/api/agency/clients/[id]/writing-profile/route.js");
   assert.ok(api.includes("requireAgency") && api.includes("ownClient") && !api.includes("export async function PUT"));
+});
+
+test("Facturation Entreprise : une seule offre, support prioritaire inclus, plus de bandeau en double", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes('currentPlan === "entreprise" ? ["entreprise"]'));
+  assert.ok(!page.includes('data-testid="entreprise-subscribe"'));
+  assert.ok(page.includes('data-testid="entreprise-places"') && page.includes('"Support prioritaire"]'));
+  assert.equal(PLANS.entreprise.imagesPerMonth, 100);
+  assert.equal(PLANS.entreprise.knowledgeSources, 100);
 });
