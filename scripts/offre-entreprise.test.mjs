@@ -303,7 +303,7 @@ test("accueil, bloc « Pour qui » : l'univers Entreprise suit l'ouverture de l'
 test("menu Organisation : l'offre Entreprise sépare membres, sécurité, journal et facturation", () => {
   const p = src("app/app/page.js");
   assert.match(p, /group: "Organisation"/);
-  for (const id of ["org-security", "org-audit"]) assert.ok(p.includes(`"${id}"`), id);
+  for (const id of ["org-security", "org-settings", "org-audit"]) assert.ok(p.includes(`"${id}"`), id);
   assert.match(p, /part=\{ORG_PAGES_VOCAB \? "members" : "all"\}/, "l'agence garde sa page unique");
   assert.match(p, /<TeamPanel showToast=\{showToast\} part="security" \/>/);
   assert.match(p, /label: "Facturation", icon: CreditCard, group: "Organisation"/);
@@ -724,4 +724,27 @@ test("Entreprise : plus de « agence » dans le menu, le titre du planning et l'
   assert.ok(page.includes(`...(user.plan === "entreprise" ? [] : [{ id: "brand-kit", label: "Charte de l'agence"`));
   assert.ok(page.includes(`V("Planning de l'agence", "Planning des pages")`));
   assert.ok(page.includes(`V("L'accès de votre agence est suspendu", "L'accès de votre organisation est suspendu")`));
+});
+
+test("Entreprise : écran « Paramètres » (nom, raison sociale, SIRET, TVA, facturation)", async () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes("function OrgSettingsPanel(") && page.includes('data-testid="org-settings-save"'));
+  assert.ok(page.includes('{section === "org-settings" && <OrgSettingsPanel'));
+  assert.ok(page.includes('{ id: "org-settings", label: "Paramètres"'));
+  assert.ok(page.includes('"org-settings": "Paramètres"'));
+  const schema = src("prisma/schema.prisma");
+  for (const f of ["legalName", "website", "siret", "vatNumber", "billingEmail", "billingAddress"]) assert.match(schema, new RegExp(`${f}\\s+String\\?`), f);
+  const api = src("app/api/agency/settings/route.js");
+  assert.ok(api.includes('can(auth.role, "security.manage")') && api.includes("org_settings_changed"));
+  assert.ok(!/export (const|function) (?!GET|PATCH)/.test(api.replace(/export async function (GET|PATCH)/g, "")), "pas d'export hors GET/PATCH dans une route");
+  const { cleanSetting } = await import("../lib/orgSettingsCore.js");
+  assert.deepEqual(cleanSetting("name", "  Acme  "), { value: "Acme" });
+  assert.ok(cleanSetting("name", "  ").error);
+  assert.deepEqual(cleanSetting("siret", "123 456 789 00012"), { value: "12345678900012" });
+  assert.ok(cleanSetting("siret", "123").error);
+  assert.deepEqual(cleanSetting("vatNumber", "fr 12 345678901"), { value: "FR12345678901" });
+  assert.ok(cleanSetting("vatNumber", "12").error);
+  assert.deepEqual(cleanSetting("website", "acme.fr"), { value: "https://acme.fr" });
+  assert.ok(cleanSetting("billingEmail", "pas-un-mail").error);
+  assert.deepEqual(cleanSetting("legalName", ""), { value: null });
 });
