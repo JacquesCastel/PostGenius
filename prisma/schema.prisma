@@ -248,6 +248,8 @@ model Agency {
   vatNumber      String?
   billingEmail   String?
   billingAddress String?
+  // Logo de l'organisation (affiché en haut à droite de l'application) : /api/images/logos/<fichier>, envoyé depuis « Paramètres »
+  logoUrl        String?
 }
 
 // Personne EXTÉRIEURE à l'organisation (avocat, conseil, direction d'une filiale) qui valide une étape du circuit depuis un lien privé, sans compte.

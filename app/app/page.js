@@ -17186,10 +17186,11 @@ let ORG_PAGES_VOCAB = false;
 const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
 
 // Entreprise : paramètres de l'organisation (nom, raison sociale, coordonnées de facturation). Informatifs : rien n'est transmis à Stripe.
-function OrgSettingsPanel({ showToast }) {
+function OrgSettingsPanel({ showToast, onLogo }) {
   const [data, setData] = useState(null);
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const [error, setError] = useState(null);
   useEffect(() => {
     fetch("/api/agency/settings").then(readJson).then((d) => { setData(d); setForm(d.settings ?? {}); }).catch(() => setData({ error: true }));
@@ -17214,6 +17215,29 @@ function OrgSettingsPanel({ showToast }) {
     }
   };
   const input = "w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] disabled:bg-gray-50 disabled:text-gray-500";
+  const logo = data.settings?.logoUrl ?? null;
+  const sendLogo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setLogoBusy(true); setError(null);
+    try {
+      const fd = new FormData(); fd.append("file", file);
+      const d = await readJson(await fetch("/api/agency/settings/logo", { method: "POST", body: fd }));
+      if (d.error) throw new Error(d.error);
+      setData((x) => ({ ...x, settings: { ...x.settings, logoUrl: d.logoUrl } })); onLogo?.(d.logoUrl);
+      showToast("Logo enregistré ✓");
+    } catch (err) { setError(err.message); } finally { setLogoBusy(false); }
+  };
+  const removeLogo = async () => {
+    setLogoBusy(true); setError(null);
+    try {
+      const d = await readJson(await fetch("/api/agency/settings/logo", { method: "DELETE" }));
+      if (d.error) throw new Error(d.error);
+      setData((x) => ({ ...x, settings: { ...x.settings, logoUrl: null } })); onLogo?.(null);
+      showToast("Logo retiré");
+    } catch (err) { setError(err.message); } finally { setLogoBusy(false); }
+  };
   const Field = ({ id, label, hint, children }) => (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-gray-600 mb-1.5">{label}{hint && <span className="text-gray-400 font-normal"> {hint}</span>}</label>
@@ -17228,6 +17252,23 @@ function OrgSettingsPanel({ showToast }) {
         <Field id="name" label="Nom de l'organisation *" hint="(affiché dans l'application)">{text("name", "Acme")}</Field>
         <Field id="legalName" label="Raison sociale" hint="(telle qu'elle figure sur vos documents)">{text("legalName", "Acme SAS")}</Field>
         <Field id="website" label="Site internet">{text("website", "https://acme.fr")}</Field>
+        <div data-testid="org-logo">
+          <p className="block text-xs font-medium text-gray-600 mb-1.5">Logo <span className="text-gray-400 font-normal">(affiché en haut à droite de l&apos;application ; PNG, JPG ou WEBP, 2 Mo au plus)</span></p>
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="w-40 h-16 rounded-xl border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden">
+              {logo ? <img src={logo} alt="Logo de l'organisation" className="max-h-12 max-w-[9rem] object-contain" data-testid="org-logo-preview" /> : <span className="text-xs text-gray-400">Aucun logo</span>}
+            </div>
+            {canEdit && (
+              <div className="flex items-center gap-3">
+                <label className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border border-gray-200 cursor-pointer hover:border-[#ff5a5f] ${logoBusy ? "opacity-50 pointer-events-none" : ""}`}>
+                  {logoBusy ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} {logo ? "Changer" : "Choisir une image"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={sendLogo} className="hidden" disabled={logoBusy} data-testid="org-logo-input" />
+                </label>
+                {logo && <button type="button" onClick={removeLogo} disabled={logoBusy} className="text-sm text-gray-500 hover:text-red-600 underline">Retirer</button>}
+              </div>
+            )}
+          </div>
+        </div>
       </section>
       <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 space-y-4">
         <h3 className="font-semibold text-sm text-[#1b2a4a]">Facturation</h3>
@@ -17409,7 +17450,7 @@ function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreat
   );
 }
 
-function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true, canBypass = false }) {
+function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true, canBypass = false, onLogo }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagesInfo, setPagesInfo] = useState(null); // « 3 pages sur 5 » (offre avec plafond de pages LinkedIn)
@@ -17617,7 +17658,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "org-knowledge" && <OrgKnowledgePanel />}
         {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
-        {section === "org-settings" && <OrgSettingsPanel showToast={showToast} />}
+        {section === "org-settings" && <OrgSettingsPanel showToast={showToast} onLogo={onLogo} />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
         {section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
@@ -24964,9 +25005,10 @@ export default function Home() {
         <header className="px-6 pt-6 pb-1 flex items-center justify-between flex-wrap gap-3 max-w-5xl mx-auto">
           <div className={v2Shell && (view === "dashboard" || view === "write" || view === "create" || view === "compose" || view === "schedule" || view === "batch" || view === "calendar" || view === "stats" || view === "leads" || view === "campaigns" || view === "share" || view === "events" || view === "repurpose" || view === "engage" || view === "copilot" || (view === "history" && postsForTarget.length > 0)) ? "hidden" : ""}>
             <h1 className="text-xl font-bold">{VIEW_TITLES[view]}</h1>
-            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${user.name || ""}` : clientMode ? `${V("Client", "Page")} : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
+            <p className="text-xs text-gray-400">{agencyHome ? `${user?.plan === "entreprise" ? "Entreprise" : "Agence"} · ${(user?.plan === "entreprise" && user.agencyName) || user.name || ""}` : clientMode ? `${V("Client", "Page")} : ${impersonating.companyName || impersonating.name}` : `Bonjour ${user.name || ""} 👋`}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
+          {user.plan === "entreprise" && user.agencyLogoUrl && !user.isSuperAdmin && <img src={user.agencyLogoUrl} alt={user.agencyName || "Logo de l'organisation"} data-testid="org-logo-header" className="order-last h-9 max-w-[150px] object-contain ml-2" />}
           {agencyHome && !user.isSuperAdmin && <NotificationBell onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); if (cid) openClientSpace(cid, v); else setView(v); }} />}
           {!agencyHome && !clientMode && !user.isSuperAdmin && <NotificationBell endpoint="/api/notifications" onOpenView={setView} onOpenClient={(cid, v, post, comment) => { if (post) setEngagePost(post); if (comment) setEngageComment(comment); setView(v); }} />}
           {contexts.length > 0 && !user.isSuperAdmin && ["dashboard", "create", "campaigns", "brand-kit", "datalake"].includes(view) && (
@@ -26918,6 +26960,7 @@ export default function Home() {
       ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-settings", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
+          onLogo={(url) => setUser((u) => ({ ...u, agencyLogoUrl: url }))}
           canBypass={Boolean(user.agencyResults)}
           section={view}
           onSection={setView}
