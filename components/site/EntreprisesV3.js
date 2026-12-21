@@ -5,7 +5,7 @@ import { liaisons } from "@/lib/typo";
 import { PLANS } from "@/lib/plans";
 import { SEAT_PRICES } from "@/lib/entrepriseSeats";
 
-// Univers 03 — Entreprise : programme pilote et offre Entreprise (tarif publié, ouverture par le pilote).
+// Univers 03 — Entreprise : l'offre Entreprise (tarif publié, inscription en ligne).
 // Aucune promesse de connexion unique, de certification ni de fonction absente : chaque ligne de l'offre correspond à une fonction livrée (docs/site-commercial/MATRICE_PROMESSES.md).
 // Les prix viennent de lib/plans.js et lib/entrepriseSeats.js, jamais recopiés. Les conditions du pilote (durée, places, gratuité) ne sont pas fixées ici : elles sont précisées lors de l'échange.
 export const metadataEntreprisesV3 = {
@@ -43,23 +43,23 @@ const OFFRE = [
 ];
 
 const CADRE = [
-  ["Une question de départ", "Nous partons d'une situation réelle de votre organisation : quelle connaissance voulez-vous faire parler, et pour qui ?"],
-  ["Un périmètre limité", "Un petit nombre de personnes et de sujets, choisis ensemble, pour apprendre sans engager toute l'organisation."],
-  ["Des retours réguliers", "Nous regardons ensemble ce qui fonctionne, ce qui manque, ce qui ne sert pas."],
-  ["Un bilan écrit", "À la fin, un bilan de ce que l'outil a permis et de ce qu'il ne permet pas."],
+  ["Créez votre organisation", "Vous vous inscrivez et nommez votre organisation ; l'offre Entreprise est déjà choisie."],
+  ["Ajoutez vos pages", "Chaque page a son espace : son activité, sa façon d'écrire et sa page LinkedIn connectée."],
+  ["Invitez votre équipe", "Auteurs, validateurs et lecteurs, chacun avec son rôle."],
+  ["Publiez avec validation", "Le premier post est rédigé à partir de vos sources, relu, puis publié avec l'autorisation OAuth de LinkedIn."],
 ];
 
 const OBJECTIFS = [
-  "Comprendre comment une organisation mobilise ses connaissances pour communiquer.",
-  "Identifier ce qui manque à l'outil pour ce cas d'usage, avant de promettre quoi que ce soit.",
-  "Éprouver les contrôles et la validation dans un contexte d'équipe.",
+  "Vos connaissances déposées comme sources, au service de chaque prise de parole.",
+  "Une façon d'écrire propre à chaque page, que vous pouvez reprendre d'une page à l'autre.",
+  "Un circuit de validation et un journal d'activité pour savoir qui a fait quoi.",
 ];
 
 const CONDITIONS = [
   "Une organisation dont la communication s'appuie sur des savoirs ou des savoir-faire à faire connaître.",
-  "Un interlocuteur disponible pour les retours, et quelques personnes qui testent réellement.",
+  "Les droits d'administration de chaque page LinkedIn que vous souhaitez connecter.",
   "Des contenus que vous avez le droit d'utiliser : vous restez responsable de ce que vous déposez.",
-  "Les modalités (durée, nombre de participants, conditions financières) sont précisées lors de l'échange, et non fixées sur cette page.",
+  "Au-delà de cinq pages ou de vingt-cinq utilisateurs, écrivez-nous : nous étudions votre besoin.",
 ];
 
 const SECURITE = [
@@ -123,8 +123,8 @@ export default function EntreprisesV3() {
         </section>
 
         <section className="mt-16 bg-[#2E1F33] text-[#FCF8F5] rounded-[32px] p-7 sm:p-12" data-testid="entreprises-cadre">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#F2B7C9]">Le cadre d&apos;expérimentation</p>
-          <h2 className={`${H2} mt-3`}>{liaisons("Apprendre ensemble, sur un périmètre limité.")}</h2>
+          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#F2B7C9]">Pour démarrer</p>
+          <h2 className={`${H2} mt-3`}>{liaisons("Quatre étapes pour démarrer.")}</h2>
           <ol className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {CADRE.map(([t, x], i) => (
               <li key={t} className="border-t border-white/20 pt-5 min-w-0">
@@ -138,11 +138,11 @@ export default function EntreprisesV3() {
 
         <div className="mt-16 grid gap-6 md:grid-cols-2">
           <section className="bg-white border border-[#EFE4E0] rounded-[28px] p-7" data-testid="entreprises-objectifs">
-            <h2 className="font-display text-[28px] mb-4">{liaisons("Les objectifs du pilote")}</h2>
+            <h2 className="font-display text-[28px] mb-4">{liaisons("Ce que vous mettez en place")}</h2>
             <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{OBJECTIFS.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
           </section>
           <section className="bg-white border border-[#EFE4E0] rounded-[28px] p-7" data-testid="entreprises-conditions">
-            <h2 className="font-display text-[28px] mb-4">{liaisons("Les conditions de participation")}</h2>
+            <h2 className="font-display text-[28px] mb-4">{liaisons("Avant de commencer")}</h2>
             <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{CONDITIONS.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
           </section>
         </div>
