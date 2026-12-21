@@ -30,6 +30,7 @@ const MOTIFS = [
   ["demonstration", "Demander une démonstration", "Demande de démonstration"],
   ["agence", "Offre Agence", "Offre Agence"],
   ["pilote", "Programme pilote Entreprise", "Programme pilote Entreprise"],
+  ["pages", "Plus de pages", "Demande de pages supplémentaires (offre Entreprise)"],
   ["support", "Support", "Support"],
   ["autre", "Autre demande", ""],
 ];
