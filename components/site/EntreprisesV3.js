@@ -49,32 +49,6 @@ const CADRE = [
   ["Publiez avec validation", "Le premier post est rédigé à partir de vos sources, relu, puis publié avec l'autorisation OAuth de LinkedIn."],
 ];
 
-const OBJECTIFS = [
-  "Vos connaissances déposées comme sources, au service de chaque prise de parole.",
-  "Une façon d'écrire propre à chaque page, que vous pouvez reprendre d'une page à l'autre.",
-  "Un circuit de validation et un journal d'activité pour savoir qui a fait quoi.",
-];
-
-const CONDITIONS = [
-  "Une organisation dont la communication s'appuie sur des savoirs ou des savoir-faire à faire connaître.",
-  "Les droits d'administration de chaque page LinkedIn que vous souhaitez connecter.",
-  "Des contenus que vous avez le droit d'utiliser : vous restez responsable de ce que vous déposez.",
-  "Au-delà de cinq pages ou de vingt-cinq utilisateurs, écrivez-nous : nous étudions votre besoin.",
-];
-
-const SECURITE = [
-  "Aucun mot de passe LinkedIn ne nous est confié : la publication passe par l'autorisation OAuth de LinkedIn.",
-  "Dictée vocale : l'enregistrement n'est pas conservé, seul le texte que vous gardez l'est.",
-  "La validation avant publication est disponible avec les offres Pro et Agence ; vous pouvez la désactiver ou activer vous-même la publication autonome.",
-  "Nous n'avons pas de certification SOC 2 ni ISO 27001.",
-];
-
-const NON_PROPOSE = [
-  "Pas de connexion unique (SSO) ni de gestion fine des droits propre aux grandes organisations.",
-  "Pas de page LinkedIn au-delà de cinq, ni de plus de vingt-cinq utilisateurs, sans nous écrire.",
-  "Double authentification par saisie de la clé de l'application : pas de QR code pour l'instant.",
-];
-
 export default function EntreprisesV3() {
   const cta = "bg-[#C2456F] hover:bg-[#9E3157] text-white font-semibold px-7 py-3.5 rounded-full transition-colors";
   return (
@@ -134,29 +108,6 @@ export default function EntreprisesV3() {
               </li>
             ))}
           </ol>
-        </section>
-
-        <div className="mt-16 grid gap-6 md:grid-cols-2">
-          <section className="bg-white border border-[#EFE4E0] rounded-[28px] p-7" data-testid="entreprises-objectifs">
-            <h2 className="font-display text-[28px] mb-4">{liaisons("Ce que vous mettez en place")}</h2>
-            <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{OBJECTIFS.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
-          </section>
-          <section className="bg-white border border-[#EFE4E0] rounded-[28px] p-7" data-testid="entreprises-conditions">
-            <h2 className="font-display text-[28px] mb-4">{liaisons("Avant de commencer")}</h2>
-            <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#4A3A50]">{CONDITIONS.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
-          </section>
-        </div>
-
-        <section className="mt-6 grid gap-6 md:grid-cols-2" data-testid="entreprises-securite">
-          <div className="bg-[#DCE9DF] rounded-[28px] p-7">
-            <h2 className="font-display text-[28px] mb-4 text-[#1F4030]">{liaisons("Ce que nous pouvons affirmer")}</h2>
-            <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#2F4A3C]">{SECURITE.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
-            <p className="mt-4"><Link href="/securite" className="font-semibold text-[#1F4030] underline">Sécurité et confidentialité →</Link></p>
-          </div>
-          <div className="bg-[#FCE6D6] rounded-[28px] p-7">
-            <h2 className="font-display text-[28px] mb-4 text-[#2E1F33]">{liaisons("Ce que nous ne proposons pas")}</h2>
-            <ul className="list-disc pl-5 flex flex-col gap-2.5 text-[16px] leading-relaxed text-[#6E2E0E]">{NON_PROPOSE.map((l) => <li key={l} style={LI}>{l}</li>)}</ul>
-          </div>
         </section>
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-5 bg-white border border-[#EFE4E0] rounded-[28px] px-7 py-8">
