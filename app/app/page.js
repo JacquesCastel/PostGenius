@@ -17313,11 +17313,62 @@ function OrgSettingsPanel({ showToast, onLogo }) {
 }
 
 // Entreprise : vrai tableau de bord de l'organisation. Ce qui demande une action d'abord, puis une carte par page.
+// Demande de pages supplémentaires, dans le back office : l'identité vient de la session, le message arrive dans la boîte de contact.
+function MorePagesDialog({ current, limit, onClose }) {
+  const [wanted, setWanted] = useState(String(current + 5));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const inputCls = "w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]";
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const res = await fetch("/api/agency/pages-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wanted: Number(wanted), note }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Envoi impossible.");
+      setSent(true);
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={busy ? undefined : onClose}>
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4" role="dialog" aria-label="Plus de pages" data-testid="more-pages-dialog">
+        <div>
+          <h3 className="text-lg font-bold text-[#1b2a4a]">Plus de pages</h3>
+          <p className="text-sm text-gray-500 mt-1">Votre offre inclut {limit} pages et vous en gérez {current}. Dites-nous combien il vous en faut : nous revenons vers vous par e-mail avec les conditions.</p>
+        </div>
+        {sent ? (
+          <div className="space-y-4" data-testid="more-pages-sent">
+            <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-xl px-4 py-3">Demande envoyée. Nous vous répondons à l&apos;adresse de votre compte.</p>
+            <button type="button" onClick={onClose} className="w-full bg-[#ff5a5f] text-white py-2.5 rounded-xl text-sm font-semibold">Fermer</button>
+          </div>
+        ) : (<>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Nombre de pages souhaité au total *</label>
+            <input autoFocus type="number" min={current + 1} max={500} value={wanted} onChange={(e) => setWanted(e.target.value)} className={inputCls} data-testid="more-pages-wanted" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Précisions <span className="text-gray-300 font-normal">(facultatif : échéance, type de pages…)</span></label>
+            <textarea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+          </div>
+          {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} disabled={busy} className="flex-1 border border-gray-200 text-gray-600 py-2.5 rounded-xl text-sm font-semibold">Annuler</button>
+            <button type="submit" disabled={busy} className="flex-1 bg-[#ff5a5f] text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-60">{busy ? "Envoi…" : "Envoyer la demande"}</button>
+          </div>
+        </>)}
+      </form>
+    </div>
+  );
+}
+
 function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreate, onCreate, onManage, onSection, onViewDrafts, onApproval, onReport, onQuota, onDelete, deleting }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const limit = PLANS.entreprise.clients; // pages (comptes gérés) incluses dans l'offre ; au-delà, sur demande
   const atLimit = clients.length >= limit;
+  const [moreOpen, setMoreOpen] = useState(false);
   const connected = (c) => Boolean(c.linkedin?.personName || c.linkedin?.orgName);
   const attention = (c) => (c.errorCount ?? 0) * 100 + (c.toValidateCount ?? 0) * 10 + (c.onboarded === false ? 5 : 0) + (connected(c) ? 0 : 3);
   const sum = clients.reduce((a, c) => ({
@@ -17347,14 +17398,15 @@ function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreat
   };
   return (
     <div data-testid="org-pages-dashboard" className="space-y-6">
+      {moreOpen && <MorePagesDialog current={clients.length} limit={limit} onClose={() => setMoreOpen(false)} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-gray-500" data-testid="org-pages-count">{clients.length} page{clients.length > 1 ? "s" : ""} sur {limit}{atLimit ? " (limite de votre offre atteinte)" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
         </div>
         {canCreate && (atLimit ? (
-          <a href="/contact?sujet=pages" target="_blank" rel="noopener noreferrer" data-testid="org-more-pages" className="flex items-center gap-2 border-2 border-[#ff5a5f] text-[#ff5a5f] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#fff1f1]">
+          <button type="button" onClick={() => setMoreOpen(true)} data-testid="org-more-pages" className="flex items-center gap-2 border-2 border-[#ff5a5f] text-[#ff5a5f] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#fff1f1]">
             <UserPlus size={15} /> Plus de pages
-          </a>
+          </button>
         ) : (
           <button type="button" onClick={onCreate} data-testid="org-new-page" className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">
             <UserPlus size={15} /> Nouvelle page
