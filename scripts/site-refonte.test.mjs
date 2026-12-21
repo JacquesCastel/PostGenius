@@ -188,7 +188,9 @@ test("S7 Entreprises : pilote et offre Entreprise, tarif tiré des sources, sans
   const e = read("components/site/EntreprisesV3.js");
   const ids = ["entreprises-probleme", "entreprises-capacites", "entreprises-cadre", "entreprises-objectifs", "entreprises-conditions", "entreprises-securite"].map((i) => e.indexOf(i));
   assert.ok(ids.every((x, i) => x > 0 && (i === 0 || x > ids[i - 1])), "ordre : problématique, capacités, cadre, objectifs, conditions, sécurité");
-  assert.match(e, /Participer au programme pilote/);
+  assert.doesNotMatch(e, /Participer au programme pilote/);
+  assert.equal((e.match(/>Commencer<\/Link>/g) ?? []).length, 1, "un seul bouton Commencer, en bas de page");
+  assert.match(e, /href="\/app\?plan=entreprise"/);
   assert.match(e, /Pas de connexion unique \(SSO\)/);
   assert.match(e, /ni ISO 27001/);
   assert.doesNotMatch(e, /gouvernance|conformité|certifié|\b\d+ ?€|gagnez|économis/i, "aucune promesse de gouvernance ni de certification, aucun prix écrit en dur");
