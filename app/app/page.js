@@ -17017,7 +17017,7 @@ function TeamPanel({ showToast, part = "all" }) {
           )}
           {part !== "security" && review?.required && review.canConfigure && <ReviewWorkflowEditor review={review} showToast={showToast} onSaved={(w) => setReview((r) => ({ ...r, workflow: w }))} />}
           {part !== "security" && review?.required && review.canConfigure && <ExternalReviewersPanel showToast={showToast} onChange={(list) => setReview((r) => ({ ...r, externals: list.map((x) => ({ id: x.id, name: x.name })) }))} />}
-          {part !== "security" && <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? "ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)" : "accède à tous les clients de l'agence"}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>}
+          {part !== "security" && <p className="text-[11px] text-gray-400" data-testid="team-access-note">Chaque collaborateur a son propre identifiant et {data.restrict ? V("ne voit que les clients qui lui sont affectés (voir « Affectation des clients » ci-dessous)", "ne voit que les pages qui lui sont affectées (voir « Affectation des pages » ci-dessous)") : V("accède à tous les clients de l'agence", "accède à toutes les pages de l'organisation")}. Sans abonnement à prévoir : l&apos;offre {data.plan === "entreprise" ? "Entreprise" : "Agence"} couvre jusqu&apos;à {data.max} utilisateurs.</p>}
         </div>
       )}
     </section>
@@ -17400,7 +17400,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
-        {section === "team" && <AgencyWritingMaster showToast={showToast} />}
+        {section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
         {section === "clients" && queueCounts["à valider"] + queueCounts.erreur > 0 && (
@@ -20797,7 +20797,47 @@ function ProfilePage({ user, plan, onGoView, ...props }) {
   );
 }
 
-function ProfileView({ contexts = [], onContextsChanged, moments = [], onMomentsChanged, onGoThemes, profile, onSaved, showToast, linkedin, onDisconnect, instagram, onDisconnectInstagram, canOrgPublish = true, focusField, onFocusHandled, onGoConnections, onGoDatalake }) {
+// Entreprise : reprendre les réglages d'écriture (voix) d'une autre page, pour ne pas tout refaire. Remplit le formulaire ; rien n'est
+// enregistré tant qu'on n'a pas cliqué sur « Enregistrer ».
+function CopyVoiceFromPage({ pageId, onCopy, showToast }) {
+  const [pages, setPages] = useState([]);
+  const [from, setFrom] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!ORG_PAGES_VOCAB || !pageId) return;
+    fetch("/api/agency/clients").then(readJson).then((d) => setPages((d.clients ?? []).filter((c) => c.id !== pageId))).catch(() => {});
+  }, [pageId]);
+  if (!ORG_PAGES_VOCAB || !pageId || pages.length === 0) return null;
+  const run = async () => {
+    if (!from || busy) return;
+    setBusy(true);
+    try {
+      const d = await readJson(await fetch(`/api/agency/clients/${from}/writing-profile`));
+      if (!d.writingProfile) { showToast("Cette page n'a pas encore de réglages d'écriture à reprendre."); return; }
+      onCopy(d);
+      showToast(`Réglages de « ${d.name} » repris : vérifiez, puis enregistrez.`);
+    } catch (e) {
+      showToast(e.message || "Erreur");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div data-testid="copy-voice" className="border border-dashed border-gray-300 rounded-xl p-4 flex flex-wrap items-center gap-3">
+      <div className="flex-1 min-w-[220px]">
+        <p className="text-sm font-medium text-gray-700">Reprendre les réglages d&apos;une autre page</p>
+        <p className="text-xs text-gray-500 mt-1">Température, posture, emojis, typographie… Vous vérifiez, ajustez, puis enregistrez : la page garde ses propres réglages.</p>
+      </div>
+      <select value={from} onChange={(e) => setFrom(e.target.value)} data-testid="copy-voice-from" className="border border-gray-200 rounded-lg px-3 py-2 text-sm">
+        <option value="">Choisir une page</option>
+        {pages.map((c) => <option key={c.id} value={c.id}>{c.companyName || c.name}</option>)}
+      </select>
+      <button type="button" onClick={run} disabled={!from || busy} data-testid="copy-voice-run" className="text-sm font-semibold text-[#ff5a5f] hover:underline disabled:opacity-40">Reprendre</button>
+    </div>
+  );
+}
+
+function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments = [], onMomentsChanged, onGoThemes, profile, onSaved, showToast, linkedin, onDisconnect, instagram, onDisconnectInstagram, canOrgPublish = true, focusField, onFocusHandled, onGoConnections, onGoDatalake }) {
   const [fields, setFields] = useState({
     name: profile?.name ?? "",
     headline: profile?.headline ?? "",
@@ -21156,6 +21196,7 @@ function ProfileView({ contexts = [], onContextsChanged, moments = [], onMoments
                   <ProfileField label="Thématiques favorites" hint="(séparées par des virgules, la première compte le plus)" why="Ce sont vos sujets de prédilection : le copilote y puise ses idées en priorité." example="SEO, prospection LinkedIn, freelancing">
                     <input type="text" value={fields.themes} onChange={(e) => set("themes", e.target.value)} placeholder="ex : SEO, prospection LinkedIn, freelancing" className={input} />
                   </ProfileField>
+                  <CopyVoiceFromPage pageId={pageId} showToast={showToast} onCopy={(src) => { onWpChange(initialWritingForm(src.writingProfile, src.tone)); if (src.postLanguage) set("postLanguage", src.postLanguage); }} />
                   <WritingProfilePanel profile={profile?.writingProfile ?? null} language={fields.postLanguage} form={wpForm} onFormChange={onWpChange} onReset={wpReset ? undefined : onWpReset} showToast={showToast} />
                   <ProfileField label="Longueur par défaut" hint={`: ${fields.defaultMaxChars} caractères`} why="Réglage de départ, modifiable à chaque post.">
                     <input type="range" min="300" max="3000" step="100" value={fields.defaultMaxChars} onChange={(e) => set("defaultMaxChars", Number(e.target.value))} className="w-full accent-[#ff5a5f]" />
@@ -26614,6 +26655,7 @@ export default function Home() {
         {v2Shell && <ProfileCompletenessV2 profile={profile} />}
         <ProfilePage
           key={profile?.email ?? "profile"}
+          pageId={impersonating?.id ?? null}
           user={user}
           plan={plan}
           onGoView={setView}

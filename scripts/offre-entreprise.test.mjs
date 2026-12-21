@@ -687,3 +687,13 @@ test("Création de page en un geste : carte « À configurer », assistant à la
   assert.ok(api.includes("copyFrom") && api.includes("agencyId: auth.agencyId }"));
   assert.ok(api.includes("base.businessDescription") && !api.includes("base.writingProfile"));
 });
+
+test("Entreprise : le profil de rédaction n'est plus dans Membres et rôles ; chaque page peut reprendre celui d'une autre", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes('{section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster'));
+  assert.ok(page.includes("function CopyVoiceFromPage(") && page.includes('data-testid="copy-voice-run"'));
+  assert.ok(page.includes("<CopyVoiceFromPage pageId={pageId}") && page.includes("pageId={impersonating?.id ?? null}"));
+  assert.ok(page.includes('"ne voit que les pages qui lui sont affectées'));
+  const api = src("app/api/agency/clients/[id]/writing-profile/route.js");
+  assert.ok(api.includes("requireAgency") && api.includes("ownClient") && !api.includes("export async function PUT"));
+});
