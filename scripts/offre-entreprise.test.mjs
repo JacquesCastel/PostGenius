@@ -792,7 +792,11 @@ test("Entreprise : à la limite de pages, « Nouvelle page » devient « Plus de
   const page = src("app/app/page.js");
   const dash = page.slice(page.indexOf("function OrgPagesDashboard("), page.indexOf("function ClientsView("));
   assert.ok(dash.includes("const atLimit = clients.length >= limit;") && dash.includes("PLANS.entreprise.clients"));
-  assert.ok(dash.includes('href="/contact?sujet=pages"') && dash.includes('data-testid="org-more-pages"') && dash.includes('rel="noopener noreferrer"'));
+  // la demande reste dans le back office : fenêtre intégrée, pas de départ vers le site commercial
+  assert.ok(dash.includes('data-testid="org-more-pages"') && dash.includes("MorePagesDialog") && !dash.includes('href="/contact'));
+  assert.ok(page.includes('data-testid="more-pages-dialog"') && page.includes("/api/agency/pages-request"));
+  const route = src("app/api/agency/pages-request/route.js");
+  assert.ok(route.includes("requireAgency") && route.includes("contactMessage.create") && route.includes("rateLimit"));
   assert.ok(dash.includes('data-testid="org-new-page"'));
   assert.equal(PLANS.entreprise.clients, 5);
   assert.ok(src("app/contact/page.js").includes('["pages", "Plus de pages"'));
