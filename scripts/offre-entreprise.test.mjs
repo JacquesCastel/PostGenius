@@ -707,3 +707,14 @@ test("Facturation Entreprise : une seule offre, support prioritaire inclus, plus
   assert.equal(PLANS.entreprise.imagesPerMonth, 100);
   assert.equal(PLANS.entreprise.knowledgeSources, 100);
 });
+
+test("Entreprise : le lien principal ouvre un vrai tableau de bord (indicateurs, à traiter, une carte par page)", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes("function OrgPagesDashboard("));
+  for (const id of ['data-testid="org-pages-dashboard"', 'data-testid="org-kpis"', 'data-testid="org-todo"', 'data-testid="org-page-card"', 'data-testid="org-new-page"']) assert.ok(page.includes(id), id);
+  assert.ok(page.includes('{section === "clients" && ORG_PAGES_VOCAB && ('));
+  assert.ok(page.includes('{section === "clients" && !ORG_PAGES_VOCAB && (<>'));
+  assert.ok(page.includes('V("Clients", "Tableau de bord")'));
+  // l'offre Agence garde son tableau
+  assert.ok(page.includes('data-testid="agency-summary"'));
+});
