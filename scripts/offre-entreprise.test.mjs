@@ -803,3 +803,16 @@ test("Entreprise : à la limite de pages, « Nouvelle page » devient « Plus de
   assert.equal(PLANS.entreprise.clients, 5);
   assert.ok(src("app/contact/page.js").includes('["pages", "Plus de pages"'));
 });
+
+test("Entreprise : l'assistant et le profil d'une page parlent de la page, à la troisième personne", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes("const PAGE_STAGE_TEXT = {") && page.includes("const stageFor = (stage, asPage) =>"));
+  const txt = page.slice(page.indexOf("const PAGE_STAGE_TEXT = {"), page.indexOf("const stageFor = (stage, asPage) =>"));
+  for (const w of ["Identité de la page", "Son entreprise", "Ses contacts", "Sa voix", "Son vocabulaire", "Ses sources", "Son rythme et ses connexions"]) assert.ok(txt.includes(w), w);
+  assert.ok(!/\b(vous|votre|vos)\b/i.test(txt.replace("après validation si vous le souhaitez", "")), "aucun « vous » dans les textes d'une page");
+  // assistant de configuration (forClient) et écran de profil (pageId) utilisent les textes de la page ; le parcours personnel reste inchangé
+  assert.ok(page.includes("stageFor(PROFILE_STAGES.find((s) => s.id === flow[step].stageId), Boolean(forClient))"));
+  assert.ok(page.includes("PROFILE_STAGES.map((st) => stageFor(st, Boolean(pageId)))"));
+  assert.ok(page.includes('title: "Votre voix"') && page.includes('title: "Vos contacts"'), "textes personnels conservés");
+  assert.ok(page.includes("Le copilote connaît la page") && page.includes("Le profil de la page est complet"));
+});
