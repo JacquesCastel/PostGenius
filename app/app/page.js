@@ -15912,7 +15912,7 @@ const FEATURE_LABELS = {
   orgStats: "Les statistiques de page",
 };
 
-const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
+const DEEP_LINK_VIEWS = ["dashboard", "write", "create", "history", "campaigns", "connections", "profile", "themes", "stats", "copilot", "events", "engage", "brand-kit", "billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-settings", "org-audit", "messages", "datalake", "share", "leads", "interview", "repurpose", "schedule", "batch", "calendar", "compose"];
 
 function ClientTableRow({ client, team = [], restrict = false, onManage, onViewDrafts, onDelete, deleting, onShowReport, onApproval, onQuota }) {
   const [open, setOpen] = useState(false);
@@ -17185,6 +17185,74 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
 let ORG_PAGES_VOCAB = false;
 const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
 
+// Entreprise : paramètres de l'organisation (nom, raison sociale, coordonnées de facturation). Informatifs : rien n'est transmis à Stripe.
+function OrgSettingsPanel({ showToast }) {
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    fetch("/api/agency/settings").then(readJson).then((d) => { setData(d); setForm(d.settings ?? {}); }).catch(() => setData({ error: true }));
+  }, []);
+  if (!data) return <p className="text-sm text-gray-400" data-testid="org-settings-loading">Chargement…</p>;
+  if (data.error) return <p className="text-sm text-gray-500">Paramètres indisponibles pour le moment.</p>;
+  const canEdit = data.canEdit;
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch("/api/agency/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const d = await readJson(res);
+      if (!res.ok) throw new Error(d.error || "Erreur");
+      setForm(d.settings); setData((x) => ({ ...x, settings: d.settings }));
+      showToast("Paramètres enregistrés ✓");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const input = "w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f] disabled:bg-gray-50 disabled:text-gray-500";
+  const Field = ({ id, label, hint, children }) => (
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-gray-600 mb-1.5">{label}{hint && <span className="text-gray-400 font-normal"> {hint}</span>}</label>
+      {children}
+    </div>
+  );
+  const text = (id, ph, type = "text") => <input id={id} data-testid={`org-setting-${id}`} type={type} value={form[id] ?? ""} onChange={(e) => set(id, e.target.value)} placeholder={ph} disabled={!canEdit} className={input} />;
+  return (
+    <form onSubmit={save} className="space-y-6 max-w-3xl" data-testid="org-settings">
+      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 space-y-4">
+        <h3 className="font-semibold text-sm text-[#1b2a4a]">Identité de l&apos;organisation</h3>
+        <Field id="name" label="Nom de l'organisation *" hint="(affiché dans l'application)">{text("name", "Acme")}</Field>
+        <Field id="legalName" label="Raison sociale" hint="(telle qu'elle figure sur vos documents)">{text("legalName", "Acme SAS")}</Field>
+        <Field id="website" label="Site internet">{text("website", "https://acme.fr")}</Field>
+      </section>
+      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 space-y-4">
+        <h3 className="font-semibold text-sm text-[#1b2a4a]">Facturation</h3>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Field id="siret" label="SIRET" hint="(14 chiffres)">{text("siret", "123 456 789 00012")}</Field>
+          <Field id="vatNumber" label="N° de TVA intracommunautaire">{text("vatNumber", "FR12345678901")}</Field>
+        </div>
+        <Field id="billingEmail" label="E-mail de facturation">{text("billingEmail", "compta@acme.fr", "email")}</Field>
+        <Field id="billingAddress" label="Adresse de facturation">
+          <textarea id="billingAddress" data-testid="org-setting-billingAddress" rows={3} value={form.billingAddress ?? ""} onChange={(e) => set("billingAddress", e.target.value)} disabled={!canEdit} maxLength={500} placeholder={"1 rue de la Paix\n75002 Paris"} className={input} />
+        </Field>
+        <p className="text-xs text-gray-500">Ces informations sont conservées pour votre organisation. Elles ne sont pas encore transmises à Stripe ni imprimées sur les factures : pour modifier celles-ci, passez par « Moyen de paiement et factures » dans Facturation.</p>
+      </section>
+      {error && <div className="bg-red-50 border border-red-100 text-red-600 rounded-xl px-4 py-3 text-sm flex items-center gap-2" role="alert"><AlertCircle size={15} /> {error}</div>}
+      {canEdit ? (
+        <button type="submit" disabled={busy || !(form.name ?? "").trim()} data-testid="org-settings-save" className="bg-[#ff5a5f] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#e5454a] disabled:opacity-50 flex items-center gap-2">
+          {busy && <RefreshCw size={14} className="animate-spin" />} Enregistrer
+        </button>
+      ) : (
+        <p className="text-sm text-gray-500">Réglages modifiables par le propriétaire et les administrateurs.</p>
+      )}
+    </form>
+  );
+}
+
 // Entreprise : vrai tableau de bord de l'organisation. Ce qui demande une action d'abord, puis une carte par page.
 function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreate, onCreate, onManage, onSection, onViewDrafts, onApproval, onReport, onQuota, onDelete, deleting }) {
   const [filter, setFilter] = useState("all");
@@ -17526,6 +17594,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
                 : section === "org-coach" ? "Le coach lit les résultats mesurés de vos posts et compare chaque groupe à votre propre médiane."
                 : section === "org-roles" ? "Quels rôles existent dans l'organisation, et ce que chacun peut faire."
                 : section === "org-security" ? "Ces réglages s'appliquent à toutes les personnes de l'organisation."
+                : section === "org-settings" ? "Le nom de l'organisation et ses coordonnées de facturation."
                 : section === "org-audit" ? "Qui a fait quoi, et quand. Visible des administrateurs."
                 : V("Les collaborateurs de l'agence et les clients qu'ils gèrent.", "Les utilisateurs de l'organisation et les pages qu'ils gèrent.")}
             </p>
@@ -17548,6 +17617,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "org-knowledge" && <OrgKnowledgePanel />}
         {section === "org-roles" && <RolesRightsPanel />}
         {section === "org-security" && <TeamPanel showToast={showToast} part="security" />}
+        {section === "org-settings" && <OrgSettingsPanel showToast={showToast} />}
         {(section === "org-audit" || (section === "team" && !ORG_PAGES_VOCAB)) && <AuditPanel defaultOpen={section === "org-audit"} />}
         {section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
@@ -17559,7 +17629,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
           </button>
         )}
 
-        {section === "team" || section === "org-coach" || section === "org-knowledge" || section === "org-roles" || section === "org-security" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
+        {section === "team" || section === "org-coach" || section === "org-knowledge" || section === "org-roles" || section === "org-security" || section === "org-settings" || section === "org-audit" || section === "followup" || section === "planning" || section === "results" ? null : loading ? (
           <div className="text-center py-20 text-gray-300 text-sm">Chargement…</div>
         ) : clients.length === 0 ? (
           /* État vide */
@@ -21982,9 +22052,9 @@ export default function Home() {
   const agencyCollab = Boolean(user?.agencyCollaborator); // collaborateur simple : l'abonnement, la charte de l'agence et la création de clients restent au propriétaire
   const [clientTool, setClientTool] = useState(null); // "approval" | "report" : outils du client ouvert depuis le bandeau
   useEffect(() => {
-    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
+    if (agencyHome && !["clients", "queue", "planning", "followup", "results", "team", "org-coach", "org-knowledge", "org-roles", "org-security", "org-settings", "org-audit", "billing", "brand-kit", "admin", "content", "messages", "tech", "liens"].includes(view)) setView("clients");
     if (agencyHome && agencyCollab && ["billing", "brand-kit"].includes(view)) setView("clients");
-    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"].includes(view)) setView("dashboard");
+    if (clientMode && ["billing", "clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-settings", "org-audit"].includes(view)) setView("dashboard");
   }, [agencyHome, agencyCollab, clientMode, view]);
   // Agence : bascule d'un client à l'autre sans repasser par le tableau de bord, en restant sur le même écran
   const [agencyClients, setAgencyClients] = useState([]);
@@ -24083,6 +24153,7 @@ export default function Home() {
         ...((user.agencyResults || user.agencyCoachShared) && user.plan === "entreprise" ? [{ id: "org-coach", label: "Ce qui marche", icon: Compass }] : []),
         ...(user.plan === "entreprise"
           ? [
+              { id: "org-settings", label: "Paramètres", icon: SlidersHorizontal, group: "Organisation" },
               { id: "team", label: "Membres et rôles", icon: UserRound, group: "Organisation" },
               { id: "org-roles", label: "Types d'utilisateurs", icon: Users, group: "Organisation" },
               { id: "org-security", label: "Sécurité", icon: ShieldCheck, group: "Organisation" },
@@ -24202,6 +24273,7 @@ export default function Home() {
     "org-knowledge": "Connaissance",
     "org-roles": "Types d'utilisateurs",
     "org-security": "Sécurité",
+    "org-settings": "Paramètres",
     "org-audit": "Journal d'audit",
     admin: "Administration",
     content: "Contenu du site",
@@ -26843,7 +26915,7 @@ export default function Home() {
         </>
       ) : view === "connections" ? (
         <ConnectionsView clientName={clientSpace ? impersonating.companyName || impersonating.name : null} clientId={clientSpace ? impersonating.id : null} personalOk={personalOk} linkedin={linkedin} onDisconnect={disconnect} instagram={instagram} onDisconnectInstagram={disconnectInstagram} canOrgPublish={plan.orgPublish} />
-      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-audit"].includes(view) ? (
+      ) : ["clients", "queue", "followup", "results", "team", "planning", "org-coach", "org-knowledge", "org-roles", "org-security", "org-settings", "org-audit"].includes(view) ? (
         <ClientsView
           canCreate={!agencyCollab}
           canBypass={Boolean(user.agencyResults)}

@@ -240,6 +240,14 @@ model Agency {
   // Clés d'accès IA (MCP) en lecture seule pour tous les membres : aucune clé de l'organisation ne peut créer de brouillon ni ajouter de source.
   aiKeysReadOnly Boolean @default(false)
   externalReviewers ExternalReviewer[]
+  // Paramètres de l'organisation (écran « Paramètres ») : identité et coordonnées de facturation, tous facultatifs.
+  // Informatifs : ils ne sont pas transmis à Stripe ni imprimés sur les factures.
+  legalName      String?
+  website        String?
+  siret          String?
+  vatNumber      String?
+  billingEmail   String?
+  billingAddress String?
 }
 
 // Personne EXTÉRIEURE à l'organisation (avocat, conseil, direction d'une filiale) qui valide une étape du circuit depuis un lien privé, sans compte.
