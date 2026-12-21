@@ -17185,6 +17185,162 @@ function ClientQuotaDialog({ client, showToast, onClose }) {
 let ORG_PAGES_VOCAB = false;
 const V = (agence, entreprise) => (ORG_PAGES_VOCAB ? entreprise : agence);
 
+// Entreprise : vrai tableau de bord de l'organisation. Ce qui demande une action d'abord, puis une carte par page.
+function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreate, onCreate, onManage, onSection, onViewDrafts, onApproval, onReport, onQuota, onDelete, deleting }) {
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const connected = (c) => Boolean(c.linkedin?.personName || c.linkedin?.orgName);
+  const attention = (c) => (c.errorCount ?? 0) * 100 + (c.toValidateCount ?? 0) * 10 + (c.onboarded === false ? 5 : 0) + (connected(c) ? 0 : 3);
+  const sum = clients.reduce((a, c) => ({
+    toValidate: a.toValidate + (c.toValidateCount ?? 0), errors: a.errors + (c.errorCount ?? 0), scheduled: a.scheduled + (c.scheduledCount ?? 0),
+    published: a.published + (c.publishedThisMonth ?? 0), setup: a.setup + (c.onboarded === false ? 1 : 0), offline: a.offline + (connected(c) ? 0 : 1),
+  }), { toValidate: 0, errors: 0, scheduled: 0, published: 0, setup: 0, offline: 0 });
+  const kpis = [
+    { label: "À valider", value: sum.toValidate, tone: sum.toValidate ? "text-amber-600" : "text-[#1b2a4a]", target: "queue", id: "tovalidate" },
+    { label: "Erreurs de publication", value: sum.errors, tone: sum.errors ? "text-red-600" : "text-[#1b2a4a]", target: "queue", id: "errors" },
+    { label: "Programmés", value: sum.scheduled, tone: "text-blue-700", target: "planning", id: "scheduled" },
+    { label: "Publiés ce mois-ci", value: sum.published, tone: "text-green-700", target: "followup", id: "published" },
+    { label: "Pages à configurer", value: sum.setup, tone: sum.setup ? "text-amber-600" : "text-[#1b2a4a]", filter: "setup", id: "setup" },
+    { label: "LinkedIn non connecté", value: sum.offline, tone: sum.offline ? "text-amber-600" : "text-[#1b2a4a]", filter: "offline", id: "offline" },
+  ];
+  const filters = [["all", "Toutes", clients.length], ["todo", "À traiter", clients.filter((c) => (c.toValidateCount ?? 0) + (c.errorCount ?? 0) > 0).length], ["setup", "À configurer", sum.setup], ["offline", "Non connectées", sum.offline]];
+  const q = search.trim().toLowerCase();
+  const shown = [...clients]
+    .filter((c) => (filter === "todo" ? (c.toValidateCount ?? 0) + (c.errorCount ?? 0) > 0 : filter === "setup" ? c.onboarded === false : filter === "offline" ? !connected(c) : true))
+    .filter((c) => !q || `${c.name} ${c.companyName ?? ""}`.toLowerCase().includes(q))
+    .sort((a, b) => attention(b) - attention(a) || String(a.companyName || a.name).localeCompare(String(b.companyName || b.name), "fr"));
+  const todo = queue.filter((i) => i.status === "à valider" || i.status === "erreur");
+  const todoPages = [...new Map(todo.map((i) => [i.client.id, i.client])).values()];
+  const timeAgo = (d) => {
+    if (!d) return "aucun post publié";
+    const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+    return days <= 0 ? "dernier post aujourd'hui" : days === 1 ? "dernier post hier" : days < 30 ? `dernier post il y a ${days} jours` : `dernier post il y a ${Math.floor(days / 30)} mois`;
+  };
+  return (
+    <div data-testid="org-pages-dashboard" className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold text-[#1b2a4a]">Tableau de bord</h2>
+          <p className="text-sm text-gray-500 mt-0.5">{clients.length} page{clients.length > 1 ? "s" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
+        </div>
+        {canCreate && (
+          <button type="button" onClick={onCreate} data-testid="org-new-page" className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">
+            <UserPlus size={15} /> Nouvelle page
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="org-kpis">
+        {kpis.map((k) => (
+          <button key={k.id} type="button" data-testid={`kpi-${k.id}`} onClick={() => (k.target ? onSection?.(k.target) : setFilter(k.filter))} className="text-left bg-white border border-gray-100 rounded-2xl shadow-sm px-4 py-3 hover:border-[#ff5a5f] transition-colors">
+            <p className="text-xs text-gray-500">{k.label}</p>
+            <p className={`text-2xl font-extrabold mt-0.5 ${k.tone}`}>{k.value}</p>
+          </button>
+        ))}
+      </div>
+
+      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm" data-testid="org-todo">
+        <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
+          <h3 className="font-semibold text-sm text-[#1b2a4a]">À traiter maintenant</h3>
+          {todo.length > 0 && <button type="button" onClick={() => onSection?.("queue")} className="text-xs font-semibold text-[#ff5a5f] hover:underline">Ouvrir la file complète →</button>}
+        </div>
+        {todoPages.length === 0 ? (
+          <p className="text-sm text-gray-500 px-5 py-5">Rien à valider et aucune erreur de publication. Vos pages sont à jour.</p>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {todoPages.slice(0, 5).map((c) => {
+              const mine = todo.filter((i) => i.client.id === c.id);
+              const v = mine.filter((i) => i.status === "à valider").length;
+              const e = mine.filter((i) => i.status === "erreur").length;
+              return (
+                <li key={c.id} className="px-5 py-3 flex items-center gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#1b2a4a] truncate">{c.companyName || c.name}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{[v ? `${v} post${v > 1 ? "s" : ""} à valider` : null, e ? `${e} erreur${e > 1 ? "s" : ""} de publication` : null].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <button type="button" onClick={() => onSection?.("queue")} className="bg-[#ff5a5f] text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-[#e5454a]">{v ? "Relire" : "Voir"}</button>
+                  <button type="button" onClick={() => onManage(c, "history")} className="border border-gray-200 text-gray-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-gray-50">Ouvrir la page</button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="org-page-cards">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrer les pages">
+            {filters.map(([k, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} data-testid={`pages-filter-${k}`}
+                className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${filter === k ? "bg-[#1b2a4a] text-white border-[#1b2a4a]" : "border-gray-200 text-gray-600 hover:border-gray-300 bg-white"}`}>
+                {label} ({n})
+              </button>
+            ))}
+          </div>
+          {clients.length > 6 && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une page…" aria-label="Rechercher une page" className="w-full sm:w-64 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5a5f]" />}
+        </div>
+        {shown.length === 0 ? (
+          <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl px-5 py-6 text-center">Aucune page ne correspond.</p>
+        ) : (
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {shown.map((c) => {
+              const ok = connected(c);
+              const pct = c.completion?.percent ?? 0;
+              const metrics = [["À valider", c.toValidateCount, "text-amber-600"], ["Erreurs", c.errorCount, "text-red-600"], ["Programmés", c.scheduledCount, "text-blue-700"], ["Publiés / mois", c.publishedThisMonth, "text-green-700"]];
+              return (
+                <article key={c.id} data-testid="org-page-card" className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 flex flex-col gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#1b2a4a] text-white flex items-center justify-center font-bold shrink-0">{((c.companyName || c.name)?.[0] ?? "?").toUpperCase()}</div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold text-[#1b2a4a] truncate">{c.companyName || c.name}</h3>
+                      <p className="text-xs text-gray-500 truncate flex items-center gap-1"><Linkedin size={12} className={ok ? "text-[#0a66c2]" : "text-gray-300"} />{ok ? (c.linkedin.orgName || c.linkedin.personName) : "LinkedIn non connecté"}</p>
+                    </div>
+                    {c.onboarded === false ? (
+                      <span className="text-[10px] font-semibold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full" data-testid="page-state-setup">À configurer</span>
+                    ) : (c.errorCount ?? 0) > 0 ? (
+                      <span className="text-[10px] font-semibold uppercase text-red-700 bg-red-100 px-2 py-0.5 rounded-full">Erreur</span>
+                    ) : (
+                      <span className="text-[10px] font-semibold uppercase text-green-700 bg-green-100 px-2 py-0.5 rounded-full">Active</span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    {metrics.map(([label, v, tone]) => (
+                      <div key={label} className="bg-gray-50 rounded-xl py-2 px-1">
+                        <p className={`text-lg font-extrabold ${v ? tone : "text-gray-300"}`}>{v ?? 0}</p>
+                        <p className="text-[10px] text-gray-500 leading-tight">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-gray-500 mb-1"><span>Configuration</span><span className="font-semibold">{pct} %</span></div>
+                    <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div className={`h-full rounded-full ${pct === 100 ? "bg-green-500" : pct >= 60 ? "bg-amber-400" : "bg-red-400"}`} style={{ width: `${pct}%` }} /></div>
+                    {pct < 100 && c.completion?.missing?.length > 0 && <p className="text-[11px] text-gray-500 mt-1 line-clamp-1">Manque : {c.completion.missing.join(", ")}</p>}
+                  </div>
+                  <p className="text-xs text-gray-500 line-clamp-2 min-h-[2rem]">{c.lastPublished ? `« ${c.lastPublished.text} »` : "Aucun post publié pour l'instant."} <span className="text-gray-400">{c.lastPublished ? `(${timeAgo(c.lastPublished.publishedAt)})` : ""}</span></p>
+                  {team.length > 0 && (
+                    <p className="text-[11px] text-gray-500 truncate" data-testid="page-assignees">
+                      {(c.assignees ?? []).length ? `Équipe : ${(c.assignees ?? []).map((id) => team.find((m) => m.id === id)?.name).filter(Boolean).join(", ")}` : restrict ? "Non affectée : visible du propriétaire seulement" : "Toute l'équipe"}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 mt-auto flex-wrap">
+                    <button type="button" onClick={() => onManage(c, "dashboard")} className="flex-1 min-w-[110px] bg-[#ff5a5f] text-white px-3 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">{c.onboarded === false ? "Configurer" : "Ouvrir"}</button>
+                    {c.onboarded !== false && <button type="button" onClick={() => onManage(c, "generate")} className="border border-gray-200 text-gray-700 px-3 py-2 rounded-xl text-sm font-semibold hover:bg-gray-50 flex items-center gap-1"><Sparkles size={13} /> Écrire</button>}
+                    <button type="button" onClick={() => onViewDrafts(c)} title="Brouillons" aria-label="Brouillons" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><FileText size={14} />{(c.pendingCount ?? 0) > 0 && <span className="sr-only">{c.pendingCount}</span>}</button>
+                    <button type="button" onClick={() => onApproval(c)} title="Lien de validation" aria-label="Lien de validation" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><Link2 size={14} /></button>
+                    <button type="button" onClick={() => onReport(c)} title="Rapport mensuel" aria-label="Rapport mensuel" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><BarChart3 size={14} /></button>
+                    {onQuota && <button type="button" onClick={() => onQuota(c)} title="Quotas de la page" aria-label="Quotas de la page" className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50"><Gauge size={14} /></button>}
+                    <button type="button" onClick={() => onDelete(c.id)} disabled={deleting === c.id} title="Supprimer la page" aria-label="Supprimer la page" className="p-2 rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function ClientsView({ showToast, onManage, section = "clients", onSection, canCreate = true, canBypass = false }) {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17355,8 +17511,8 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
     <>
       {creating && <NewClientDialog staff={isOwner ? staff : []} sources={clients} value={newClient} onChange={setNewClient} error={formError} busy={submitting} onSubmit={createClient} onClose={() => setCreating(false)} />}
       <main className="max-w-6xl mx-auto p-6">
-        {/* En-tête */}
-        <div className="flex items-center justify-between mb-6">
+        {/* En-tête (l'offre Entreprise a le sien dans son tableau de bord) */}
+        <div className={`${ORG_PAGES_VOCAB && section === "clients" ? "hidden" : "flex"} items-center justify-between mb-6`}>
           <div>
             <p className="text-sm text-gray-500">
               {section === "clients" ? (loading ? "Chargement…" : clients.length
@@ -17396,7 +17552,7 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
         {section === "team" && !ORG_PAGES_VOCAB && <AgencyWritingMaster showToast={showToast} />}
         {section === "team" && <ClientAssignments clients={clients} showToast={showToast} />}
         {section === "followup" && clients.length > 0 && <FollowupPanel defaultOpen showToast={showToast} />}
-        {section === "clients" && queueCounts["à valider"] + queueCounts.erreur > 0 && (
+        {section === "clients" && !ORG_PAGES_VOCAB && queueCounts["à valider"] + queueCounts.erreur > 0 && (
           <button type="button" onClick={() => onSection?.("queue")} data-testid="queue-banner" className="w-full text-left mb-4 flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-xl px-4 py-3">
             <span className="text-sm text-amber-900"><strong>{queueCounts["à valider"] + queueCounts.erreur}</strong> post{queueCounts["à valider"] + queueCounts.erreur > 1 ? "s" : ""} à traiter ({queueCounts["à valider"]} à valider, {queueCounts.erreur} en erreur)</span>
             <span className="text-xs font-semibold text-amber-900 flex items-center gap-1">Voir <ChevronRight size={13} /></span>
@@ -17475,7 +17631,12 @@ function ClientsView({ showToast, onManage, section = "clients", onSection, canC
             </section>
           )}
 
-          {section === "clients" && (<>
+          {section === "clients" && ORG_PAGES_VOCAB && (
+            <OrgPagesDashboard clients={clients} queue={queue} pagesInfo={pagesInfo} team={isOwner ? dash.members : []} restrict={dash.restrict} canCreate={canCreate}
+              onCreate={openCreate} onManage={onManage} onSection={onSection} onViewDrafts={setPanelClient} onApproval={setApprovalClient} onReport={setReportClient}
+              onQuota={isOwner ? setQuotaClient : undefined} onDelete={deleteClient} deleting={deleting} />
+          )}
+          {section === "clients" && !ORG_PAGES_VOCAB && (<>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" data-testid="agency-summary">
             {[
               [V("Clients", "Pages"), clients.length, "text-[#1b2a4a]", "clients"],
@@ -23913,7 +24074,7 @@ export default function Home() {
       ]
     : agencyHome
     ? [
-        { id: "clients", label: agencyCollab ? V("Mes clients", "Mes pages") : V("Clients", "Pages"), icon: Users },
+        { id: "clients", label: agencyCollab ? V("Mes clients", "Mes pages") : V("Clients", "Tableau de bord"), icon: ORG_PAGES_VOCAB ? LayoutDashboard : Users },
         { id: "queue", label: "À traiter", icon: Check },
         { id: "planning", label: "Planning", icon: CalendarDays },
         { id: "followup", label: "Suivi et rapports", icon: BarChart3 },
@@ -24030,7 +24191,7 @@ export default function Home() {
     themes: "Mes thématiques",
     "connections": "Connexions",
     "brand-kit": "Charte graphique",
-    clients: agencyCollab ? "Mes clients" : "Clients",
+    clients: agencyCollab ? "Mes clients" : V("Clients", "Tableau de bord"),
     queue: "À traiter",
     planning: "Planning de l'agence",
     followup: "Suivi et rapports",
