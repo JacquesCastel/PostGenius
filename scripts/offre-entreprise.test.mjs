@@ -748,3 +748,18 @@ test("Entreprise : écran « Paramètres » (nom, raison sociale, SIRET, TVA, fa
   assert.ok(cleanSetting("billingEmail", "pas-un-mail").error);
   assert.deepEqual(cleanSetting("legalName", ""), { value: null });
 });
+
+test("Entreprise : logo de l'organisation (envoi dans Paramètres, affiché en haut à droite)", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes('data-testid="org-logo-input"') && page.includes('data-testid="org-logo-header"'));
+  assert.ok(page.includes('user.plan === "entreprise" && user.agencyLogoUrl'));
+  assert.ok(page.includes("onLogo={(url) => setUser((u) => ({ ...u, agencyLogoUrl: url }))}"));
+  assert.match(src("prisma/schema.prisma"), /logoUrl\s+String\?\n\}/);
+  const me = src("app/api/auth/me/route.js");
+  assert.ok(me.includes("agencyLogoUrl:") && me.includes("logoUrl: true"));
+  const api = src("app/api/agency/settings/logo/route.js");
+  assert.ok(api.includes('can(auth.role, "security.manage")'));
+  assert.ok(!api.includes("svg+xml"), "pas de SVG");
+  assert.ok(api.includes("2 * 1024 * 1024") && api.includes("crypto.randomBytes(8)"));
+  assert.ok(!/export (const|function) (?!GET|PATCH)/.test(api.replace(/export async function (POST|DELETE)/g, "")));
+});

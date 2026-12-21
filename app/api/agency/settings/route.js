@@ -8,7 +8,7 @@ import { cleanSetting } from "@/lib/orgSettingsCore";
 // Paramètres de l'organisation : nom, raison sociale, site, SIRET, TVA intracommunautaire, e-mail et adresse de facturation.
 // GET : tous les membres. PATCH : propriétaire ou administrateur. Informatif : rien n'est transmis à Stripe.
 const FIELDS = ["name", "legalName", "website", "siret", "vatNumber", "billingEmail", "billingAddress"];
-const SELECT = Object.fromEntries(FIELDS.map((k) => [k, true]));
+const SELECT = { ...Object.fromEntries(FIELDS.map((k) => [k, true])), logoUrl: true };
 
 export async function GET(req) {
   const auth = await requireAgency(req);
