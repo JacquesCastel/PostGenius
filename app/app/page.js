@@ -15268,8 +15268,8 @@ function OnboardingWizard({ user, profile, linkedinConnected, onDone, showToast,
   const last = flow.length - 1;
   const kind = flow[step].kind;
   const isFirstPost = kind === "firstpost";
-  const stage = flow[step].stageId ? PROFILE_STAGES.find((s) => s.id === flow[step].stageId) : null;
-  const nextStage = flow[step + 1]?.stageId ? PROFILE_STAGES.find((s) => s.id === flow[step + 1].stageId) : null;
+  const stage = flow[step].stageId ? stageFor(PROFILE_STAGES.find((s) => s.id === flow[step].stageId), Boolean(forClient)) : null;
+  const nextStage = flow[step + 1]?.stageId ? stageFor(PROFILE_STAGES.find((s) => s.id === flow[step + 1].stageId), Boolean(forClient)) : null;
   const ctx = { knowledgeCount: 0, remarksCount: 0, styleImportedAt: profile?.styleImportedAt, linkedin: { connected: linkedinConnected } };
   const progress = stage ? stageProgress(stage, fields, ctx) : null;
   const missing = stage ? stage.items.filter((i) => !i.bonus && !i.done(fields, ctx)).map((i) => i.label.toLowerCase()) : [];
@@ -19554,6 +19554,22 @@ const PROFILE_STAGES = [
   },
 ];
 
+// Espace d'une page (Entreprise) : les étapes du profil parlent de la page, à la troisième personne, pas de « vous ».
+const PAGE_STAGE_TEXT = {
+  identity: { title: "Identité de la page", why: "Cette étape donne la signature de la page : son nom, son titre et son expertise en une phrase. L'entreprise vient à l'étape suivante.", labels: ["Son nom", "Son titre professionnel", "Son expertise en une phrase"] },
+  audience: { title: "Son entreprise", why: "Cette étape parle de l'entreprise ou de la marque que représente la page : ce qu'elle fait, à qui elle parle, ce qu'elle vise. C'est le contexte commun à tous les posts de la page." },
+  leads: { title: "Ses contacts", why: "Dites à qui la page veut parler et ce qu'est un bon contact pour elle : ses posts visent la bonne cible, et cette description sert de repère pour suivre les contacts." },
+  voice: { title: "Sa voix", why: "Cette étape parle de la façon d'écrire de la page : c'est ce qui fait que ses posts lui ressemblent. Réglez la température, qui parle, les émojis, les hashtags et la chute : ce sont des règles que le code applique. Ses anciens posts se trouvent à l'étape suivante.", labels: ["Ses thèmes favoris", "Ses réglages d'écriture", "Une première remarque retenue"] },
+  vocabulary: { title: "Son vocabulaire", why: "Faites lire les anciens posts de la page au copilote : il compte ses mots et expressions. Les mots métier et les expressions qui reviennent dans plusieurs posts rendent un texte reconnaissable. Le code les repère en comptant dans combien de posts chacun apparaît ; un terme présent dans un seul post vient du sujet de ce post et est ignoré. Retirez ce qui ne lui ressemble pas, ajoutez ses propres mots.", labels: ["Ses anciens posts importés", "Ses mots et expressions retenus"] },
+  sources: { title: "Ses sources", why: "Les documents, articles et liens de la page permettent au copilote de s'appuyer sur de vrais faits et de vrais chiffres, au lieu de rester générique." },
+  rhythm: { title: "Son rythme et ses connexions", why: "Choisissez quand la page publie, puis connectez LinkedIn : ses posts partent seuls aux jours et à l'heure voulus, après validation si vous le souhaitez.", labels: ["Ses jours de publication"] },
+};
+const stageFor = (stage, asPage) => {
+  const t = asPage && ORG_PAGES_VOCAB ? PAGE_STAGE_TEXT[stage.id] : null;
+  if (!t) return stage;
+  return { ...stage, title: t.title, why: t.why, items: stage.items.map((it, i) => ({ ...it, label: t.labels?.[i] ?? it.label })) };
+};
+
 // Champ du profil → étape qui le contient (liens « Compléter » venus d'autres écrans)
 const PROFILE_FIELD_STAGE = {
   name: "identity", headline: "identity", expertise: "identity",
@@ -19622,11 +19638,11 @@ function ProfileField({ id, label, hint, why, example, children }) {
 }
 
 // Colonne de gauche : l'indicateur « Le copilote vous connaît » et la liste des étapes avec leur état
-function ProfileStepper({ stages, progress, current, onSelect, strength }) {
+function ProfileStepper({ stages, progress, current, onSelect, strength, asPage = false }) {
   return (
     <div className="lg:sticky lg:top-4 space-y-3 min-w-0">
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-        <p className="text-xs text-gray-400">Le copilote vous connaît</p>
+        <p className="text-xs text-gray-400">{asPage ? "Le copilote connaît la page" : "Le copilote vous connaît"}</p>
         <div className="flex items-baseline justify-between mt-0.5">
           <p className="text-sm font-semibold">{strength.label}</p>
           <p className="text-sm font-bold text-[#ff5a5f]">{strength.percent} %</p>
@@ -19634,7 +19650,7 @@ function ProfileStepper({ stages, progress, current, onSelect, strength }) {
         <div className="h-2 bg-gray-100 rounded-full overflow-hidden mt-2" role="progressbar" aria-valuenow={strength.percent} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full bg-gradient-to-r from-orange-400 to-[#ff5a5f] rounded-full transition-all" style={{ width: `${strength.percent}%` }} />
         </div>
-        <p className="text-[11px] text-gray-400 mt-2">Plus il vous connaît, plus vos posts vous ressemblent.</p>
+        <p className="text-[11px] text-gray-400 mt-2">{asPage ? "Plus il la connaît, plus ses posts lui ressemblent." : "Plus il vous connaît, plus vos posts vous ressemblent."}</p>
       </div>
       <nav aria-label="Étapes du profil" className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {stages.map((s, i) => {
@@ -19809,7 +19825,7 @@ function ProfileCompanion({ stage, progress, missing, nextStage, values, onApply
               {progress.status === "done" ? (
                 <p className="text-sm text-gray-700 mt-1">
                   Cette étape est complète, bravo.{" "}
-                  {nextStage ? `Prochaine étape : « ${nextStage.title} » (environ ${nextStage.time}).` : "Votre profil est complet : le copilote peut travailler sur des bases solides."}
+                  {nextStage ? `Prochaine étape : « ${nextStage.title} » (environ ${nextStage.time}).` : (forClient ? "Le profil de la page est complet : le copilote peut travailler sur des bases solides." : "Votre profil est complet : le copilote peut travailler sur des bases solides.")}
                 </p>
               ) : (
                 <p className="text-sm text-gray-700 mt-1">
@@ -21230,20 +21246,21 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
   const [analyzing, setAnalyzing] = useState(false);
   const [counts, setCounts] = useState({ knowledge: 0, remarks: 0 }); // alimentent l'indicateur du parcours
   const ctx = { knowledgeCount: counts.knowledge, remarksCount: counts.remarks, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) || wpDirty, vocabularyCount: profile?.writingProfile?.vocabulary?.length ?? 0 };
-  const progress = PROFILE_STAGES.map((st) => stageProgress(st, fields, ctx));
+  const STAGES = PROFILE_STAGES.map((st) => stageFor(st, Boolean(pageId)));
+  const progress = STAGES.map((st) => stageProgress(st, fields, ctx));
   const strength = profileStrength(fields, ctx);
   // On ouvre la première étape à compléter (parcours progressif) ; un lien « Compléter » ouvre l'étape du champ visé
   const [stageIdx, setStageIdx] = useState(() => {
     const target = PROFILE_FIELD_STAGE[focusField];
-    if (target) return PROFILE_STAGES.findIndex((st) => st.id === target);
-    const first = PROFILE_STAGES.findIndex((st, i) => stageProgress(st, {
+    if (target) return STAGES.findIndex((st) => st.id === target);
+    const first = STAGES.findIndex((st, i) => stageProgress(st, {
       name: profile?.name ?? "", headline: profile?.headline ?? "", companyName: profile?.companyName ?? "", expertise: profile?.expertise ?? "",
       businessDescription: profile?.businessDescription ?? "", targetAudience: profile?.targetAudience ?? "", market: profile?.market ?? "", commGoals: profile?.commGoals ?? "",
       themes: profile?.themes ?? "", styleNotes: profile?.writingProfile ? "" : (profile?.styleNotes ?? ""), editorialNote: profile?.editorialNote ?? "", publishDays: profile?.publishDays ?? "",
     }, { knowledgeCount: 0, remarksCount: 0, styleImportedAt: profile?.styleImportedAt, linkedin, hasWritingProfile: Boolean(profile?.writingProfile) }).status !== "done");
     return first === -1 ? 0 : first;
   });
-  const stage = PROFILE_STAGES[stageIdx];
+  const stage = STAGES[stageIdx];
   const goTo = (i) => {
     setStageIdx(i);
     window.scrollTo?.({ top: 0, behavior: "smooth" });
@@ -21260,7 +21277,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
   useEffect(() => {
     if (!focusField) return;
     const target = PROFILE_FIELD_STAGE[focusField];
-    const i = PROFILE_STAGES.findIndex((st) => st.id === target);
+    const i = STAGES.findIndex((st) => st.id === target);
     if (i >= 0) setStageIdx(i);
     const t0 = setTimeout(() => {
       const el = document.getElementById(`field-${focusField}`);
@@ -21368,7 +21385,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
     }
   };
   const saveAndNext = async () => {
-    if (await persist()) goTo(Math.min(stageIdx + 1, PROFILE_STAGES.length - 1));
+    if (await persist()) goTo(Math.min(stageIdx + 1, STAGES.length - 1));
   };
 
   const input =
@@ -21377,7 +21394,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
 
   const chipCls = (on) =>
     `text-xs px-3 py-1.5 rounded-full border ${on ? "bg-[#ff5a5f] text-white border-[#ff5a5f]" : "border-gray-200 text-gray-600 hover:border-gray-300"}`;
-  const last = stageIdx === PROFILE_STAGES.length - 1;
+  const last = stageIdx === STAGES.length - 1;
 
   const footer = (
     <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
@@ -21410,7 +21427,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
   return (
     <main className="max-w-5xl mx-auto p-6">
       <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 items-start">
-        <ProfileStepper stages={PROFILE_STAGES} progress={progress} current={stageIdx} onSelect={goTo} strength={strength} />
+        <ProfileStepper stages={STAGES} progress={progress} current={stageIdx} onSelect={goTo} strength={strength} asPage={Boolean(pageId) && ORG_PAGES_VOCAB} />
 
         <div className="min-w-0">
           <ProfileCompanion
@@ -21418,7 +21435,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
             stage={stage}
             progress={progress[stageIdx]}
             missing={stage.items.filter((i) => !i.bonus && !i.done(fields, ctx)).map((i) => i.label.toLowerCase())}
-            nextStage={PROFILE_STAGES[stageIdx + 1]}
+            nextStage={STAGES[stageIdx + 1]}
             values={fields}
             onApply={applyFromCompanion}
             onGoNext={() => goTo(stageIdx + 1)}
@@ -21428,7 +21445,7 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
           />
           <form onSubmit={save} className="space-y-5">
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <StageHeader index={stageIdx} total={PROFILE_STAGES.length} stage={stage} progress={progress[stageIdx]} />
+              <StageHeader index={stageIdx} total={STAGES.length} stage={stage} progress={progress[stageIdx]} />
 
               {/* 1 · Vous */}
               {stage.id === "identity" && (
@@ -21552,8 +21569,8 @@ function ProfileView({ pageId = null, contexts = [], onContextsChanged, moments 
                     <VocabularyEditor vocabulary={profile.writingProfile.vocabulary} showToast={showToast} onChange={(v) => onSaved({ ...profile, writingProfile: { ...profile.writingProfile, vocabulary: v } })} />
                   ) : (
                     <p className="text-xs text-gray-500 border border-dashed border-gray-300 rounded-xl p-3" data-testid="vocabulary-needs-profile">
-                      Pour retirer ou ajouter des termes un par un, enregistrez d&apos;abord vos réglages d&apos;écriture à l&apos;étape « Votre voix ». Les termes repérés par l&apos;analyse sont, d&apos;ici là, ajoutés à vos notes de style.{" "}
-                      <button type="button" onClick={() => goTo(PROFILE_STAGES.findIndex((st) => st.id === "voice"))} className="text-[#ff5a5f] font-medium hover:underline">Aller à « Votre voix » →</button>
+                      Pour retirer ou ajouter des termes un par un, enregistrez d&apos;abord {pageId && ORG_PAGES_VOCAB ? "les réglages d'écriture" : "vos réglages d'écriture"} à l&apos;étape « {STAGES.find((st) => st.id === "voice").title} ». Les termes repérés par l&apos;analyse sont, d&apos;ici là, ajoutés {pageId && ORG_PAGES_VOCAB ? "aux notes de style" : "à vos notes de style"}.{" "}
+                      <button type="button" onClick={() => goTo(STAGES.findIndex((st) => st.id === "voice"))} className="text-[#ff5a5f] font-medium hover:underline">Aller à « {STAGES.find((st) => st.id === "voice").title} » →</button>
                     </p>
                   )}
                 </div>
