@@ -17316,6 +17316,8 @@ function OrgSettingsPanel({ showToast, onLogo }) {
 function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreate, onCreate, onManage, onSection, onViewDrafts, onApproval, onReport, onQuota, onDelete, deleting }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const limit = PLANS.entreprise.clients; // pages (comptes gérés) incluses dans l'offre ; au-delà, sur demande
+  const atLimit = clients.length >= limit;
   const connected = (c) => Boolean(c.linkedin?.personName || c.linkedin?.orgName);
   const attention = (c) => (c.errorCount ?? 0) * 100 + (c.toValidateCount ?? 0) * 10 + (c.onboarded === false ? 5 : 0) + (connected(c) ? 0 : 3);
   const sum = clients.reduce((a, c) => ({
@@ -17347,13 +17349,17 @@ function OrgPagesDashboard({ clients, queue, pagesInfo, team, restrict, canCreat
     <div data-testid="org-pages-dashboard" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-gray-500">{clients.length} page{clients.length > 1 ? "s" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
+          <p className="text-sm text-gray-500" data-testid="org-pages-count">{clients.length} page{clients.length > 1 ? "s" : ""} sur {limit}{atLimit ? " (limite de votre offre atteinte)" : ""}{pagesInfo ? ` · ${pagesInfo.used} page${pagesInfo.used > 1 ? "s" : ""} LinkedIn sur ${pagesInfo.limit}` : ""}. Ce qui demande une action en premier.</p>
         </div>
-        {canCreate && (
+        {canCreate && (atLimit ? (
+          <a href="/contact?sujet=pages" target="_blank" rel="noopener noreferrer" data-testid="org-more-pages" className="flex items-center gap-2 border-2 border-[#ff5a5f] text-[#ff5a5f] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#fff1f1]">
+            <UserPlus size={15} /> Plus de pages
+          </a>
+        ) : (
           <button type="button" onClick={onCreate} data-testid="org-new-page" className="flex items-center gap-2 bg-[#ff5a5f] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#e5454a]">
             <UserPlus size={15} /> Nouvelle page
           </button>
-        )}
+        ))}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="org-kpis">

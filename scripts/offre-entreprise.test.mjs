@@ -787,3 +787,13 @@ test("Entreprise : sélecteur d'espace dans le menu et fil d'Ariane neutre à la
   const dash = page.slice(page.indexOf("function OrgPagesDashboard("), page.indexOf("function ClientsView("));
   assert.ok(!dash.includes("Lien de validation"));
 });
+
+test("Entreprise : à la limite de pages, « Nouvelle page » devient « Plus de pages » avec le formulaire de demande", () => {
+  const page = src("app/app/page.js");
+  const dash = page.slice(page.indexOf("function OrgPagesDashboard("), page.indexOf("function ClientsView("));
+  assert.ok(dash.includes("const atLimit = clients.length >= limit;") && dash.includes("PLANS.entreprise.clients"));
+  assert.ok(dash.includes('href="/contact?sujet=pages"') && dash.includes('data-testid="org-more-pages"') && dash.includes('rel="noopener noreferrer"'));
+  assert.ok(dash.includes('data-testid="org-new-page"'));
+  assert.equal(PLANS.entreprise.clients, 5);
+  assert.ok(src("app/contact/page.js").includes('["pages", "Plus de pages"'));
+});
