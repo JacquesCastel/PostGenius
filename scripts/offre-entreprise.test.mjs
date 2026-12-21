@@ -771,3 +771,15 @@ test("En-tête Entreprise : nom de l'organisation à côté du logo, un seul tit
   assert.ok(!dash.includes(">Tableau de bord</h2>"), "pas de second titre");
   assert.ok(page.includes('${agencyHome ? "max-w-6xl" : "max-w-5xl"} mx-auto'));
 });
+
+test("Entreprise : sélecteur d'espace dans le menu et fil d'Ariane neutre à la place du bandeau jaune", () => {
+  const page = src("app/app/page.js");
+  assert.ok(page.includes("function OrgScopeSwitcher(") && page.includes('data-testid="org-scope-switcher"'));
+  assert.ok(page.includes("{ORG_PAGES_VOCAB && !user.isSuperAdmin && (agencyHome || clientMode) && ("));
+  assert.ok(page.includes('{ORG_PAGES_VOCAB && clientMode && (\n        <div className="max-w-5xl mx-auto px-6 mt-3" data-testid="page-breadcrumb">'));
+  assert.ok(page.includes("{impersonating && !(ORG_PAGES_VOCAB && clientMode) && ("), "le bandeau jaune reste pour l'Agence et la vue support");
+  assert.ok(page.includes('data-testid="crumb-org"'));
+  // les deux outils du bandeau restent accessibles dans le fil d'Ariane
+  const crumb = page.slice(page.indexOf('data-testid="page-breadcrumb"'), page.indexOf("Bandeau mode client (impersonation agence)"));
+  assert.ok(crumb.includes('data-testid="banner-approval"') && crumb.includes('data-testid="banner-report"'));
+});
