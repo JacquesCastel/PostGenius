@@ -1,18 +1,18 @@
 # Demande de confirmation écrite à LinkedIn — leads (notation sans IA)
 
 **À qui** : support du programme développeur LinkedIn, via le portail développeur (votre application → « Support / Contact us »), **depuis le compte propriétaire de l'application**.
-**À compléter par vous** : les champs entre crochets ([APP NAME], [CLIENT_ID], [CONTACT EMAIL], [Nom, fonction]) et la liste des produits approuvés (portail → onglet « Produits »).
+**À compléter par vous** : les champs entre crochets ([APP NAME], [CONTACT EMAIL], [Nom, fonction]) ; l'identifiant client (786qkg73bkqdvj, application des pages) est déjà inscrit ; il reste la liste des produits approuvés (portail → onglet « Produits »).
 **Pourquoi** : la fonction `lead_scoring` a été activée le 25 décembre 2026 par décision du gérant, **sans** confirmation écrite de LinkedIn (voir `docs/phase2/validations/leads-sans-ia.md`). Cette demande régularise la situation : le message ci-dessous le dit à LinkedIn sans détour et s'engage à couper la fonction si la réponse est négative. Archivez la réponse et son numéro de dossier dans `docs/phase2/validations/leads-sans-ia.md`. Cette demande ne porte que sur les leads : les réponses IA aux commentaires restent désactivées et ne sont pas demandées.
 
 ---
 
 ## Message (anglais)
 
-**Subject:** Request for written confirmation — storing and ranking commenters of a company page, without AI (App ID [CLIENT_ID])
+**Subject:** Request for written confirmation — storing and ranking commenters of a company page, without AI (App ID 786qkg73bkqdvj)
 
 Hello,
 
-I am writing on behalf of Wharf SARL, publisher of Vercéa (https://vercea.app), a tool that helps professionals and agencies write, schedule and measure LinkedIn posts. Our LinkedIn application is **[APP NAME] (Client ID [CLIENT_ID])**. We would like written confirmation for one feature. **For transparency: this feature was switched on in production on 25 December 2026, before we had your written confirmation.** If your answer is that it is not permitted, or if you ask us to stop while you review, we will switch it off immediately and delete the stored data.
+I am writing on behalf of Wharf SARL, publisher of Vercéa (https://vercea.app), a tool that helps professionals and agencies write, schedule and measure LinkedIn posts. Our LinkedIn application is **[APP NAME] (Client ID 786qkg73bkqdvj)**. We would like written confirmation for one feature. **For transparency: this feature was switched on in production on 25 December 2026, before we had your written confirmation.** If your answer is that it is not permitted, or if you ask us to stop while you review, we will switch it off immediately and delete the stored data.
 
 **1. The feature**
 A user connects a company page they administer. For comments received on that page's own posts, the application:
