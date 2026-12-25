@@ -43,5 +43,6 @@ test("aucun appel à une IA pour les leads", () => {
 
 test("la porte de conformité reste en place", () => {
   assert.match(read("lib/leads.js"), /if \(!featureEnabled\("lead_scoring"\)\) return 0;/);
-  assert.equal(JSON.stringify(read("lib/complianceRegistry.js").match(/COMPLIANCE_VALIDATIONS = \[\];/)?.[0]), JSON.stringify("COMPLIANCE_VALIDATIONS = [];"));
+  const reg = read("lib/complianceRegistry.js");
+  assert.ok(reg.includes('feature: "lead_scoring"') && !reg.includes('feature: "comment_reply_ai"') && !reg.includes('feature: "auto_engagement"'), "seule lead_scoring est validée");
 });

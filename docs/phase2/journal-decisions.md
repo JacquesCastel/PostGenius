@@ -47,6 +47,10 @@ Rapports : `docs/phase2/C-rapport-conformite-integrations.md`, `docs/phase2/C-re
 
 **Impact visible** : l'écran Leads ne se remplit plus ; boutons de notation, d'approche, de suggestion de réponse et d'engagement renvoient une erreur explicite. **À faire par vous** : confirmation écrite de LinkedIn (voir procédure du rapport), compléter la politique de confidentialité (Stripe, remove.bg, Umami, Meta ; l'écran Leads y est décrit comme actif), accords de sous-traitance. Non testé : résiliation Stripe réelle (pas de compte de test) ; e-mail de confirmation de suppression non envoyé (non demandé).
 
+### Réactivation de `lead_scoring` (25 décembre 2026)
+
+Décision du gérant, Jacques Castel : réactiver l'enregistrement et la notation des commentateurs de la page entreprise, **sans confirmation écrite de LinkedIn** (risque assumé, tracé dans `docs/phase2/validations/leads-sans-ia.md` et `lib/complianceRegistry.js`). La fonction ne devient active qu'avec `COMPLIANCE_FEATURES=lead_scoring` sur le serveur. `comment_reply_ai` et `auto_engagement` restent désactivées. Reste à faire : envoyer la demande à LinkedIn et archiver la réponse.
+
 ## Chantier D — Fiabilité opérationnelle (commit D)
 
 Rapports : `docs/phase2/D-validation-operationnelle.md`, `docs/phase2/D-comptes-de-test.md`.
