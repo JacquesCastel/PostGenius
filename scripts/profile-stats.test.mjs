@@ -19,6 +19,7 @@ async function run({ drafts, performance = {}, failFor = new Set() }) {
   fs.writeFileSync(f, SRC
     .replace('import { prisma } from "../db";', "const prisma = globalThis.__P;")
     .replace('import { decryptToken } from "../crypto";', "const decryptToken = (t) => t;")
+    .replace('import { alertProfileComments } from "./profileCommentAlert";', "const alertProfileComments = async (...a) => { (globalThis.__ALERTS ??= []).push(a); return {}; };")
     .replace('from "./memberStats"', `from "${url("lib/linkedin/memberStats.js")}"`)
     .replace('from "../measures"', `from "${url("lib/measures.js")}"`));
   const created = [];
