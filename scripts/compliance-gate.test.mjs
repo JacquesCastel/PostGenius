@@ -6,9 +6,10 @@ import { COMPLIANCE_VALIDATIONS } from "../lib/complianceRegistry.js";
 
 const OK = { feature: "lead_scoring", validatedBy: "Nom, gérant", validatedAt: "2027-01-10", reference: "docs/phase2/validations/x.md", evidence: "Réponse écrite de LinkedIn du 2027-01-09" };
 
-test("le registre livré ne contient aucune validation : tout est désactivé", () => {
-  assert.equal(COMPLIANCE_VALIDATIONS.length, 0);
-  for (const id of Object.keys(RISK_FEATURES)) assert.equal(featureEnabled(id, { COMPLIANCE_FEATURES: id }), false);
+test("le registre livré ne valide que lead_scoring (décision du gérant, 25 décembre 2026) : les deux autres restent désactivées", () => {
+  assert.deepEqual(COMPLIANCE_VALIDATIONS.map((v) => v.feature), ["lead_scoring"]);
+  for (const id of Object.keys(RISK_FEATURES)) assert.equal(featureEnabled(id, { COMPLIANCE_FEATURES: id }), id === "lead_scoring", id);
+  assert.equal(featureEnabled("lead_scoring", {}), false, "sans le réglage serveur, rien n'est actif");
 });
 
 test("routes gardées : 403 feature_disabled par défaut", () => {
@@ -24,8 +25,8 @@ test("routes non concernées : jamais bloquées", () => {
   for (const [m, p] of [["POST", "/api/generate"], ["GET", "/api/linkedin/engage"], ["POST", "/api/linkedin/comments"], ["GET", "/api/leads"], ["POST", "/api/leads"], ["PUT", "/api/leads/icp"], ["POST", "/api/drafts"]]) assert.equal(complianceGate(p, m, {}), null, `${m} ${p}`);
 });
 
-test("le réglage serveur seul ne suffit pas", () => {
-  assert.equal(complianceGate("/api/leads/score", "POST", { COMPLIANCE_FEATURES: "lead_scoring" })?.status, 403);
+test("le réglage serveur seul ne suffit pas (registre vide)", () => {
+  assert.equal(complianceGate("/api/leads/score", "POST", { COMPLIANCE_FEATURES: "lead_scoring" }, [])?.status, 403);
 });
 
 test("la validation seule ne suffit pas", () => {

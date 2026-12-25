@@ -19,10 +19,11 @@ const PROMESSES = [
   /commentez et réagissez/i, /commenter et réagir à n['’]importe/i, /leads automatiques/i,
 ];
 
-test("le registre de conformité est vide : les trois fonctions à risque restent désactivées", () => {
+test("le registre de conformité ne valide que lead_scoring : comment_reply_ai et auto_engagement restent désactivées, sans promesse publique", () => {
   assert.ok(Object.keys(RISK_FEATURES).includes("lead_scoring"));
   const reg = read("lib/complianceRegistry.js");
-  assert.match(reg, /COMPLIANCE_VALIDATIONS = \[\s*\]/, "si une validation est ajoutée, ce test et les textes doivent être revus ensemble");
+  assert.ok(reg.includes('feature: "lead_scoring"') && !reg.includes('feature: "comment_reply_ai"') && !reg.includes('feature: "auto_engagement"'));
+  assert.ok(reg.includes("docs/phase2/validations/leads-sans-ia.md"), "validation rattachée à son document");
 });
 
 for (const f of PUBLIC) {
