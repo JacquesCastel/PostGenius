@@ -1,6 +1,6 @@
 # Demande de confirmation écrite à LinkedIn (brouillon à envoyer par vous)
 
-**À qui** : support du programme développeur LinkedIn, via le portail développeur (votre application → « Support / Contact us ») ou le formulaire d'assistance des API Marketing / Community Management. À envoyer **depuis le compte propriétaire de l'application**. Les champs entre crochets sont à compléter par vous.
+**À qui** : support du programme développeur LinkedIn, via le formulaire d'assistance développeurs https://www.linkedin.com/help/linkedin/ask/dsapi (Form Type : Developer Support ; Application Client ID : l'identifiant de l'application) ou le formulaire d'assistance des API Marketing / Community Management. À envoyer **depuis le compte propriétaire de l'application**. Les champs entre crochets sont à compléter par vous.
 **Pourquoi** : les trois fonctions désactivées (`lead_scoring`, `comment_reply_ai`, `auto_engagement`) ne peuvent être réactivées que sur une réponse écrite. Archivez la réponse dans `docs/phase2/validations/` et ajoutez l'entrée dans `lib/complianceRegistry.js` (procédure : `C-rapport-conformite-integrations.md`, §5).
 **À vérifier avant l'envoi** : la liste des produits réellement approuvés sur votre application (portail développeur → onglet « Produits »), puis corriger la section 2 si elle diffère.
 
