@@ -816,3 +816,17 @@ test("Entreprise : l'assistant et le profil d'une page parlent de la page, à la
   assert.ok(page.includes('title: "Votre voix"') && page.includes('title: "Vos contacts"'), "textes personnels conservés");
   assert.ok(page.includes("Le copilote connaît la page") && page.includes("Le profil de la page est complet"));
 });
+
+test("profil personnel (hors agence) : alerte e-mail quand le relevé quotidien compte plus de commentaires", () => {
+  const alert = src("lib/linkedin/profileCommentAlert.js");
+  assert.ok(alert.includes("user.agencyId") && alert.includes("return { skipped: \"not-eligible\" }"), "comptes hors agence seulement");
+  assert.ok(alert.includes("day: { lt: day }") && alert.includes("first-snapshot"), "comparaison au relevé précédent, rien au premier relevé");
+  assert.ok(alert.includes("added <= 0") && alert.includes("profile_comments:${day}"), "uniquement en cas d'augmentation, un message par jour");
+  assert.ok(alert.includes("user.emailOptOut") && alert.includes("notifyOwn") && alert.includes("sendPushToUser"));
+  assert.ok(alert.includes("catch (e)") && !alert.includes("throw"), "ne lève jamais");
+  const stats = src("lib/linkedin/profileStats.js");
+  assert.ok(stats.includes("alertProfileComments(userId, { day, comments: a.commentCount })"), "branchée sur le relevé, sans appel LinkedIn de plus");
+  assert.ok(stats.indexOf("statSnapshot.upsert") < stats.indexOf("alertProfileComments(userId"));
+  assert.ok(src("lib/teamEmails.js").includes('kind: "commentaires-profil"') && src("lib/emailKinds.js").includes('kind: "commentaires-profil"'));
+  assert.ok(src("lib/lifecycleEmails.js").includes('profile_comments: "commentaires-profil"'));
+});
