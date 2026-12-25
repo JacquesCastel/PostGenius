@@ -2,7 +2,7 @@
 
 **À qui** : support du programme développeur LinkedIn, via le portail développeur (votre application → « Support / Contact us »), **depuis le compte propriétaire de l'application**.
 **À compléter par vous** : les champs entre crochets ([APP NAME], [CLIENT_ID], [CONTACT EMAIL], [Nom, fonction]) et la liste des produits approuvés (portail → onglet « Produits »).
-**Pourquoi** : la fonction `lead_scoring` reste coupée tant qu'une réponse écrite de LinkedIn ne la vise pas. Archivez la réponse dans `docs/phase2/validations/leads-sans-ia.md`. Cette demande ne porte que sur les leads : les réponses IA aux commentaires restent désactivées et ne sont pas demandées.
+**Pourquoi** : la fonction `lead_scoring` a été activée le 25 décembre 2026 par décision du gérant, **sans** confirmation écrite de LinkedIn (voir `docs/phase2/validations/leads-sans-ia.md`). Cette demande régularise la situation : le message ci-dessous le dit à LinkedIn sans détour et s'engage à couper la fonction si la réponse est négative. Archivez la réponse et son numéro de dossier dans `docs/phase2/validations/leads-sans-ia.md`. Cette demande ne porte que sur les leads : les réponses IA aux commentaires restent désactivées et ne sont pas demandées.
 
 ---
 
@@ -12,10 +12,11 @@
 
 Hello,
 
-I am writing on behalf of Wharf SARL, publisher of Vercéa (https://vercea.app), a tool that helps professionals and agencies write, schedule and measure LinkedIn posts. Our LinkedIn application is **[APP NAME] (Client ID [CLIENT_ID])**. We would like written confirmation before enabling one feature, which is currently switched off in production.
+I am writing on behalf of Wharf SARL, publisher of Vercéa (https://vercea.app), a tool that helps professionals and agencies write, schedule and measure LinkedIn posts. Our LinkedIn application is **[APP NAME] (Client ID [CLIENT_ID])**. We would like written confirmation for one feature. **For transparency: this feature was switched on in production on 25 December 2026, before we had your written confirmation.** If your answer is that it is not permitted, or if you ask us to stop while you review, we will switch it off immediately and delete the stored data.
 
 **1. The feature**
 A user connects a company page they administer. For comments received on that page's own posts, the application:
+- reads the notifications of the page (Organization Social Action Notifications API, `organizationalEntityNotifications`, at most every 30 minutes) and the text of each new comment (`socialActions/{post}/comments`);
 - stores the commenter's member URN, the comment text and the post address, and, only when the API returns them, the commenter's name and headline;
 - ranks each commenter (excellent / good / average / low) with **fixed rules in our own code** that compare the headline, company and comment to the criteria the user wrote (for example "marketing directors of SMEs"). **No commenter data is sent to any AI model or to any third party.**
 - offers a first message built from a **fixed template**, which the user reads, edits and sends manually. The application never sends anything to the person.
@@ -29,9 +30,10 @@ a. Which products are approved on this application? *[list from the Products tab
 b. Is reading comments received on a company page's own posts, and storing their author and text for 24 / 48 hours, permitted under our approved products and the API Terms?
 c. Is ranking commenters with our own rules, for the page administrator's private follow-up, permitted (in particular under *Restricted Uses of LinkedIn Marketing APIs and Data*)? If not, which part is the problem (storage, ranking, template message)?
 d. Is the profile lookup (`/v2/people/(id:…)`) available to our application? If not, we will rely on the comment text only.
+e. Separate question, for a later step: for comments received on a **member's own posts** (personal profile, not a company page), is there an API product that would let the member's application read the commenters' identity (name, headline), with the member's consent? Today we only read aggregate statistics (`memberCreatorPostAnalytics`, scope `r_member_postAnalytics`) and cannot see who commented. We will not build anything on this point without your written answer.
 
 **4. What we will do with your answer**
-We will enable only what you confirm and keep the rest off. If a specific product or review is required, please tell us which, and the process and delay.
+We will keep enabled only what you confirm and switch off the rest. If a specific product or review is required, please tell us which, and the process and delay.
 
 Thank you. Please reply in writing to [CONTACT EMAIL], quoting the Client ID above.
 
@@ -40,7 +42,7 @@ Thank you. Please reply in writing to [CONTACT EMAIL], quoting the Client ID abo
 ---
 
 ## Version française (pour vous)
-Objet : confirmation écrite avant d'activer les leads. Le message explique que Vercéa enregistre les auteurs de commentaires reçus sur votre page entreprise, les note par des règles fixes **sans IA ni transfert à un tiers**, propose un message à partir d'un modèle que vous envoyez vous-même, et efface le profil et la note après 24 h, le commentaire après 48 h. Il demande : (a) quels produits sont approuvés ; (b) si lire et garder ces commentaires est permis ; (c) si la notation par règles est permise, sinon quelle partie pose problème ; (d) si la recherche de profil est disponible ; (e) nous n'activerons que ce qui est confirmé.
+Objet : confirmation écrite avant d'activer les leads. Le message explique que Vercéa enregistre les auteurs de commentaires reçus sur votre page entreprise, les note par des règles fixes **sans IA ni transfert à un tiers**, propose un message à partir d'un modèle que vous envoyez vous-même, et efface le profil et la note après 24 h, le commentaire après 48 h. Il demande : (a) quels produits sont approuvés ; (b) si lire et garder ces commentaires est permis ; (c) si la notation par règles est permise, sinon quelle partie pose problème ; (d) si la recherche de profil est disponible ; (e) s'il existe un accès qui permette de lire les commentateurs d'un profil personnel (aujourd'hui impossible) ; et il précise que la fonction a déjà été activée avant leur réponse et sera coupée si la réponse est négative.
 
 ## Avant d'envoyer
 - Ne joignez aucune donnée de client réel, ni jeton, ni secret.
