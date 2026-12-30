@@ -28,7 +28,7 @@ const NAV = [
 const NAV_V2 = navEntete(OUVERT_V2);
 
 // variant : "classic" (style actuel) ou "v2" (nouveau style). La logique de session est la même pour les deux.
-export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
+export default function SiteHeader({ variant = "classic", nav = NAV_V2, verre = false } = {}) {
   const [loggedIn, setLoggedIn] = useState(false);
   const [userName, setUserName] = useState("");
   const [goodbye, setGoodbye] = useState(false); // fenêtre d'au revoir après la déconnexion
@@ -70,6 +70,74 @@ export default function SiteHeader({ variant = "classic", nav = NAV_V2 } = {}) {
   };
 
   if (goodbye) return <GoodbyeDialog name={userName} />;
+
+  if (variant === "v2" && verre) {
+    // En-tête « verre » de l'accueil : pilule collante, cinq entrées, « Se connecter » et « Démarrer ». Même logique de session que les autres.
+    const foc = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E1F33]";
+    const cta = `inline-flex items-center justify-center min-h-11 bg-[#C2456F] hover:bg-[#9E3157] text-white text-[15px] font-semibold px-5 rounded-full transition-colors whitespace-nowrap ${foc}`;
+    const lien = `inline-flex items-center min-h-11 px-3 rounded-full text-[15px] font-medium text-[#2E1F33] hover:text-[#9E3157] transition-colors ${foc}`;
+    return (
+      <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 font-body-v2" data-testid="site-header-verre">
+        <div className="glass glass-header mx-auto max-w-[1160px] rounded-full pl-4 pr-2 py-1.5 flex items-center justify-between gap-3">
+          <Link href={loggedIn ? "/app" : "/"} className={`flex items-center gap-2.5 shrink-0 min-h-11 rounded-full ${foc}`} aria-label={loggedIn ? `${BRAND_NAME} : tableau de bord` : `${BRAND_NAME} : accueil`}>
+            <BrandMark size={34} />
+            <BrandName className="font-display text-[24px] font-medium text-[#2E1F33]" />
+          </Link>
+          <nav className="hidden lg:flex items-center gap-1 mx-auto" aria-label="Navigation principale">
+            {nav.map(([href, label, enfants]) => enfants?.length ? (
+              <div key={label} className="relative group" data-testid="site-nav-pourqui">
+                <button type="button" aria-haspopup="true" className={`${lien} gap-1`}>{label}<span aria-hidden className="text-[11px] text-[#C2456F]">▾</span></button>
+                <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 hidden group-hover:block group-focus-within:block z-20">
+                  <div className="bg-white border border-[#EFE4E0] rounded-2xl shadow-[0_18px_40px_rgba(46,31,51,0.14)] p-2 min-w-[190px] flex flex-col">
+                    {enfants.map(([h, l], i) => (
+                      <Link key={h} href={h} className={`flex items-center min-h-11 px-4 rounded-xl text-[15px] hover:bg-[#F6E3E0] hover:text-[#7A2342] ${foc}`}><span className="text-[#C2456F] text-xs font-semibold mr-2">0{i + 1}</span>{l}</Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <Link key={href} href={href} className={lien}>{label}</Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="hidden sm:flex items-center gap-1">
+              {!loggedIn && <Link href="/app?mode=login" data-testid="site-login" className={lien}>Se connecter</Link>}
+              <Link href={loggedIn ? "/app" : JOIN_HREF} data-testid="site-cta" className={cta}>{loggedIn ? "Tableau de bord" : pick("Bêta", "Démarrer")}</Link>
+              {loggedIn && <button onClick={logout} title="Se déconnecter" aria-label="Se déconnecter" className={`w-11 h-11 rounded-full flex items-center justify-center text-[#2E1F33] hover:text-[#9E3157] ${foc}`}><LogOut size={17} /></button>}
+            </div>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} data-testid="site-menu-toggle" className={`lg:hidden w-11 h-11 rounded-full flex items-center justify-center text-[#2E1F33] hover:text-[#9E3157] ${foc}`}>
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+        {open && (
+          <nav className="lg:hidden mx-auto max-w-[1160px] mt-2 bg-white rounded-3xl border border-[#EFE4E0] shadow-[0_18px_40px_rgba(46,31,51,0.14)] p-2 flex flex-col" data-testid="site-menu" aria-label="Menu">
+            {nav.map(([href, label, enfants]) => enfants?.length ? (
+              <div key={label} className="px-4 pt-3 pb-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#9E3157]">{label}</p>
+                {enfants.map(([h, l], i) => (
+                  <Link key={h} href={h} onClick={() => setOpen(false)} className={`flex items-center min-h-11 text-[15px] font-medium text-[#2E1F33] hover:text-[#9E3157] ${foc}`}><span className="text-[#C2456F] text-xs font-semibold mr-2">0{i + 1}</span>{l}</Link>
+                ))}
+              </div>
+            ) : (
+              <Link key={href} href={href} onClick={() => setOpen(false)} className={`flex items-center min-h-11 px-4 rounded-2xl text-[15px] font-medium text-[#2E1F33] hover:bg-[#F6E3E0] ${foc}`}>{label}</Link>
+            ))}
+            {loggedIn ? (
+              <>
+                <Link href="/app" onClick={() => setOpen(false)} className={`flex items-center min-h-11 px-4 rounded-2xl text-[15px] font-semibold text-[#9E3157] hover:bg-[#F6E3E0] ${foc}`}>Tableau de bord</Link>
+                <button type="button" onClick={logout} className={`sm:hidden text-left min-h-11 px-4 rounded-2xl text-[15px] font-medium text-[#2E1F33] hover:bg-[#F6E3E0] ${foc}`}>Se déconnecter</button>
+              </>
+            ) : (
+              <>
+                <Link href="/app?mode=login" onClick={() => setOpen(false)} className={`flex items-center min-h-11 px-4 rounded-2xl text-[15px] font-medium text-[#2E1F33] hover:bg-[#F6E3E0] ${foc}`}>Se connecter</Link>
+                <Link href={JOIN_HREF} onClick={() => setOpen(false)} className={`${cta} mt-1`}>{pick("Bêta", "Démarrer")}</Link>
+              </>
+            )}
+          </nav>
+        )}
+      </header>
+    );
+  }
 
   if (variant === "v2") {
     const cta = "bg-[#C2456F] hover:bg-[#9E3157] text-white text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full transition-colors whitespace-nowrap";

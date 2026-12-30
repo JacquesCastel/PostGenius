@@ -126,8 +126,8 @@ test("HTML : à l'enregistrement et à la lecture, un texte est nettoyé avant d
 test("accueil : les textes passent par h()/ht() (HTML nettoyé), les retours automatiques ne s'appliquent qu'au texte d'origine, le JSON-LD est sans balises", () => {
   const home = read("components/home/HomeV3.js");
   assert.match(home, /sanitizeHtml\(t\)/);
-  assert.match(home, /<Acc actif=\{T\.hero\.intro1 === ACCUEIL_DEFAULTS\.hero\.intro1\}>/);
-  assert.match(home, /<Acc actif=\{T\.hero\.intro2 === ACCUEIL_DEFAULTS\.hero\.intro2\}>/);
+  assert.match(home, /\{h\(T\.hero\.intro\)\}/); // l'introduction du haut de page : un seul texte, sans retour à la ligne forcé
+  assert.doesNotMatch(home, /<Acc /);
   assert.match(home, /name: stripHtml\(q\)/);
   assert.doesNotMatch(home, /\{T\.[a-zA-Z.]+\}/, "aucun texte modifiable affiché sans h()");
   assert.match(read("app/app/page.js"), /data-testid="cms-html-help"/);

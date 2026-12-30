@@ -163,3 +163,27 @@ html {
 /* Refonte : cartes de contenu court (titre + texte) centrées, titres à coupure équilibrée. */
 .page-v2 .carte-centree { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; }
 .page-v2 .carte-centree :where(h3, strong, p, li, span) { text-wrap: balance; max-width: none; }
+
+/* Verre (accueil) : en-tête et carte du hero seulement. Effet en CSS pur, repli opaque si le navigateur ne sait pas flouter. */
+.glass {
+  background: linear-gradient(135deg, rgba(255,255,255,.80), rgba(255,255,255,.62));
+  -webkit-backdrop-filter: blur(14px) saturate(105%);
+  backdrop-filter: blur(14px) saturate(105%);
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.35),
+    0 24px 60px -16px rgba(46,31,50,.32);
+}
+.glass.glass-header {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.35),
+    0 8px 24px -10px rgba(46,31,50,.22);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: #fff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

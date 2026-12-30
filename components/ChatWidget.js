@@ -106,7 +106,7 @@ export default function ChatWidget() {
           markSeen();
         }}
         aria-label={open ? "Fermer l'assistant" : "Ouvrir l'assistant"}
-        className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-[#ff5a5f] hover:bg-[#f63d44] text-white shadow-xl shadow-rose-300/50 flex items-center justify-center transition-colors"
+        className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-[#C2456F] hover:bg-[#9E3157] text-white shadow-xl shadow-rose-300/50 flex items-center justify-center transition-colors"
       >
         {open ? <X size={24} /> : <MessageCircle size={24} />}
       </button>

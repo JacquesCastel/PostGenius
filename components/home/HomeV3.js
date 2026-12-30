@@ -1,8 +1,6 @@
 import Link from "next/link";
-import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
 import JsonLd from "@/components/home/JsonLd";
-import CapitalIllustration from "@/components/site/CapitalIllustration";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { BRAND_NAME } from "@/lib/brand";
 import { E4 } from "@/lib/e4Page";
@@ -45,40 +43,42 @@ export default async function HomeV3() {
   const demo = o.demos ? "/demonstrations" : o.preuves ? "/preuves" : "/comment-ca-marche";
   const produit = o.produit ? "/produit" : "/fonctionnalites";
   const cta = "bg-[#C2456F] hover:bg-[#9E3157] text-white font-semibold px-7 py-3.5 rounded-full transition-colors";
+  const foc = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E1F33]";
   const ctaSec = "border-[1.5px] border-[#C2456F] text-[#9E3157] hover:bg-[#F6E3E0] font-semibold px-7 py-3 rounded-full transition-colors";
   return (
-    <Shell>
+    <Shell enteteVerre>
       <JsonLd />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* 1. Promesse */}
-        <section className="pt-10 sm:pt-16 pb-6" data-testid="accueil-hero">
-          <p className={KICK}>{h(T.hero.kicker)}</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-[-0.025em] mt-5 max-w-[980px]">{ht(T.hero.titre)}</h1>
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_1fr] items-end">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[640px]"><Acc actif={T.hero.intro1 === ACCUEIL_DEFAULTS.hero.intro1}>
-              {h(T.hero.intro1)}
-              <span className="block mt-4"><Acc actif={T.hero.intro2 === ACCUEIL_DEFAULTS.hero.intro2}>{h(T.hero.intro2)}</Acc></span>
-            </Acc></p>
+        <section className="pt-10 sm:pt-16 pb-14 sm:pb-20" data-testid="accueil-hero">
+          <div className="grid gap-12 min-[860px]:grid-cols-2 min-[860px]:items-center">
             <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4">{h(T.hero.aside)}</p>
-              <div className="flex flex-wrap gap-3.5">
-                <Link href={produit} className={cta}>{h(T.hero.boutonPrincipal)}</Link>
-                <Link href={demo} className={ctaSec}>{h(T.hero.boutonSecondaire)}</Link>
+              <h1 className="font-display text-[clamp(40px,4.6vw,64px)] leading-[1.05] tracking-[-0.025em]">{ht(T.hero.titre)}</h1>
+              <p className="mt-6 text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[520px]" data-testid="accueil-intro">{h(T.hero.intro)}</p>
+              <div className="mt-8 flex flex-wrap gap-3.5">
+                <Link href={JOIN_HREF} className={`${cta} inline-flex items-center min-h-11 ${foc}`} data-testid="accueil-cta">{pick("Demander une invitation", "Démarrer gratuitement")}</Link>
+                <Link href="/demonstrations" className={`${ctaSec} inline-flex items-center min-h-11 ${foc}`} data-testid="accueil-cta-demo">Voir une démonstration</Link>
               </div>
+              <p className="mt-4 text-[15px] text-[#4A3A50]">{pick("Accès offert aux testeurs invités, sans carte bancaire.", "14 jours d\u2019essai, sans carte bancaire.")}</p>
             </div>
-          </div>
-          <CapitalIllustration />
-        </section>
-
-        {/* 2. Problématique */}
-        <section className="py-20 sm:py-28 border-t border-[#EFE4E0] mt-16">
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
-            <div>
-              <p className={KICK}>{h(T.constat.kicker)}</p>
-              <h2 className={`${H2} mt-3`}>{ht(T.constat.titre)}</h2>
-            </div>
-            <div className="text-[18px] leading-[1.7] text-[#4A3A50] space-y-5">
-              {T.constat.paragraphes.map((p, i) => <p key={i}>{h(p)}</p>)}
+            <div className="relative pt-14 pb-5 min-[860px]:pt-16" data-testid="accueil-hero-visuel">
+              <div aria-hidden="true" className="absolute left-0 top-0 w-[60%] h-[90%] -rotate-[5deg] rounded-[18px] bg-[#2E1F33] px-5 pt-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#FCF8F5]">Étude de cas</div>
+              <div aria-hidden="true" className="absolute right-0 top-2 w-[46%] h-[82%] rotate-[5deg] rounded-[18px] bg-[#C2456F] px-5 pt-3 text-right text-[13px] font-semibold uppercase tracking-[0.08em] text-white">Dictée</div>
+              <div className="glass relative rounded-[24px] p-5 sm:p-6" data-testid="accueil-hero-carte">
+                <div className="flex justify-between items-center gap-3 mb-4">
+                  <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[#4A3A50]">Brouillon de post</span>
+                  <span className="text-xs font-semibold bg-[#F6E3E0] text-[#7A2342] px-3 py-1 rounded-full">Exemple fictif</span>
+                </div>
+                <p className="text-base leading-[1.65]">Après notre refonte du processus d&apos;accueil, le délai moyen est passé de 6 à 4 semaines, et <mark className="bg-[#FFD9A8] text-[#2E1F33] px-1.5 rounded-md font-semibold">37{"\u00A0"}%</mark> de nos nouveaux clients nous recommandent.</p>
+                <div className="mt-4 flex gap-3 bg-[#FFF0DC] rounded-2xl px-4 py-3.5 text-sm leading-relaxed text-[#6B3500]">
+                  <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3 L18 17 H2 Z" /><path d="M10 8v4" /><path d="M10 14.5v.01" /></svg>
+                  <p style={{ maxWidth: "none" }}><strong>«{"\u00A0"}37{"\u00A0"}%{"\u00A0"}» n&apos;apparaît dans aucun de vos documents.</strong> Ajoutez la source, corrigez ou retirez.</p>
+                </div>
+                <div className="mt-3 flex gap-3 bg-[#E4F1E8] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1C4A30]">
+                  <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="8" /><path d="M6.5 10.5l2.4 2.4 4.6-5" /></svg>
+                  <p style={{ maxWidth: "none" }}>«{"\u00A0"}de 6 à 4 semaines{"\u00A0"}» retrouvé dans votre étude de cas.</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -86,9 +86,18 @@ export default async function HomeV3() {
 
       {/* 3. Le capital éditorial */}
       <section className="bg-[#2E1F33] text-[#FCF8F5]" data-testid="accueil-capital">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-20 sm:py-28">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-16 sm:py-24">
           <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#F2B7C9]">{h(T.capital.kicker)}</p>
-          <p className="font-display text-[28px] sm:text-[40px] leading-[1.2] tracking-[-0.01em] mt-5 max-w-[960px]">
+          <h2 className="font-display text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.015em] mt-4 max-w-[820px]">{liaisons("Tout part de votre capital éditorial.")}</h2>
+          <ul className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3" data-testid="accueil-capital-colonnes">
+            {[["Connaissances", "Ce que vous savez, documenté."], ["Identité éditoriale", "Votre voix, vos mots, vos partis pris."], ["Intentions", "À qui vous parlez, et pourquoi."]].map(([nom, texte]) => (
+              <li key={nom} className="border-t border-white/25 pt-5 list-none">
+                <h3 className="font-display text-[24px] leading-[1.15]">{nom}</h3>
+                <p className="text-[16px] leading-relaxed text-[#E7DCEA] mt-2">{texte}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="font-display text-[22px] sm:text-[30px] leading-[1.25] tracking-[-0.01em] mt-16 max-w-[960px]">
             {h(T.capital.definition)}
           </p>
           <p className="font-display italic text-[22px] sm:text-[28px] text-[#F2B7C9] mt-8">{h(T.capital.phrase)}</p>
@@ -101,6 +110,18 @@ export default async function HomeV3() {
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
+        {/* 2. Problématique */}
+        <section className="pt-20 sm:pt-28">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
+            <div>
+              <p className={KICK}>{h(T.constat.kicker)}</p>
+              <h2 className={`${H2} mt-3`}>{ht(T.constat.titre)}</h2>
+            </div>
+            <div className="text-[18px] leading-[1.7] text-[#4A3A50] space-y-5">
+              {T.constat.paragraphes.map((p, i) => <p key={i}>{h(p)}</p>)}
+            </div>
+          </div>
+        </section>
         {/* 3 bis. Bénéfices */}
         <section className="pt-20 sm:pt-28" data-testid="accueil-benefices">
           <p className={KICK}>{h(T.benefices.kicker)}</p>

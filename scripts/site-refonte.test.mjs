@@ -84,7 +84,7 @@ test("accueil : l'ancienne accueil reste servie sans interrupteur ; la nouvelle 
   const page = read("app/page.js");
   assert.match(page, /if \(accueilV3Ouvert\(\)\) return <HomeV3 \/>;\s*return accueilV2Ouvert\(\) \? <HomeV2 \/> : <LegacyHome \/>;/);
   const h = read("components/home/HomeV3.js") + read("lib/cms/accueil.js"); // la structure est dans la page, les textes par défaut dans lib/cms/accueil.js
-  assert.match(h, /Vous avez beaucoup plus à transmettre que vous ne l'imaginez\./);
+  assert.match(h, /Votre matière vaut mieux que vos posts LinkedIn\./);
   assert.match(h, /Et si nous commencions par ce que vous savez \?/);
   for (const t of ["est le métier.", "est l'outil.", "est la matière première.", "est la valeur recherchée."]) assert.ok(h.includes(t), t);
   // Expert, Agence, Entreprise dans cet ordre ; Entreprise présenté comme offre (plus de programme pilote)
@@ -94,9 +94,58 @@ test("accueil : l'ancienne accueil reste servie sans interrupteur ; la nouvelle 
   assert.doesNotMatch(h, /\bSSO\b|gouvernance|viral|gain de temps|10 ?x|productivité/i);
 });
 
-test("accueil : l'exemple « 37 % » reste dans la section des contrôles, pas dans l'illustration principale", () => {
+test("accueil : l'exemple « 37 % » (fictif, annoncé comme tel) est dans la carte du haut de page et dans la section des contrôles, pas dans l'ancien schéma", () => {
   assert.doesNotMatch(read("components/site/CapitalIllustration.js"), /37/);
-  assert.match(read("components/home/HomeV3.js"), /data-testid="accueil-exemple"/);
+  const home = read("components/home/HomeV3.js");
+  assert.match(home, /data-testid="accueil-exemple"/);
+  const carte = home.slice(home.indexOf('data-testid="accueil-hero-carte"'), home.indexOf("</section>"));
+  assert.match(carte, /Exemple fictif/);
+  assert.match(carte, /37\{"\\u00A0"\}%/);
+});
+
+test("accueil : haut de page en verre (en-tête collant, hero à deux colonnes, capital éditorial juste dessous), sans nouvelle dépendance ni script", () => {
+  const home = read("components/home/HomeV3.js");
+  assert.equal((home.match(/<h1[ >]/g) ?? []).length, 1, "un seul h1");
+  assert.match(home, /<Shell enteteVerre>/);
+  assert.doesNotMatch(home, /CapitalIllustration|use client|useEffect/);
+  assert.match(home, /clamp\(40px,4\.6vw,64px\)/);
+  for (const t of ["Démarrer gratuitement", "Voir une démonstration", "14 jours d\\u2019essai, sans carte bancaire"]) assert.ok(home.includes(t), t);
+  assert.ok(home.indexOf('data-testid="accueil-hero"') < home.indexOf('data-testid="accueil-capital"'));
+  assert.ok(home.indexOf('data-testid="accueil-capital"') < home.indexOf("{/* 2. Problématique */}"), "le capital éditorial remonte sous le hero");
+  assert.match(home, /Tout part de votre capital éditorial\./);
+  for (const t of ["Connaissances", "Identité éditoriale", "Intentions", "Ce que vous savez, documenté.", "Votre voix, vos mots, vos partis pris.", "À qui vous parlez, et pourquoi."]) assert.ok(home.includes(t), t);
+  assert.match(home, /aria-hidden="true" className="absolute left-0 top-0 w-\[60%\] h-\[90%\] -rotate-\[5deg\]/);
+  assert.match(home, /aria-hidden="true" className="absolute right-0 top-2 w-\[46%\] h-\[82%\] rotate-\[5deg\]/);
+  const css = read("app/globals.css");
+  assert.match(css, /\.glass \{[^}]*backdrop-filter: blur\(14px\) saturate\(105%\)/);
+  assert.match(css, /prefers-reduced-transparency: reduce/);
+  assert.match(css, /@supports not \(\(backdrop-filter: blur\(1px\)\)/);
+  assert.match(css, /0 8px 24px -10px rgba\(46,31,50,\.22\)/);
+  assert.doesNotMatch(read("package.json"), /liquid-glass/);
+  // « glass » seulement sur l'en-tête de l'accueil et la carte du hero
+  const usages = ["components/home/HomeV3.js", "components/SiteHeader.js", "components/v2/Shell.js", "components/site/PiedDePage.js"].map((f) => (read(f).match(/className="glass /g) ?? []).length);
+  assert.deepEqual(usages, [1, 1, 0, 0]);
+});
+
+test("en-tête de l'accueil : cinq entrées, Preuves, À propos et Contact restent dans le pied de page ; les autres pages gardent leur en-tête", async () => {
+  const { navEntete, navEnteteVerre, colonnesPied, OUVERT_V2 } = await import("../lib/siteNav.js");
+  assert.deepEqual(navEnteteVerre(OUVERT_V2).map((e) => e[1]), ["Produit", "Pour qui", "Démonstrations", "Tarifs", "Blog"]);
+  assert.ok(navEntete(OUVERT_V2).some((e) => e[1] === "Preuves"), "les autres pages gardent la navigation complète");
+  const pied = colonnesPied(OUVERT_V2);
+  const liens = [...pied.ressources, ...pied.societe].map((l) => l[1]);
+  for (const l of ["Preuves", "À propos", "Contact"]) assert.ok(liens.includes(l), l);
+  const shell = read("components/v2/Shell.js");
+  assert.match(shell, /enteteVerre = false/);
+  const header = read("components/SiteHeader.js");
+  assert.match(header, /variant === "v2" && verre/);
+  assert.match(header, /sticky top-0/);
+  assert.match(header, /max-w-\[1160px\]/);
+  assert.match(header, /href="\/app\?mode=login"[^>]*>Se connecter/);
+});
+
+test("assistant : le bouton flottant prend le framboise des boutons, plus le corail", () => {
+  assert.doesNotMatch(read("components/ChatWidget.js").match(/fixed bottom-5 right-5[^"]*/)[0], /ff5a5f/);
+  assert.match(read("components/ChatWidget.js"), /fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-\[#C2456F\]/);
 });
 
 test("S2 Expert : accroche, cinq axes, démonstration signalée fictive, offre lue dans lib/plans.js", () => {
