@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
+import HeroPourQui, { Visuel, Ligne } from "@/components/site/HeroPourQui";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { liaisons } from "@/lib/typo";
@@ -141,11 +142,20 @@ export default async function DemonstrationsV3() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="demos-v3">
-        <header className="entete-centre">
-          <p className={KICK}>Démonstrations</p>
-          <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">{liaisons("Voir une connaissance devenir une prise de parole.")}</h1>
-          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]"><Acc>Deux scénarios, un pour l&apos;expert, un pour l&apos;agence, qui suivent le chemin de l&apos;outil : de la matière au texte relu.</Acc></p>
-        </header>
+        <HeroPourQui
+          testid="demos-hero"
+          kicker="Démonstrations"
+          titre={liaisons("Voir une connaissance devenir une prise de parole.")}
+          intro={<p style={{ maxWidth: "none" }}><Acc>Deux scénarios, un pour l&apos;expert, un pour l&apos;agence, qui suivent le chemin de l&apos;outil : de la matière au texte relu.</Acc></p>}
+          visuel={
+            <Visuel testid="demos-hero-visuel" arriere="Étude de cas" avant="Dictée" entete="Deux scénarios">
+              <ul className="flex flex-col gap-2.5" style={{ maxWidth: "none" }}>
+                <Ligne titre="01 · Expert" etat="Note → post relu" ton="neutre" />
+                <Ligne titre="02 · Agence" etat="Client → post validé" ton="neutre" />
+              </ul>
+            </Visuel>
+          }
+        />
 
         <div className="mt-8 max-w-[860px] mx-auto text-center rounded-3xl bg-[#FCF8F5] border border-[#E8DCD8] px-6 py-5 text-[15px] leading-relaxed text-[#4A3A50]" data-testid="demos-avertissement">
           <strong className="block text-[#2E1F33]">Des scénarios préparés, avec des données fictives</strong>

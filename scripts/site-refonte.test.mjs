@@ -324,3 +324,13 @@ test("pages « pour qui » : haut de page en deux colonnes avec carte de verre (
   assert.match(read("components/site/AgencesV3.js"), /Demander une démonstration personnalisée/);
   assert.doesNotMatch(read("components/site/EntreprisesV3.js").match(/<HeroPourQui[\s\S]*?\/>\n/)[0], /<Link/, "pas de bouton dans le haut de la page Entreprise (« Commencer » reste en bas)");
 });
+
+test("pages Produit et Démonstrations : même haut de page que les pages « pour qui » ; Tarifs et les pages de lecture gardent le leur", () => {
+  for (const [f, testid] of [["components/site/ProduitV3.js", "produit-hero"], ["components/site/DemonstrationsV3.js", "demos-hero"]]) {
+    const src = read(f);
+    assert.match(src, new RegExp(`<HeroPourQui\\s+testid="${testid}"`), f);
+    assert.doesNotMatch(src, /<h1[ >]/, `${f} : le h1 vient du composant commun`);
+  }
+  assert.match(read("components/site/DemonstrationsV3.js"), /data-testid="demos-avertissement"/, "l'avertissement « données fictives » reste");
+  assert.match(read("app/tarifs/page.js"), /data-testid="tarifs-entete"/);
+});

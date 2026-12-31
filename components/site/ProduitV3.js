@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Acc from "@/components/site/Accroche";
 import Shell from "@/components/v2/Shell";
+import HeroPourQui, { Visuel, Ligne } from "@/components/site/HeroPourQui";
 import SousNavProduit from "@/components/v2/SousNavProduit";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
@@ -88,15 +89,23 @@ export default async function ProduitV3() {
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="produit-v3">
         <SousNavProduit courante="/produit" />
-        <header className="mt-6 entete-centre">
-          <p className={KICK}>Produit</p>
-          <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.06] tracking-[-0.02em] mt-3 max-w-[860px]">
-            {liaisons("Un environnement de travail")}<br />{liaisons("pour la communication éditoriale.")}
-          </h1>
-          <p className="text-[19px] sm:text-xl leading-relaxed text-[#4A3A50] mt-6 max-w-[720px]"><Acc>
+        <HeroPourQui
+          testid="produit-hero"
+          kicker="Produit"
+          titre={liaisons("Un environnement de travail pour la communication éditoriale.")}
+          intro={<p style={{ maxWidth: "none" }}><Acc>
             De la connaissance à la prise de parole, {BRAND_NAME} réunit dans un même environnement les ressources et les outils nécessaires à votre travail éditorial. Vous apportez votre expertise, votre regard et vos intentions. {BRAND_NAME} vous accompagne dans leur expression.
-          </Acc></p>
-        </header>
+          </Acc></p>}
+          visuel={
+            <Visuel testid="produit-hero-visuel" arriere="Documents" avant="Dictée" entete="Du document au post">
+              <ul className="flex flex-col gap-2.5" style={{ maxWidth: "none" }}>
+                <Ligne titre="Note de mission" etat="Source retrouvée" ton="ok" />
+                <Ligne titre="Brouillon à votre voix" etat="À relire" ton="neutre" />
+                <Ligne titre="Chiffre « 37 % »" etat="Absent de vos sources" ton="attente" />
+              </ul>
+            </Visuel>
+          }
+        />
 
         <nav aria-label="Les cinq pôles" className="mt-10">
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
