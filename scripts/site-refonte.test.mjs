@@ -106,7 +106,7 @@ test("accueil : l'exemple « 37 % » (fictif, annoncé comme tel) est dans la ca
 test("accueil : haut de page en verre (en-tête collant, hero à deux colonnes, capital éditorial juste dessous), sans nouvelle dépendance ni script", () => {
   const home = read("components/home/HomeV3.js");
   assert.equal((home.match(/<h1[ >]/g) ?? []).length, 1, "un seul h1");
-  assert.match(home, /<Shell enteteVerre>/);
+  assert.match(home, /<Shell>/); // l'en-tête verre est celui du gabarit, donc de toutes les pages
   assert.doesNotMatch(home, /CapitalIllustration|use client|useEffect/);
   assert.match(home, /clamp\(40px,4\.6vw,64px\)/);
   for (const t of ["Démarrer gratuitement", "Voir une démonstration", "14 jours d\\u2019essai, sans carte bancaire"]) assert.ok(home.includes(t), t);
@@ -127,15 +127,18 @@ test("accueil : haut de page en verre (en-tête collant, hero à deux colonnes, 
   assert.deepEqual(usages, [1, 1, 0, 0]);
 });
 
-test("en-tête de l'accueil : cinq entrées, Preuves, À propos et Contact restent dans le pied de page ; les autres pages gardent leur en-tête", async () => {
+test("en-tête verre : cinq entrées sur toutes les pages du gabarit, Preuves, À propos et Contact restent dans le pied de page ; la navigation complète reste disponible", async () => {
   const { navEntete, navEnteteVerre, colonnesPied, OUVERT_V2 } = await import("../lib/siteNav.js");
   assert.deepEqual(navEnteteVerre(OUVERT_V2).map((e) => e[1]), ["Produit", "Pour qui", "Démonstrations", "Tarifs", "Blog"]);
-  assert.ok(navEntete(OUVERT_V2).some((e) => e[1] === "Preuves"), "les autres pages gardent la navigation complète");
+  assert.ok(navEntete(OUVERT_V2).some((e) => e[1] === "Preuves"), "la navigation complète reste disponible (écran de connexion, repli)");
   const pied = colonnesPied(OUVERT_V2);
   const liens = [...pied.ressources, ...pied.societe].map((l) => l[1]);
   for (const l of ["Preuves", "À propos", "Contact"]) assert.ok(liens.includes(l), l);
   const shell = read("components/v2/Shell.js");
-  assert.match(shell, /enteteVerre = false/);
+  assert.match(shell, /enteteVerre = true/);
+  assert.match(shell, /nav=\{enteteVerre \? navEnteteVerre\(ouvertures\) : navEntete\(ouvertures\)\}/);
+  // l'écran de connexion de l'application garde l'en-tête v2 (composant client, sans le gabarit)
+  assert.doesNotMatch(read("app/app/page.js").match(/<SiteHeader[^>]*>/)?.[0] ?? "", /verre/);
   const header = read("components/SiteHeader.js");
   assert.match(header, /variant === "v2" && verre/);
   assert.match(header, /sticky top-0/);

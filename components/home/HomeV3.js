@@ -46,7 +46,7 @@ export default async function HomeV3() {
   const foc = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E1F33]";
   const ctaSec = "border-[1.5px] border-[#C2456F] text-[#9E3157] hover:bg-[#F6E3E0] font-semibold px-7 py-3 rounded-full transition-colors";
   return (
-    <Shell enteteVerre>
+    <Shell>
       <JsonLd />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* 1. Promesse */}
