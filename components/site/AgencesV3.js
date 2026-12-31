@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
+import HeroPourQui, { Visuel, Ligne, FOC } from "@/components/site/HeroPourQui";
 import { BRAND_NAME } from "@/lib/brand";
 import { JOIN_HREF, pick } from "@/lib/access";
 import { PLANS, TRIAL_DAYS, ANNUAL_MONTHS, yearlyPrice } from "@/lib/plans";
@@ -59,23 +60,27 @@ export default async function AgencesV3() {
     <Shell>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Hero */}
-        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center entete-centre" data-testid="agences-hero">
-          <p className={KICK}>02 · Agence</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px] mx-auto">{liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}</h1>
-          <div className="mt-8 flex flex-col items-center gap-8">
-            <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] max-w-[720px] mx-auto">
-              Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.
-            </p>
-            <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4 mx-auto">Un environnement de travail éditorial pensé pour les agences de communication.</p>
-              <div className="flex flex-wrap justify-center gap-3.5">
-                <Link href="/contact" className={cta}>Demander une démonstration personnalisée</Link>
-                <Link href={JOIN_HREF} className={ctaSec}>{pick("Demander une invitation", "Démarrer l'essai gratuit")}</Link>
-              </div>
-              <p className="text-sm text-[#6B5A70] mt-3 mx-auto">{pick("Accès offert aux testeurs invités.", `${TRIAL_DAYS} jours d'essai gratuit, sans carte bancaire.`)}</p>
-            </div>
-          </div>
-        </section>
+        <HeroPourQui
+          testid="agences-hero"
+          kicker="02 · Agence"
+          titre={liaisons("Faites de votre connaissance client le socle de chaque prise de parole.")}
+          intro={<p style={{ maxWidth: "none" }}>Vous connaissez vos clients, leurs enjeux, leurs expertises et leur singularité. {BRAND_NAME} vous aide à mobiliser cette connaissance pour concevoir, produire et piloter leurs prises de parole.</p>}
+          aside="Un environnement de travail éditorial pensé pour les agences de communication."
+          boutons={<>
+            <Link href="/contact" className={`${cta} inline-flex items-center min-h-11 ${FOC}`}>Demander une démonstration personnalisée</Link>
+            <Link href={JOIN_HREF} className={`${ctaSec} inline-flex items-center min-h-11 ${FOC}`}>{pick("Demander une invitation", "Démarrer l'essai gratuit")}</Link>
+          </>}
+          note={pick("Accès offert aux testeurs invités.", `${TRIAL_DAYS} jours d'essai gratuit, sans carte bancaire.`)}
+          visuel={
+            <Visuel testid="agences-hero-visuel" arriere="Connaissance client" avant="Validation" entete="Vos clients">
+              <ul className="flex flex-col gap-2.5" style={{ maxWidth: "none" }}>
+                <Ligne titre="Cabinet d'architecture" etat="2 posts à valider" ton="attente" />
+                <Ligne titre="Industrie" etat="Programmé jeudi" ton="ok" />
+                <Ligne titre="Organisme de formation" etat="Brouillon" ton="neutre" />
+              </ul>
+            </Visuel>
+          }
+        />
 
         {/* Problématique */}
         <section className="py-16 sm:py-24 border-t border-[#EFE4E0]" data-testid="agences-probleme">
