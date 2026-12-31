@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BROUILLON_EXPERT, CONTROLE_EXPERT, NOTE_EXPERT } from "@/components/site/demoExpert";
 import Shell from "@/components/v2/Shell";
+import HeroPourQui, { Visuel, FOC } from "@/components/site/HeroPourQui";
 import { consultantsOuvert } from "@/lib/siteNouvellesPages";
 import { chargerOuvertures } from "@/lib/siteNavServer";
 import { BRAND_NAME } from "@/lib/brand";
@@ -52,23 +53,26 @@ export default async function ConsultantsExpertsPage() {
     <Shell>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Promesse */}
-        <section className="pt-10 sm:pt-16 pb-20 sm:pb-24 text-center entete-centre" data-testid="expert-hero">
-          <p className={KICK}>01 · Expert</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.04] tracking-[-0.025em] mt-5 max-w-[960px] mx-auto">{liaisons("Votre expertise mérite d'être entendue.")}</h1>
-          <div className="mt-8 flex flex-col items-center gap-8">
-            <p className="text-[19px] sm:text-[22px] leading-[1.55] text-[#4A3A50] max-w-[720px] mx-auto">
-              Au fil de vos expériences, vous avez développé bien plus qu&apos;un savoir-faire : des convictions, une manière de comprendre votre métier et un regard singulier sur ses enjeux.
-              <span className="block mt-4">{BRAND_NAME} vous aide à donner une expression à cette expertise, à nourrir votre réflexion éditoriale et à construire une présence professionnelle qui vous ressemble.</span>
-            </p>
-            <div>
-              <p className="text-[15px] text-[#6B5A70] mb-4 mx-auto">Pour les consultants, les indépendants, les experts et les professionnels qui ont quelque chose à transmettre.</p>
-              <div className="flex flex-wrap justify-center gap-3.5">
-                <Link href={JOIN_HREF} className={cta}>Valoriser mon expertise</Link>
-                {o.demos && <Link href="/demonstrations#expert" className={ctaSec}>Voir la démonstration</Link>}
-              </div>
-            </div>
-          </div>
-        </section>
+        <HeroPourQui
+          testid="expert-hero"
+          kicker="01 · Expert"
+          titre={liaisons("Votre expertise mérite d'être entendue.")}
+          intro={<>
+            <p style={{ maxWidth: "none" }}>Au fil de vos expériences, vous avez développé bien plus qu&apos;un savoir-faire : des convictions, une manière de comprendre votre métier et un regard singulier sur ses enjeux.</p>
+            <p style={{ maxWidth: "none" }}>{BRAND_NAME} vous aide à donner une expression à cette expertise, à nourrir votre réflexion éditoriale et à construire une présence professionnelle qui vous ressemble.</p>
+          </>}
+          aside="Pour les consultants, les indépendants, les experts et les professionnels qui ont quelque chose à transmettre."
+          boutons={<>
+            <Link href={JOIN_HREF} className={`${cta} inline-flex items-center min-h-11 ${FOC}`}>Valoriser mon expertise</Link>
+            {o.demos && <Link href="/demonstrations#expert" className={`${ctaSec} inline-flex items-center min-h-11 ${FOC}`}>Voir la démonstration</Link>}
+          </>}
+          visuel={
+            <Visuel testid="expert-hero-visuel" arriere="Note de mission" avant="Dictée" entete="Brouillon de post">
+              <p className="text-base leading-[1.65]" style={{ maxWidth: "none" }}>{BROUILLON_EXPERT[0]}</p>
+              <div className="mt-4 bg-[#E4F1E8] rounded-2xl px-4 py-3 text-sm leading-relaxed text-[#1C4A30]">{CONTROLE_EXPERT}</div>
+            </Visuel>
+          }
+        />
 
         {/* Axes argumentaires */}
         <section className="py-16 sm:py-24 border-t border-[#EFE4E0]" data-testid="expert-axes">

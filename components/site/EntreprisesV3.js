@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Shell from "@/components/v2/Shell";
+import HeroPourQui, { Visuel, Ligne } from "@/components/site/HeroPourQui";
 import { BRAND_NAME } from "@/lib/brand";
 import { liaisons } from "@/lib/typo";
 import { PLANS } from "@/lib/plans";
@@ -54,11 +55,21 @@ export default function EntreprisesV3() {
   return (
     <Shell>
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-8 pt-8 pb-24" data-testid="entreprises-v3">
-        <header className="pt-6 sm:pt-10 pb-6 text-center entete-centre" data-testid="entreprises-hero">
-          <p className={KICK}>03 · Entreprise</p>
-          <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.05] tracking-[-0.025em] mt-5 max-w-[1000px] mx-auto">{liaisons("Faites parler les savoir-faire de votre organisation.")}</h1>
-          <p className="text-[19px] sm:text-[21px] leading-[1.55] text-[#4A3A50] mt-8 max-w-[720px] mx-auto">{BRAND_NAME} met le capital de connaissances de votre organisation au service de ses prises de parole : vos sources, vos pages LinkedIn et un circuit de validation, pour des publications singulières et pertinentes.</p>
-        </header>
+        <HeroPourQui
+          testid="entreprises-hero"
+          kicker="03 · Entreprise"
+          titre={liaisons("Faites parler les savoir-faire de votre organisation.")}
+          intro={<p style={{ maxWidth: "none" }}>{BRAND_NAME} met le capital de connaissances de votre organisation au service de ses prises de parole : vos sources, vos pages LinkedIn et un circuit de validation, pour des publications singulières et pertinentes.</p>}
+          visuel={
+            <Visuel testid="entreprises-hero-visuel" arriere="Sources" avant="Validation" entete="Pages de l'organisation">
+              <ul className="flex flex-col gap-2.5" style={{ maxWidth: "none" }}>
+                <Ligne titre="Page Produit" etat="1 post à valider" ton="attente" />
+                <Ligne titre="Page Recrutement" etat="Programmé jeudi" ton="ok" />
+                <Ligne titre="Page Direction" etat="Brouillon" ton="neutre" />
+              </ul>
+            </Visuel>
+          }
+        />
 
         <section className="mt-16" data-testid="entreprises-probleme">
           <p className={KICK}>La problématique</p>

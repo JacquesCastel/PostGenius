@@ -306,3 +306,21 @@ test("V2.1 : pas de détection exhaustive ni de validation absolue promises", as
   }
   assert.match(lire("lib/cms/accueil.js"), /compare les chiffres de vos contenus aux informations fournies et signale les écarts détectés/);
 });
+
+test("pages « pour qui » : haut de page en deux colonnes avec carte de verre (exemple fictif annoncé), un seul h1, textes et boutons conservés", () => {
+  const hero = read("components/site/HeroPourQui.js");
+  assert.equal((hero.match(/<h1[ >]/g) ?? []).length, 1);
+  assert.match(hero, /className="glass relative rounded-\[24px\]/);
+  assert.match(hero, /Exemple fictif/);
+  assert.match(hero, /aria-hidden="true"/);
+  for (const [f, testid] of [["app/consultants-experts/page.js", "expert-hero"], ["components/site/AgencesV3.js", "agences-hero"], ["components/site/EntreprisesV3.js", "entreprises-hero"]]) {
+    const src = read(f);
+    assert.match(src, /<HeroPourQui\s+testid="/, f);
+    assert.ok(src.includes(`testid="${testid}"`), f);
+    assert.doesNotMatch(src, /<h1[ >]/, `${f} : le h1 vient du composant commun`);
+    assert.doesNotMatch(src, /entete-centre" data-testid="[a-z]+-hero"/, f);
+  }
+  assert.match(read("app/consultants-experts/page.js"), /Valoriser mon expertise/);
+  assert.match(read("components/site/AgencesV3.js"), /Demander une démonstration personnalisée/);
+  assert.doesNotMatch(read("components/site/EntreprisesV3.js").match(/<HeroPourQui[\s\S]*?\/>\n/)[0], /<Link/, "pas de bouton dans le haut de la page Entreprise (« Commencer » reste en bas)");
+});
